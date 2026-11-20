@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "dizi_id": "sisli_liman",
+  "bolum_no": 1,
+  "sahne_id": "S03",
+  "baslik_satiri": { "ic_dis": "DIS", "mekan_id": "mekan_liman_rihtim", "zaman": "gece" },
+  "satirlar": [
+    {
+      "tip": "aksiyon",
+      "satir_no": 1,
+      "metin": "Elif fenerini yakar, iskeleye geri yürür. Adımları ıslak tahtada yankılanır.",
+      "karakter_idler": ["karakter_elif"],
+      "tahmini_sure_sn": 3
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 2,
+      "metin": "İskele boş. Bağlama direğinin üstünde halatın bıraktığı taze bir sürtünme izi; su hâlâ çalkalanıyor.",
+      "karakter_idler": ["karakter_elif"],
+      "tahmini_sure_sn": 3
+    },
+    {
+      "tip": "diyalog",
+      "satir_no": 3,
+      "karakter_id": "karakter_elif",
+      "replik": "Merkez, rıhtım üç. Bir gemi yanaştı, şimdi yok.",
+      "ton": "alçak sesle, kararlı",
+      "yonerge": "telsize",
+      "tahmini_sure_sn": 3.5
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 4,
+      "metin": "Telsiz cızırdar. Cevap gelmez.",
+      "karakter_idler": ["karakter_elif"],
+      "tahmini_sure_sn": 2
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 5,
+      "metin": "Feneri yere doğru indirir. İskelenin ucundan başlayan ıslak ayak izleri; içlerinde deniz suyu titrer.",
+      "karakter_idler": ["karakter_elif"],
+      "tahmini_sure_sn": 3.5
+    },
+    {
+      "tip": "diyalog",
+      "satir_no": 6,
+      "karakter_id": "karakter_elif",
+      "replik": "Bir saniye...",
+      "ton": "fısıltıyla",
+      "tahmini_sure_sn": 1
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 7,
+      "metin": "Işığı izlerin peşinden kaydırır. İzler rıhtımı geçip sisin içine, şehre doğru uzanır ve kaybolur.",
+      "karakter_idler": ["karakter_elif"],
+      "tahmini_sure_sn": 4
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 8,
+      "metin": "Elif olduğu yerde kalır. Fenerin ışığı elinde titrer.",
+      "karakter_idler": ["karakter_elif"],
+      "tahmini_sure_sn": 2
+    },
+    { "tip": "gecis", "satir_no": 9, "gecis": "SERT_KESME" }
+  ],
+  "toplam_sure_sn": 22,
+  "sonraki_sahneye_kanca": "Elif izlerin peşine düşmek yerine ofise döner; S04'te kayıt defterini açar."
+}

@@ -1,0 +1,86 @@
+{
+  "aciklama": "Tür -> üretim ayarı tablosu. Prompt metinleri video modeline gider (İngilizce). LoRA kütüphanesi ertelendi: 'lora' listeleri boş, yerine 'stil' prompt tarifi kullanılıyor.",
+  "lora_durumu": "ertelendi",
+  "harman": {
+    "prompt_icin_min_oran": 0.25,
+    "prompt_icin_max_tur": 2,
+    "max_lora": 3,
+    "karakter_lora_min_agirlik": 0.7
+  },
+  "turler": {
+    "drama": {
+      "stil": "intimate character drama, naturalistic performances, shallow depth of field",
+      "lora": [],
+      "juri1": { "karakter": 0.40, "mekan": 0.15, "hikaye": 0.30, "teknik": 0.15 },
+      "juri2": { "hook": 0.30, "akicilik": 0.30, "noron": 0.40 },
+      "muzik": "sparse piano and strings, emotional",
+      "sfx_yogunlugu": 0.3
+    },
+    "aksiyon": {
+      "stil": "kinetic action, fast motion, impactful movement, motion blur",
+      "lora": [],
+      "juri1": { "karakter": 0.30, "mekan": 0.15, "hikaye": 0.20, "teknik": 0.35 },
+      "juri2": { "hook": 0.35, "akicilik": 0.35, "noron": 0.30 },
+      "muzik": "driving percussion, aggressive low brass",
+      "sfx_yogunlugu": 0.9
+    },
+    "gerilim": {
+      "stil": "tense thriller atmosphere, lingering framing, negative space",
+      "lora": [],
+      "juri1": { "karakter": 0.30, "mekan": 0.25, "hikaye": 0.25, "teknik": 0.20 },
+      "juri2": { "hook": 0.35, "akicilik": 0.25, "noron": 0.40 },
+      "muzik": "low drones, pulsing synth, rising tension",
+      "sfx_yogunlugu": 0.6
+    },
+    "komedi": {
+      "stil": "bright comedic tone, clear readable staging, expressive faces",
+      "lora": [],
+      "juri1": { "karakter": 0.40, "mekan": 0.15, "hikaye": 0.30, "teknik": 0.15 },
+      "juri2": { "hook": 0.35, "akicilik": 0.40, "noron": 0.25 },
+      "muzik": "light pizzicato, playful woodwinds",
+      "sfx_yogunlugu": 0.5
+    },
+    "romantik": {
+      "stil": "warm romantic mood, soft glow, gentle close framing",
+      "lora": [],
+      "juri1": { "karakter": 0.45, "mekan": 0.15, "hikaye": 0.25, "teknik": 0.15 },
+      "juri2": { "hook": 0.25, "akicilik": 0.35, "noron": 0.40 },
+      "muzik": "warm strings, acoustic guitar",
+      "sfx_yogunlugu": 0.2
+    },
+    "korku": {
+      "stil": "horror atmosphere, deep shadows, unsettling stillness, partially hidden subjects",
+      "lora": [],
+      "juri1": { "karakter": 0.25, "mekan": 0.30, "hikaye": 0.20, "teknik": 0.25 },
+      "juri2": { "hook": 0.35, "akicilik": 0.20, "noron": 0.45 },
+      "muzik": "dissonant strings, sudden silences",
+      "sfx_yogunlugu": 0.7
+    },
+    "gizem": {
+      "stil": "mysterious atmosphere, fog, obscured details, slow reveals",
+      "lora": [],
+      "juri1": { "karakter": 0.30, "mekan": 0.30, "hikaye": 0.25, "teknik": 0.15 },
+      "juri2": { "hook": 0.40, "akicilik": 0.25, "noron": 0.35 },
+      "muzik": "ambient textures, music box motif",
+      "sfx_yogunlugu": 0.5
+    }
+  },
+  "kamera_tarifleri": {
+    "sabit": "locked-off static camera",
+    "yavas_hareket": "slow dolly movement",
+    "el_kamerasi": "handheld camera, subtle shake",
+    "dinamik": "dynamic tracking camera, quick moves"
+  },
+  "isik_tarifleri": {
+    "dogal": "natural lighting",
+    "sicak": "warm golden lighting",
+    "soguk": "cool blue lighting",
+    "karanlik": "low-key lighting, deep shadows",
+    "parlak": "bright high-key lighting"
+  },
+  "tempo_tarifleri": {
+    "yavas": "slow deliberate pacing",
+    "orta": "steady pacing",
+    "hizli": "fast pacing"
+  }
+}

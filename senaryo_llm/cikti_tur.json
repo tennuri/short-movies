@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "dizi_id": "sisli_liman",
+  "bolum_no": 1,
+  "sahneler": [
+    {
+      "sahne_id": "S01",
+      "tur_karisimi": { "gizem": 0.6, "gerilim": 0.4 },
+      "enerji": 0.2,
+      "tempo": "yavas",
+      "isik": "karanlik",
+      "kamera": "sabit",
+      "guven": 0.6,
+      "gerekce": "Radarda olmayan, ışıkları sönük bir geminin sessizce yanaşması bir soru kuruyor; telsizin cevap vermemesi tedirginlik katıyor. Senaryo yok, güven orta."
+    },
+    {
+      "sahne_id": "S02",
+      "tur_karisimi": { "gizem": 0.45, "drama": 0.4, "gerilim": 0.15 },
+      "enerji": 0.15,
+      "tempo": "yavas",
+      "isik": "karanlik",
+      "kamera": "yavas_hareket",
+      "guven": 0.75,
+      "gerekce": "Sahnenin özü Rasim'in konuyu kapatıp iskeleye bakmaması: saklanan bilgi gizem, Elif'in ısrarı ve babacan savuşturma drama."
+    },
+    {
+      "sahne_id": "S03",
+      "tur_karisimi": { "gerilim": 0.65, "gizem": 0.35 },
+      "enerji": 0.3,
+      "tempo": "orta",
+      "isik": "karanlik",
+      "kamera": "el_kamerasi",
+      "guven": 0.8,
+      "gerekce": "Telsiz cevapsız kalırken ıslak ayak izlerinin şehre uzanması, tehdidin karaya geçtiğini izleyiciye hissettiriyor; titreyen fener korkuya dönüşü gösteriyor."
+    },
+    {
+      "sahne_id": "S04",
+      "tur_karisimi": { "gizem": 0.5, "korku": 0.3, "gerilim": 0.2 },
+      "enerji": 0.1,
+      "tempo": "yavas",
+      "isik": "karanlik",
+      "kamera": "sabit",
+      "guven": 0.55,
+      "gerekce": "Kendi el yazısını on yıl önceki bir tarihte bulması açıklanamayan bir dehşet anı; korku payı buradan. Senaryo yok, güven düşük-orta."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tur_saptama.schema.json",
+  "title": "Tür saptama (sınıflandırıcı LLM çıktısı)",
+  "description": "Bölümdeki her sahne için tür karışımı ve üretim boyutları. tur_sapta.py bunu tur_profilleri.json ile birleştirip üretim ayarına çevirir.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "dizi_id", "bolum_no", "sahneler"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "dizi_id": { "type": "string" },
+    "bolum_no": { "type": "integer", "minimum": 1 },
+    "sahneler": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/sahne_turu" }
+    }
+  },
+  "$defs": {
+    "tur_karisimi": {
+      "type": "object",
+      "propertyNames": { "enum": ["drama", "aksiyon", "gerilim", "komedi", "romantik", "korku", "gizem"] },
+      "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 },
+      "minProperties": 1,
+      "maxProperties": 3
+    },
+    "sahne_turu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sahne_id", "tur_karisimi", "enerji", "tempo", "isik", "kamera", "guven", "gerekce"],
+      "properties": {
+        "sahne_id": { "type": "string", "pattern": "^S[0-9]{2,3}$" },
+        "tur_karisimi": { "$ref": "#/$defs/tur_karisimi" },
+        "enerji": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Ekrandaki fiziksel hareket yoğunluğu: 0 durağan, 1 kesintisiz aksiyon."
+        },
+        "tempo": { "enum": ["yavas", "orta", "hizli"] },
+        "isik": { "enum": ["dogal", "sicak", "soguk", "karanlik", "parlak"] },
+        "kamera": { "enum": ["sabit", "yavas_hareket", "el_kamerasi", "dinamik"] },
+        "guven": { "type": "number", "minimum": 0, "maximum": 1 },
+        "gerekce": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 300,
+          "description": "Sahneden somut kanıtla kısa gerekçe."
+        }
+      }
+    }
+  }
+}

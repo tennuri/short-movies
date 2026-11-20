@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "juri1_cevap.schema.json",
+  "title": "1. jüri cevabı (görüntü okuyan LLM)",
+  "description": "Bir klip için dört jürinin puanı. Ağırlıklı puan ve karar modele değil koda bırakılır (juri1.py karar()). puan null = o jüri bu klipte uygulanamaz (ör. karakter görünmüyor).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["puanlar", "sorunlar", "duzeltme_onerisi"],
+  "properties": {
+    "puanlar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["karakter", "mekan", "hikaye", "teknik"],
+      "properties": {
+        "karakter": { "$ref": "#/$defs/juri_puani" },
+        "mekan": { "$ref": "#/$defs/juri_puani" },
+        "hikaye": { "$ref": "#/$defs/juri_puani" },
+        "teknik": { "$ref": "#/$defs/juri_puani" }
+      }
+    },
+    "sorunlar": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["juri", "aciklama", "kare"],
+        "properties": {
+          "juri": { "enum": ["karakter", "mekan", "hikaye", "teknik"] },
+          "aciklama": { "type": "string", "minLength": 5 },
+          "kare": { "type": ["integer", "null"], "minimum": 1 }
+        }
+      }
+    },
+    "duzeltme_onerisi": {
+      "type": "string",
+      "description": "Yeniden üretimde video prompt'una eklenecek somut düzeltme (İngilizce). Sorun yoksa boş."
+    }
+  },
+  "$defs": {
+    "juri_puani": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["puan", "gerekce"],
+      "properties": {
+        "puan": { "type": ["integer", "null"], "minimum": 0, "maximum": 10 },
+        "gerekce": { "type": "string", "minLength": 5 }
+      }
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sahne_senaryosu.schema.json",
+  "title": "Sahne senaryosu (Screenplay LLM çıktısı)",
+  "description": "Bölüm planındaki tek bir sahnenin satır satır senaryosu. Her satır ayrı kayıt: aksiyon shot list'e, diyalog TTS ve lip-sync'e gider. Anahtarlar ASCII, metin değerleri Türkçe.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "dizi_id", "bolum_no", "sahne_id", "baslik_satiri", "satirlar", "toplam_sure_sn"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "dizi_id": { "type": "string" },
+    "bolum_no": { "type": "integer", "minimum": 1 },
+    "sahne_id": { "type": "string", "pattern": "^S[0-9]{2,3}$" },
+    "baslik_satiri": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ic_dis", "mekan_id", "zaman"],
+      "description": "Bölüm planındaki sahneyle birebir aynı olmalı.",
+      "properties": {
+        "ic_dis": { "enum": ["IC", "DIS"] },
+        "mekan_id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "zaman": { "enum": ["safak", "gunduz", "aksam", "gece"] }
+      }
+    },
+    "satirlar": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/aksiyon" },
+          { "$ref": "#/$defs/diyalog" },
+          { "$ref": "#/$defs/gecis" }
+        ]
+      }
+    },
+    "toplam_sure_sn": {
+      "type": "number",
+      "minimum": 1,
+      "description": "Satır sürelerinin toplamı."
+    },
+    "sonraki_sahneye_kanca": {
+      "type": "string",
+      "description": "Opsiyonel: sahnenin son anının bir sonraki sahneye nasıl bağlandığı."
+    },
+    "yazar_notlari": {
+      "type": "string",
+      "description": "Opsiyonel: insan/jüri için not. Üretime girmez."
+    }
+  },
+  "$defs": {
+    "kimlik": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "satir_no": { "type": "integer", "minimum": 1 },
+    "aksiyon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "satir_no", "metin", "tahmini_sure_sn"],
+      "properties": {
+        "tip": { "const": "aksiyon" },
+        "satir_no": { "$ref": "#/$defs/satir_no" },
+        "metin": { "type": "string", "minLength": 5, "description": "Ekranda görünen; şimdiki zaman, kamera talimatı yok." },
+        "karakter_idler": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/kimlik" },
+          "uniqueItems": true,
+          "description": "Bu aksiyonda görünen karakterler (shot list ve karakter jürisi için)."
+        },
+        "tahmini_sure_sn": { "type": "number", "minimum": 0.5 }
+      }
+    },
+    "diyalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "satir_no", "karakter_id", "replik", "ton", "tahmini_sure_sn"],
+      "properties": {
+        "tip": { "const": "diyalog" },
+        "satir_no": { "$ref": "#/$defs/satir_no" },
+        "karakter_id": { "$ref": "#/$defs/kimlik" },
+        "replik": { "type": "string", "minLength": 1 },
+        "ton": {
+          "type": "string",
+          "minLength": 2,
+          "description": "Ses tonu/duygu; TTS ve lip-sync'e duygu girdisi (ör. 'sakin, babacan')."
+        },
+        "yonerge": {
+          "type": "string",
+          "description": "Opsiyonel parantez içi oyunculuk yönergesi (ör. 'omzuna vurarak')."
+        },
+        "ses_kaynagi": {
+          "enum": ["ekranda", "ekran_disi", "ic_ses", "telefon"],
+          "default": "ekranda",
+          "description": "ekranda dışındakilerde lip-sync uygulanmaz."
+        },
+        "tahmini_sure_sn": { "type": "number", "minimum": 0.5 }
+      }
+    },
+    "gecis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "satir_no", "gecis"],
+      "properties": {
+        "tip": { "const": "gecis" },
+        "satir_no": { "$ref": "#/$defs/satir_no" },
+        "gecis": { "enum": ["KESME", "SERT_KESME", "ERIME", "KARARMA", "ESLESTIRMELI_KESME"] }
+      }
+    }
+  }
+}

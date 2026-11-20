@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "shot_list.schema.json",
+  "title": "Sahne shot listesi (Shot list LLM çıktısı)",
+  "description": "Tek bir sahne senaryosunun planlara bölünmüş hâli. Alan adları mevcut bolum1.json shot formatıyla uyumlu (shot, scene, location, characters, size, angle, movement, action, lighting, audio, dialogue, voiceover, duration_s); kaynak_satirlar ve lip_sync yeni. action/lighting/audio video ve ses modellerine gider: İngilizce. dialogue.line senaryodaki replikle birebir aynı: Türkçe.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "dizi_id", "bolum_no", "sahne_id", "shots"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "dizi_id": { "type": "string" },
+    "bolum_no": { "type": "integer", "minimum": 1 },
+    "sahne_id": { "type": "string", "pattern": "^S[0-9]{2,3}$" },
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/shot" }
+    }
+  },
+  "$defs": {
+    "kimlik": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
+    "shot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shot", "scene", "location", "characters", "size", "angle", "movement", "action", "lighting", "audio", "dialogue", "duration_s", "kaynak_satirlar", "lip_sync"],
+      "properties": {
+        "shot": { "type": "integer", "minimum": 1, "description": "Sahne içi sıra, 1'den başlar." },
+        "scene": { "type": "string", "pattern": "^S[0-9]{2,3}$" },
+        "location": { "$ref": "#/$defs/kimlik" },
+        "characters": { "type": "array", "items": { "$ref": "#/$defs/kimlik" }, "uniqueItems": true },
+        "size": {
+          "enum": ["extreme wide shot", "wide shot", "medium wide shot", "medium shot", "medium close-up", "close-up", "extreme close-up", "insert", "over-the-shoulder", "point of view"]
+        },
+        "angle": {
+          "enum": ["eye level", "slight low angle", "low angle", "slight high angle", "high angle", "top-down", "floor level"]
+        },
+        "movement": {
+          "enum": ["static", "slow push-in", "pull back", "slow pan", "pan", "tracking", "handheld", "slow motion", "rack focus", "whip pan", "crane"]
+        },
+        "action": { "type": "string", "minLength": 15, "description": "İngilizce, şimdiki zaman, yalnızca görünen şey; kamera terimi yok." },
+        "lighting": { "type": "string", "minLength": 5 },
+        "audio": { "type": "string", "description": "İngilizce ortam sesi/SFX tarifi; diyalog buraya yazılmaz." },
+        "dialogue": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["speaker", "line", "ton"],
+              "properties": {
+                "speaker": { "$ref": "#/$defs/kimlik" },
+                "line": { "type": "string", "minLength": 1 },
+                "ton": { "type": "string" }
+              }
+            }
+          ]
+        },
+        "voiceover": { "type": "string", "default": "" },
+        "duration_s": { "type": "number", "minimum": 0.5 },
+        "kaynak_satirlar": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 1 },
+          "description": "Bu planın karşıladığı senaryo satir_no'ları."
+        },
+        "lip_sync": { "type": "boolean", "description": "Konuşan karakterin dudakları görünüyorsa true." }
+      }
+    }
+  }
+}

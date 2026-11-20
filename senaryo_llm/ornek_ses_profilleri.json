@@ -1,0 +1,30 @@
+[
+  {
+    "karakter_id": "karakter_elif",
+    "ad": "Elif",
+    "yas": 34,
+    "konusma_tarzi": "Net, memur titizliğinde; gerildiğinde cümleleri kısalır, olguları sıralar.",
+    "resmiyet": "orta; yaşlılara 'Reis', 'Abla' diye hitap eder",
+    "cumle_uzunlugu": "kısa-orta",
+    "sik_kullandigi": ["Kayıtlara göre...", "Bir saniye."],
+    "asla_soylemez": ["küfür", "duygusunu adıyla söylemez ('korkuyorum' demez)"],
+    "ornek_replikler": [
+      "Saat iki on beşte yanaştı. Ben gördüm.",
+      "Bir saniye. Bu imza benim."
+    ]
+  },
+  {
+    "karakter_id": "karakter_kaptan_rasim",
+    "ad": "Rasim",
+    "yas": 68,
+    "konusma_tarzi": "Ağır, babacan; denizci deyimleri; soruyu soruyla ya da konu değiştirerek savuşturur.",
+    "resmiyet": "düşük; gençlere 'kızım', 'evlat' der",
+    "cumle_uzunlugu": "kısa, arada atasözü",
+    "sik_kullandigi": ["kızım", "Deniz verdiğini geri alır."],
+    "asla_soylemez": ["gemiyle ilgili doğrudan bilgi", "yalan olduğu açıkça anlaşılacak bir inkâr"],
+    "ornek_replikler": [
+      "Sis her gece başka masal anlatır.",
+      "Çayın soğudu, kızım. Gir içeri."
+    ]
+  }
+]

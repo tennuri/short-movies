@@ -1,0 +1,282 @@
+{
+  "ep": 1,
+  "title": "Gelmeyen gemi",
+  "dizi_id": "sisli_liman",
+  "shots": [
+    {
+      "shot": 1,
+      "scene": "S02",
+      "location": "mekan_liman_rihtim",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "medium shot",
+      "angle": "eye level",
+      "movement": "static",
+      "action": "Elif stands alone on a fog-covered pier at night, pressing a handheld radio to her ear. Behind her in the darkness, a small lighter flame flicks on.",
+      "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
+      "audio": "Radio static hiss, water lapping against the pier, a lighter clicks behind her",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 4,
+      "kaynak_satirlar": [
+        1
+      ],
+      "lip_sync": false,
+      "video_prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, slow dolly movement, low-key lighting, deep shadows, slow deliberate pacing. medium shot, eye level, static. Elif stands alone on a fog-covered pier at night, pressing a handheld radio to her ear. Behind her in the darkness, a small lighter flame flicks on.. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. vertical 9:16, no on-screen text",
+      "start_s": 0.0,
+      "end_s": 4.0,
+      "lora": [],
+      "sahne_ici_shot": 1,
+      "orig_start_s": 0.0,
+      "orig_end_s": 4.0
+    },
+    {
+      "shot": 2,
+      "scene": "S02",
+      "location": "mekan_liman_rihtim",
+      "characters": [
+        "karakter_kaptan_rasim"
+      ],
+      "size": "medium wide shot",
+      "angle": "eye level",
+      "movement": "slow push-in",
+      "action": "Rasim, an old sea captain with a pipe in his mouth, steps slowly out of the fog toward her.",
+      "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
+      "audio": "Heavy footsteps on wet wooden planks, faint foghorn far away",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 2,
+      "kaynak_satirlar": [
+        2
+      ],
+      "lip_sync": false,
+      "video_prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, slow dolly movement, low-key lighting, deep shadows, slow deliberate pacing. medium wide shot, eye level, slow push-in. Rasim, an old sea captain with a pipe in his mouth, steps slowly out of the fog toward her.. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. vertical 9:16, no on-screen text",
+      "start_s": 4.0,
+      "end_s": 6.0,
+      "lora": [],
+      "sahne_ici_shot": 2,
+      "orig_start_s": 4.0,
+      "orig_end_s": 6.0
+    },
+    {
+      "shot": 3,
+      "scene": "S02",
+      "location": "mekan_liman_rihtim",
+      "characters": [
+        "karakter_kaptan_rasim"
+      ],
+      "size": "medium close-up",
+      "angle": "slight low angle",
+      "movement": "static",
+      "action": "Rasim takes the pipe from his mouth and speaks calmly, with a fatherly half-smile.",
+      "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
+      "audio": "Water lapping, distant creak of a moored boat",
+      "dialogue": {
+        "speaker": "karakter_kaptan_rasim",
+        "line": "Bu saatte burada ne arıyorsun kızım?",
+        "ton": "sakin, babacan"
+      },
+      "voiceover": "",
+      "duration_s": 3,
+      "kaynak_satirlar": [
+        3
+      ],
+      "lip_sync": true,
+      "video_prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, slow dolly movement, low-key lighting, deep shadows, slow deliberate pacing. medium close-up, slight low angle, static. Rasim takes the pipe from his mouth and speaks calmly, with a fatherly half-smile.. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. vertical 9:16, no on-screen text",
+      "start_s": 6.0,
+      "end_s": 9.0,
+      "lora": [],
+      "sahne_ici_shot": 3,
+      "orig_start_s": 6.0,
+      "orig_end_s": 9.0
+    },
+    {
+      "shot": 4,
+      "scene": "S02",
+      "location": "mekan_liman_rihtim",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "close-up",
+      "angle": "eye level",
+      "movement": "handheld",
+      "action": "Elif points urgently toward the empty jetty behind her, speaking fast, eyes wide.",
+      "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
+      "audio": "Water lapping, radio static faintly",
+      "dialogue": {
+        "speaker": "karakter_elif",
+        "line": "Bir gemi yanaştı. Işıkları sönüktü, radarda yoktu.",
+        "ton": "telaşlı"
+      },
+      "voiceover": "",
+      "duration_s": 3.5,
+      "kaynak_satirlar": [
+        4
+      ],
+      "lip_sync": true,
+      "video_prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, slow dolly movement, low-key lighting, deep shadows, slow deliberate pacing. close-up, eye level, handheld. Elif points urgently toward the empty jetty behind her, speaking fast, eyes wide.. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. vertical 9:16, no on-screen text",
+      "start_s": 9.0,
+      "end_s": 12.5,
+      "lora": [],
+      "sahne_ici_shot": 4,
+      "orig_start_s": 9.0,
+      "orig_end_s": 12.5
+    },
+    {
+      "shot": 5,
+      "scene": "S02",
+      "location": "mekan_liman_rihtim",
+      "characters": [
+        "karakter_kaptan_rasim",
+        "karakter_elif"
+      ],
+      "size": "over-the-shoulder",
+      "angle": "eye level",
+      "movement": "static",
+      "action": "Seen past Elif's shoulder, Rasim keeps his eyes fixed on her and does not glance at the jetty even once.",
+      "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
+      "audio": "Silence except water lapping",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 2,
+      "kaynak_satirlar": [
+        5
+      ],
+      "lip_sync": false,
+      "video_prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, slow dolly movement, low-key lighting, deep shadows, slow deliberate pacing. over-the-shoulder, eye level, static. Seen past Elif's shoulder, Rasim keeps his eyes fixed on her and does not glance at the jetty even once.. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. vertical 9:16, no on-screen text",
+      "start_s": 12.5,
+      "end_s": 14.5,
+      "lora": [],
+      "sahne_ici_shot": 5,
+      "orig_start_s": 12.5,
+      "orig_end_s": 14.5
+    },
+    {
+      "shot": 6,
+      "scene": "S02",
+      "location": "mekan_liman_rihtim",
+      "characters": [
+        "karakter_kaptan_rasim"
+      ],
+      "size": "medium close-up",
+      "angle": "eye level",
+      "movement": "static",
+      "action": "Rasim answers softly but firmly, smoke drifting from his pipe.",
+      "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
+      "audio": "Water lapping, foghorn far away",
+      "dialogue": {
+        "speaker": "karakter_kaptan_rasim",
+        "line": "Sis insana çok şey gösterir. Görmemiş say.",
+        "ton": "yumuşak ama kesin"
+      },
+      "voiceover": "",
+      "duration_s": 3,
+      "kaynak_satirlar": [
+        6
+      ],
+      "lip_sync": true,
+      "video_prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, slow dolly movement, low-key lighting, deep shadows, slow deliberate pacing. medium close-up, eye level, static. Rasim answers softly but firmly, smoke drifting from his pipe.. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. vertical 9:16, no on-screen text",
+      "start_s": 14.5,
+      "end_s": 17.5,
+      "lora": [],
+      "sahne_ici_shot": 6,
+      "orig_start_s": 14.5,
+      "orig_end_s": 17.5
+    },
+    {
+      "shot": 7,
+      "scene": "S02",
+      "location": "mekan_liman_rihtim",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "close-up",
+      "angle": "eye level",
+      "movement": "slow push-in",
+      "action": "Elif holds his gaze and insists, jaw tight.",
+      "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
+      "audio": "Water lapping",
+      "dialogue": {
+        "speaker": "karakter_elif",
+        "line": "Rasim Reis, ben ne gördüğümü biliyorum.",
+        "ton": "ısrarcı"
+      },
+      "voiceover": "",
+      "duration_s": 3,
+      "kaynak_satirlar": [
+        7
+      ],
+      "lip_sync": true,
+      "video_prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, slow dolly movement, low-key lighting, deep shadows, slow deliberate pacing. close-up, eye level, slow push-in. Elif holds his gaze and insists, jaw tight.. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. vertical 9:16, no on-screen text",
+      "start_s": 17.5,
+      "end_s": 20.5,
+      "lora": [],
+      "sahne_ici_shot": 7,
+      "orig_start_s": 17.5,
+      "orig_end_s": 20.5
+    },
+    {
+      "shot": 8,
+      "scene": "S02",
+      "location": "mekan_liman_rihtim",
+      "characters": [
+        "karakter_kaptan_rasim",
+        "karakter_elif"
+      ],
+      "size": "medium shot",
+      "angle": "eye level",
+      "movement": "static",
+      "action": "Rasim pats Elif on the shoulder and speaks, closing the conversation.",
+      "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
+      "audio": "Water lapping, a soft pat on a coat",
+      "dialogue": {
+        "speaker": "karakter_kaptan_rasim",
+        "line": "Çayın soğumuştur. Hadi, içeri gir.",
+        "ton": "konuyu kapatarak"
+      },
+      "voiceover": "",
+      "duration_s": 3,
+      "kaynak_satirlar": [
+        8
+      ],
+      "lip_sync": true,
+      "video_prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, slow dolly movement, low-key lighting, deep shadows, slow deliberate pacing. medium shot, eye level, static. Rasim pats Elif on the shoulder and speaks, closing the conversation.. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. vertical 9:16, no on-screen text",
+      "start_s": 20.5,
+      "end_s": 23.5,
+      "lora": [],
+      "sahne_ici_shot": 8,
+      "orig_start_s": 20.5,
+      "orig_end_s": 23.5
+    },
+    {
+      "shot": 9,
+      "scene": "S02",
+      "location": "mekan_liman_rihtim",
+      "characters": [
+        "karakter_kaptan_rasim",
+        "karakter_elif"
+      ],
+      "size": "wide shot",
+      "angle": "eye level",
+      "movement": "static",
+      "action": "Rasim walks away along the pier, stops for a moment to glance at the jetty, then disappears into the fog. Elif stays still, watching him go.",
+      "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
+      "audio": "Footsteps fading into the fog, water lapping",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 4,
+      "kaynak_satirlar": [
+        9
+      ],
+      "lip_sync": false,
+      "video_prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, slow dolly movement, low-key lighting, deep shadows, slow deliberate pacing. wide shot, eye level, static. Rasim walks away along the pier, stops for a moment to glance at the jetty, then disappears into the fog. Elif stays still, watching him go.. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. vertical 9:16, no on-screen text",
+      "start_s": 23.5,
+      "end_s": 27.5,
+      "lora": [],
+      "sahne_ici_shot": 9,
+      "orig_start_s": 23.5,
+      "orig_end_s": 27.5
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+juri1_kareler/
+ring_kareler/
+*_ring*
+juri1_sonuclar.jsonl
+juri1_test_sonuclar.jsonl

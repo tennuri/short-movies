@@ -1,0 +1,109 @@
+{
+  "schema_version": "1.0",
+  "dizi_id": "sisli_liman",
+  "bolum_no": 1,
+  "bolum_basligi": "Gelmeyen gemi",
+  "format": "short",
+  "hedef_sure_sn": 90,
+  "logline": "Liman memuru Elif, kayıtlarda hiç var olmamış bir geminin yanaştığını görür ve onu ilk fark eden kişi olduğu için hedef hâline gelir.",
+  "onceki_bolum_baglantisi": "",
+  "tur_karisimi": { "gizem": 0.5, "gerilim": 0.3, "drama": 0.2 },
+  "hook": {
+    "sahne_id": "S01",
+    "aciklama": "Sisin içinden ışıkları sönük bir gemi sessizce yanaşır; radar ekranı boştur."
+  },
+  "cliffhanger": {
+    "sahne_id": "S04",
+    "aciklama": "Elif kayıt defterini açtığında geminin adının kendi el yazısıyla, on yıl önceki bir tarihe yazılmış olduğunu görür."
+  },
+  "karakterler": [
+    {
+      "karakter_id": "karakter_elif",
+      "rol": "ana",
+      "dizide_ilk_gorunus": true,
+      "bu_bolumdeki_ark": "Rutinine sığınmış memurdan, gördüğünü inkâr edemeyen tanığa."
+    },
+    {
+      "karakter_id": "karakter_kaptan_rasim",
+      "rol": "yan",
+      "dizide_ilk_gorunus": true,
+      "bu_bolumdeki_ark": "Yardımsever yaşlı kaptan gibi görünür, sonunda bir şey sakladığı belli olur."
+    }
+  ],
+  "mekanlar": [
+    { "mekan_id": "mekan_liman_rihtim", "ad": "Liman rıhtımı" },
+    { "mekan_id": "mekan_liman_ofisi", "ad": "Liman memurluğu ofisi" }
+  ],
+  "hikaye_cizgileri": [
+    { "cizgi_id": "A", "ozet": "Kayıtsız geminin sırrı.", "sezon_arki_ref": "sezon1_ark_hayalet_gemi" },
+    { "cizgi_id": "B", "ozet": "Elif ile Rasim arasındaki güven sorunu." }
+  ],
+  "sahneler": [
+    {
+      "sahne_id": "S01",
+      "mekan_id": "mekan_liman_rihtim",
+      "ic_dis": "DIS",
+      "zaman": "gece",
+      "karakter_idler": ["karakter_elif"],
+      "hikaye_cizgisi": "A",
+      "ozet": "Elif gece turunda sisin içinden ışıkları sönük bir geminin yanaştığını görür; elindeki telsiz sadece parazit verir.",
+      "amac": "Gizemi ilk saniyelerde kurar ve seyirciyi Elif'in bakış açısına bağlar.",
+      "catisma": "Elif ne gördüğünü anlamak ister; sis ve sessizlik buna izin vermez.",
+      "duygu": { "baslangic": "sıkıntılı rutin", "bitis": "tedirgin merak" },
+      "tahmini_sure_sn": 20,
+      "muzik_notu": "Neredeyse sessiz, tek uzun bir drone.",
+      "bible_referanslari": ["dunya.liman.sis_kurali", "karakter_elif.gece_vardiyasi"]
+    },
+    {
+      "sahne_id": "S02",
+      "mekan_id": "mekan_liman_rihtim",
+      "ic_dis": "DIS",
+      "zaman": "gece",
+      "karakter_idler": ["karakter_elif", "karakter_kaptan_rasim"],
+      "hikaye_cizgisi": "B",
+      "ozet": "Rasim karanlıktan çıkıp Elif'e yaklaşır, gemiyi görmezden gelmesini öğütler ve konuyu hızla değiştirir.",
+      "amac": "Yan karakteri tanıtır ve onun bir şey bildiği şüphesini eker.",
+      "catisma": "Elif açıklama ister; Rasim konuyu kapatmak ister.",
+      "duygu": { "baslangic": "rahatlama", "bitis": "şüphe" },
+      "tahmini_sure_sn": 25,
+      "bible_referanslari": ["karakter_kaptan_rasim.gecmis_gizli"]
+    },
+    {
+      "sahne_id": "S03",
+      "mekan_id": "mekan_liman_rihtim",
+      "ic_dis": "DIS",
+      "zaman": "gece",
+      "karakter_idler": ["karakter_elif"],
+      "hikaye_cizgisi": "A",
+      "ozet": "Elif tek başına iskeleye döner; gemi gitmiştir ama ıslak ayak izleri rıhtımdan şehre doğru uzanır.",
+      "amac": "Geminin gerçek olduğunu kanıtlar ve tehdidi karaya taşır.",
+      "duygu": { "baslangic": "kararlılık", "bitis": "korku" },
+      "tur_etiketi": { "gerilim": 0.7, "gizem": 0.3 },
+      "tahmini_sure_sn": 20,
+      "bible_referanslari": ["dunya.liman.sis_kurali"]
+    },
+    {
+      "sahne_id": "S04",
+      "mekan_id": "mekan_liman_ofisi",
+      "ic_dis": "IC",
+      "zaman": "gece",
+      "karakter_idler": ["karakter_elif"],
+      "hikaye_cizgisi": "A",
+      "ozet": "Elif ofiste kayıt defterine bakar ve geminin adını kendi el yazısıyla, on yıl önceki bir tarihe yazılmış hâlde bulur.",
+      "amac": "Bölümü Elif'in kendisine bağlanan bir soruyla kapatır.",
+      "catisma": "Elif gerçeği arar; bulduğu şey kendi hafızasıyla çelişir.",
+      "duygu": { "baslangic": "korku", "bitis": "dehşet" },
+      "tahmini_sure_sn": 25,
+      "muzik_notu": "Son karede ani kesinti, sessizlik.",
+      "bible_referanslari": ["karakter_elif.kayip_yillar"]
+    }
+  ],
+  "bible_degisiklikleri": [
+    { "tur": "yeni_mekan", "hedef_id": "mekan_liman_ofisi", "aciklama": "Liman memurluğu ofisi ilk kez kullanıldı." }
+  ],
+  "acik_ipler": [
+    "Gemi nereden geldi ve kimi bıraktı?",
+    "Rasim gemiyi neden tanıyor?",
+    "Elif defterdeki kaydı ne zaman ve neden yazdı?"
+  ]
+}

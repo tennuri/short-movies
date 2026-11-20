@@ -1,0 +1,122 @@
+[
+  {
+    "sahne": "S02",
+    "shot": 1,
+    "dosya_adi": "S02_1.png",
+    "prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, low-key lighting, deep shadows, slow deliberate pacing. medium shot, eye level. Elif stands alone on a fog-covered pier at night, pressing a handheld radio to her ear. Behind her in the darkness, a small lighter flame flicks on. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. cinematic still frame, vertical 9:16, photorealistic, no on-screen text",
+    "negatif": "text, watermark, subtitles, logo, extra people, duplicate person, deformed hands, extra fingers, blurry face, cartoon, illustration",
+    "genislik": 768,
+    "yukseklik": 1344,
+    "lora": [],
+    "karakterler": [
+      "karakter_elif"
+    ]
+  },
+  {
+    "sahne": "S02",
+    "shot": 2,
+    "dosya_adi": "S02_2.png",
+    "prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, low-key lighting, deep shadows, slow deliberate pacing. medium wide shot, eye level. Rasim, an old sea captain with a pipe in his mouth, steps slowly out of the fog toward her. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. cinematic still frame, vertical 9:16, photorealistic, no on-screen text",
+    "negatif": "text, watermark, subtitles, logo, extra people, duplicate person, deformed hands, extra fingers, blurry face, cartoon, illustration",
+    "genislik": 768,
+    "yukseklik": 1344,
+    "lora": [],
+    "karakterler": [
+      "karakter_kaptan_rasim"
+    ]
+  },
+  {
+    "sahne": "S02",
+    "shot": 3,
+    "dosya_adi": "S02_3.png",
+    "prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, low-key lighting, deep shadows, slow deliberate pacing. medium close-up, slight low angle. Rasim takes the pipe from his mouth and speaks calmly, with a fatherly half-smile. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. cinematic still frame, vertical 9:16, photorealistic, no on-screen text",
+    "negatif": "text, watermark, subtitles, logo, extra people, duplicate person, deformed hands, extra fingers, blurry face, cartoon, illustration",
+    "genislik": 768,
+    "yukseklik": 1344,
+    "lora": [],
+    "karakterler": [
+      "karakter_kaptan_rasim"
+    ]
+  },
+  {
+    "sahne": "S02",
+    "shot": 4,
+    "dosya_adi": "S02_4.png",
+    "prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, low-key lighting, deep shadows, slow deliberate pacing. close-up, eye level. Elif points urgently toward the empty jetty behind her, speaking fast, eyes wide. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. cinematic still frame, vertical 9:16, photorealistic, no on-screen text",
+    "negatif": "text, watermark, subtitles, logo, extra people, duplicate person, deformed hands, extra fingers, blurry face, cartoon, illustration",
+    "genislik": 768,
+    "yukseklik": 1344,
+    "lora": [],
+    "karakterler": [
+      "karakter_elif"
+    ]
+  },
+  {
+    "sahne": "S02",
+    "shot": 5,
+    "dosya_adi": "S02_5.png",
+    "prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, low-key lighting, deep shadows, slow deliberate pacing. over-the-shoulder, eye level. Seen past Elif's shoulder, Rasim keeps his eyes fixed on her and does not glance at the jetty even once. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. cinematic still frame, vertical 9:16, photorealistic, no on-screen text",
+    "negatif": "text, watermark, subtitles, logo, extra people, duplicate person, deformed hands, extra fingers, blurry face, cartoon, illustration",
+    "genislik": 768,
+    "yukseklik": 1344,
+    "lora": [],
+    "karakterler": [
+      "karakter_kaptan_rasim",
+      "karakter_elif"
+    ]
+  },
+  {
+    "sahne": "S02",
+    "shot": 6,
+    "dosya_adi": "S02_6.png",
+    "prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, low-key lighting, deep shadows, slow deliberate pacing. medium close-up, eye level. Rasim answers softly but firmly, smoke drifting from his pipe. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. cinematic still frame, vertical 9:16, photorealistic, no on-screen text",
+    "negatif": "text, watermark, subtitles, logo, extra people, duplicate person, deformed hands, extra fingers, blurry face, cartoon, illustration",
+    "genislik": 768,
+    "yukseklik": 1344,
+    "lora": [],
+    "karakterler": [
+      "karakter_kaptan_rasim"
+    ]
+  },
+  {
+    "sahne": "S02",
+    "shot": 7,
+    "dosya_adi": "S02_7.png",
+    "prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, low-key lighting, deep shadows, slow deliberate pacing. close-up, eye level. Elif holds his gaze and insists, jaw tight. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. cinematic still frame, vertical 9:16, photorealistic, no on-screen text",
+    "negatif": "text, watermark, subtitles, logo, extra people, duplicate person, deformed hands, extra fingers, blurry face, cartoon, illustration",
+    "genislik": 768,
+    "yukseklik": 1344,
+    "lora": [],
+    "karakterler": [
+      "karakter_elif"
+    ]
+  },
+  {
+    "sahne": "S02",
+    "shot": 8,
+    "dosya_adi": "S02_8.png",
+    "prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, low-key lighting, deep shadows, slow deliberate pacing. medium shot, eye level. Rasim pats Elif on the shoulder and speaks, closing the conversation. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. cinematic still frame, vertical 9:16, photorealistic, no on-screen text",
+    "negatif": "text, watermark, subtitles, logo, extra people, duplicate person, deformed hands, extra fingers, blurry face, cartoon, illustration",
+    "genislik": 768,
+    "yukseklik": 1344,
+    "lora": [],
+    "karakterler": [
+      "karakter_kaptan_rasim",
+      "karakter_elif"
+    ]
+  },
+  {
+    "sahne": "S02",
+    "shot": 9,
+    "dosya_adi": "S02_9.png",
+    "prompt": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, low-key lighting, deep shadows, slow deliberate pacing. wide shot, eye level. Rasim walks away along the pier, stops for a moment to glance at the jetty, then disappears into the fog. Elif stays still, watching him go. Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows. cinematic still frame, vertical 9:16, photorealistic, no on-screen text",
+    "negatif": "text, watermark, subtitles, logo, extra people, duplicate person, deformed hands, extra fingers, blurry face, cartoon, illustration",
+    "genislik": 768,
+    "yukseklik": 1344,
+    "lora": [],
+    "karakterler": [
+      "karakter_kaptan_rasim",
+      "karakter_elif"
+    ]
+  }
+]

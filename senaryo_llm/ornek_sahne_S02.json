@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "dizi_id": "sisli_liman",
+  "bolum_no": 1,
+  "sahne_id": "S02",
+  "baslik_satiri": { "ic_dis": "DIS", "mekan_id": "mekan_liman_rihtim", "zaman": "gece" },
+  "satirlar": [
+    {
+      "tip": "aksiyon",
+      "satir_no": 1,
+      "metin": "Rıhtım yoğun sisin içinde. Elif telsizi kulağına bastırır; yalnızca cızırtı. Arkasında bir çakmak çakılır.",
+      "karakter_idler": ["karakter_elif"],
+      "tahmini_sure_sn": 4
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 2,
+      "metin": "Rasim, piposu ağzında, karanlıktan çıkar.",
+      "karakter_idler": ["karakter_kaptan_rasim"],
+      "tahmini_sure_sn": 2
+    },
+    {
+      "tip": "diyalog",
+      "satir_no": 3,
+      "karakter_id": "karakter_kaptan_rasim",
+      "replik": "Bu saatte burada ne arıyorsun kızım?",
+      "ton": "sakin, babacan",
+      "tahmini_sure_sn": 3
+    },
+    {
+      "tip": "diyalog",
+      "satir_no": 4,
+      "karakter_id": "karakter_elif",
+      "replik": "Bir gemi yanaştı. Işıkları sönüktü, radarda yoktu.",
+      "ton": "telaşlı",
+      "yonerge": "iskeleyi göstererek",
+      "tahmini_sure_sn": 3
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 5,
+      "metin": "Rasim iskeleye bakmaz bile.",
+      "karakter_idler": ["karakter_kaptan_rasim"],
+      "tahmini_sure_sn": 2
+    },
+    {
+      "tip": "diyalog",
+      "satir_no": 6,
+      "karakter_id": "karakter_kaptan_rasim",
+      "replik": "Sis insana çok şey gösterir. Görmemiş say.",
+      "ton": "yumuşak ama kesin",
+      "tahmini_sure_sn": 3
+    },
+    {
+      "tip": "diyalog",
+      "satir_no": 7,
+      "karakter_id": "karakter_elif",
+      "replik": "Rasim Reis, ben ne gördüğümü biliyorum.",
+      "ton": "ısrarcı",
+      "tahmini_sure_sn": 3
+    },
+    {
+      "tip": "diyalog",
+      "satir_no": 8,
+      "karakter_id": "karakter_kaptan_rasim",
+      "replik": "Çayın soğumuştur. Hadi, içeri gir.",
+      "ton": "konuyu kapatarak",
+      "yonerge": "omzuna vurarak",
+      "tahmini_sure_sn": 3
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 9,
+      "metin": "Rasim uzaklaşırken bir an durur, iskeleye kısa bir bakış atar, sonra sise karışır. Elif arkasından bakakalır.",
+      "karakter_idler": ["karakter_kaptan_rasim", "karakter_elif"],
+      "tahmini_sure_sn": 4
+    },
+    { "tip": "gecis", "satir_no": 10, "gecis": "KESME" }
+  ],
+  "toplam_sure_sn": 27,
+  "sonraki_sahneye_kanca": "Rasim'in iskeleye attığı bakış, S03'te Elif'i iskeleye geri götürür."
+}
