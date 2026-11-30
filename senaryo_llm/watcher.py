@@ -612,7 +612,7 @@ def klipleri_yeniden_uret(w: Watcher, n: int, notlar: dict[int, str], kaynak: st
     return sorted(notlar)
 
 
-def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool) -> list[int]:
+def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool, sinir: int | None = None) -> list[int]:
     k = bolum_klasoru(w, n)
     klipler = k / "klipler"
     from kurgu import kaynak_bul
@@ -627,7 +627,8 @@ def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool) -> list[int]:
 
             t = time.time()
             yu = oku(k / "yeniden_uretim.json", {"notlar": {}, "tur": {}})
-            r = video_uret.uret(bolum, oku(w.proje / "bible.json"), klipler, k / "kareler", url, numaralar=eksik,
+            r = video_uret.uret(bolum, oku(w.proje / "bible.json"), klipler, k / "kareler", url,
+                                numaralar=eksik[:sinir] if sinir else eksik,  # deneme: yalnızca ilk N eksik klip
                                 duzeltme={int(a): v for a, v in yu["notlar"].items()},
                                 tur={int(a): v for a, v in yu["tur"].items()})
             w.gpu_kaydi(time.time() - t, f"video klipleri ({len(eksik)})")
@@ -859,7 +860,8 @@ def asama_son_kurgu(w: Watcher, bolum: dict, video: Path, n: int) -> Path:
 
 
 def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri: list[str] | None = None,
-                   juri2_cevap: dict | None = None, dur: str | None = None, juri1: bool = True) -> int:
+                   juri2_cevap: dict | None = None, dur: str | None = None, juri1: bool = True,
+                   klip_sinir: int | None = None) -> int:
     if w.asama("baslangic_onayi")["durum"] != "tamam":
         print("Başlangıç onayı yok: önce `watcher.py onay <proje> baslangic` (kitap ve lisans insan kontrolünden geçmeli).")
         w.ayarla("baslangic_onayi", "insan_bekliyor", neden="kitap + lisans onayı bekleniyor")
@@ -897,6 +899,10 @@ def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri:
                 raise
         if dur == "kare":
             print(f"Bölüm {n}: kare aşamasında durduruldu (--dur kare)")
+            return 0
+        if dur == "video":  # deneme: ilk N klibi üret ve dur (kurgu/jüri/ses yok)
+            asama_video(w, bolum, n, True, klip_sinir)
+            print(f"Bölüm {n}: ilk {klip_sinir or 'tüm'} klip üretildi, durduruldu (--dur video)")
             return 0
         import juri1 as juri1_modulu
 
@@ -953,7 +959,8 @@ def main(argv=None) -> int:
     p.add_argument("--animatik", action="store_true", help="klip yoksa kare/previz ile kurgula")
     p.add_argument("--previz", nargs="*", default=[], help="previz yapılacak sahneler (S01 S02 ...); verilmezse proje ayarı \"previz\" (varsayılan açık) tüm sahneleri seçer")
     p.add_argument("--juri2-cevap", type=Path, help="çevrimdışı test: hazır 2. jüri cevabı")
-    p.add_argument("--dur", choices=["birlestir", "kare"], help="bu aşamadan sonra dur")
+    p.add_argument("--dur", choices=["birlestir", "kare", "video"], help="bu aşamadan sonra dur")
+    p.add_argument("--klip-sayisi", type=int, help="--dur video ile: yalnızca ilk N eksik klip üretilir (deneme)")
     p.add_argument("--juri1-atla", action="store_true", help="1. jüriyi çalıştırma (her klip için bir LLM çağrısı)")
     p = alt.add_parser("durum")
     p.add_argument("proje", type=Path)
@@ -997,7 +1004,7 @@ def main(argv=None) -> int:
         print(ayarlar.rapor(w.proje_ayar))
         return 0
     kod = bolum_calistir(w, a.bolum, a.animatik, a.previz, oku(a.juri2_cevap) if a.juri2_cevap else None,
-                         a.dur, not a.juri1_atla)
+                         a.dur, not a.juri1_atla, a.klip_sayisi)
     print("\n" + w.ozet())
     return kod
 
