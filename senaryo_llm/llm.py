@@ -29,6 +29,9 @@ BEKLEMELER = (5, 15, 30, 60, 120, 180, 300)  # 429 / bağlantı / 5xx sonrası b
 # Moonshot hesabının eşzamanlılık sınırı 1 (429 mesajı: "max organization concurrency: 1").
 # Bir çağrı 2-5 dk sürdüğü için başka bir süreç aynı anda çağırırsa bekleme uzun olmalı.
 AZAMI_ESZAMANLI = {"kimi": 1, "deepseek": 4}
+# JSON modu (response_format json_object) destekleyen sağlayıcılar: cevap tek geçerli JSON nesnesi olur; kod bloğu,
+# önsöz ya da ikinci nesne (2026-11-30 previz jürisi "Extra data") gelmez. Şema yine yerelde jsonschema ile doğrulanır.
+JSON_MODU = {"deepseek", "kimi"}
 
 import threading  # noqa: E402
 
@@ -65,7 +68,7 @@ def _icerik(user: str, gorseller: list[Path] | None, gorsel_destegi: bool):
 
 
 def sor(system: str, user: str, saglayici: str = VARSAYILAN, gorseller: list[Path] | None = None,
-        max_tokens: int | None = None) -> tuple[str, dict]:
+        max_tokens: int | None = None, json_modu: bool = False) -> tuple[str, dict]:
     import openai
 
     _, _, model, gorsel, max_tok = SAGLAYICILAR[saglayici]
@@ -77,11 +80,22 @@ def sor(system: str, user: str, saglayici: str = VARSAYILAN, gorseller: list[Pat
     istek = dict(model=model, max_tokens=max_tokens or max_tok,
                  messages=[{"role": "system", "content": system},
                            {"role": "user", "content": _icerik(user, gorseller, gorsel)}])
+    if json_modu and saglayici in JSON_MODU:
+        istek["response_format"] = {"type": "json_object"}
+        if "json" not in (system + user).lower():  # DeepSeek JSON modu istemde "json" kelimesini şart koşuyor
+            istek["messages"][0]["content"] += "\n\nReturn a single JSON object."
     for deneme in range(len(BEKLEMELER) + 1):
         try:
             with _ESZAMANLI[saglayici]:
                 yanit = _istemci(saglayici).chat.completions.create(**istek)
             break
+        except openai.BadRequestError as e:
+            # Model JSON modunu desteklemiyorsa bir kez onsuz dene; metinden ayıklama (json_ayikla) yine çalışır.
+            if "response_format" not in istek or "response_format" not in str(e):
+                raise
+            print(f"   [llm] JSON modu reddedildi, onsuz tekrar: {e}")
+            istek.pop("response_format")
+            continue
         except (openai.RateLimitError, openai.APIConnectionError, openai.InternalServerError) as e:
             # Hesabın eşzamanlı istek sınırı düşük; SDK'nın kısa bekleyişleri yetmiyor.
             if deneme == len(BEKLEMELER):
@@ -120,5 +134,6 @@ def json_ayikla(metin: str) -> dict:
 
 
 def sor_json(system: str, user: str, saglayici: str = VARSAYILAN, **kw) -> tuple[dict, dict]:
+    kw.setdefault("json_modu", True)
     metin, bilgi = sor(system, user, saglayici, **kw)
     return json_ayikla(metin), bilgi
