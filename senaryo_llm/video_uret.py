@@ -190,7 +190,10 @@ def is_olustur(sablon: dict, adres: dict, sh: dict, prompt: str, gorsel_adi: str
 
 def uret(veri: dict, bible: dict, cikti: Path, kareler: Path | None = None, comfy_url: str | None = None,
          seed: int = 1000, numaralar: list[int] | None = None, sablon_yolu: Path = SABLON,
-         dry_run: bool = False, ustune_yaz: bool = False) -> dict:
+         dry_run: bool = False, ustune_yaz: bool = False, duzeltme: dict[int, str] | None = None,
+         tur: dict[int, int] | None = None) -> dict:
+    """duzeltme: {shot: jüri notu}, yeniden üretimde prompt'a eklenir. tur: {shot: kaçıncı yeniden üretim},
+    tohumu değiştirir (aynı tohum aynı klibi verir)."""
     sablon = json.loads(sablon_yolu.read_text(encoding="utf-8"))
     adres = sablonu_hazirla(sablon)
     cikti.mkdir(parents=True, exist_ok=True)
@@ -211,20 +214,25 @@ def uret(veri: dict, bible: dict, cikti: Path, kareler: Path | None = None, comf
         kare = kareler / f"shot_{n:02d}.png" if kareler else None
         i2v = bool(kare and kare.exists())
         prompt = hazir.get(str(n)) or video_promptu(sh, bible)
+        if (duzeltme or {}).get(n):
+            prompt = f"{prompt} Correction from review of the previous take: {duzeltme[n]}"
+        seed_n = seed + n + 1000 * (tur or {}).get(n, 0)
         kayit = {"kip": "i2v" if i2v else "t2v", "sure_s": klip_suresi(sh), "prompt": prompt}
+        if (tur or {}).get(n):
+            kayit["yeniden_uretim"] = tur[n]
         if kayit["sure_s"] < sh["duration_s"]:
             kayit["kirpildi"] = f"plan {sh['duration_s']:g} sn, klip {kayit['sure_s']} sn (azami_klip_sn); kurgu son kareyi dondurur"
             print(f"[video] UYARI shot {n}: {kayit['kirpildi']}", flush=True)
         t = time.time()
         if dry_run:
-            wf = is_olustur(sablon, adres, sh, prompt, kare.name if i2v else "yer_tutucu.png", i2v, seed + n, on_ek)
+            wf = is_olustur(sablon, adres, sh, prompt, kare.name if i2v else "yer_tutucu.png", i2v, seed_n, on_ek)
             (cikti / f"shot_{n:02d}_workflow.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1),
                                                                encoding="utf-8")
             kayit["durum"] = "dry-run"
         else:
             try:
                 ad = comfy.yukle(kare if i2v else yer_tutucu(cikti))
-                wf = is_olustur(sablon, adres, sh, prompt, ad, i2v, seed + n, on_ek)
+                wf = is_olustur(sablon, adres, sh, prompt, ad, i2v, seed_n, on_ek)
                 dosyalar = comfy.calistir(wf, bekleme=1200)
                 videolar = [d for d in dosyalar if d["filename"].lower().endswith((".mp4", ".webm", ".mov"))] or dosyalar
                 if not videolar:

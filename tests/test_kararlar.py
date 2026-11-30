@@ -144,3 +144,22 @@ def test_kisa_klip_plan_suresine_uzatilir(tmp_path):
     sureler = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=duration", "-of", "csv=p=0",
                               str(cikti)], capture_output=True, text=True, check=True).stdout.split()
     assert all(abs(float(s) - 10.0) < 0.1 for s in sureler)
+
+
+def test_yeniden_uretimde_juri_notu_prompta_girer_tohum_degisir(tmp_path, monkeypatch):
+    import json
+
+    import video_uret
+
+    monkeypatch.setattr(video_uret, "DIL", "tr")
+    sh = {"shot": 1, "size": "Close", "angle": "Eye", "movement": "Static", "action": "Ayşe bakar.", "characters": [],
+          "duration_s": 3, "scene": "S01", "location": "L1"}
+    veri = {"dizi_id": "t", "ep": 1, "shots": [sh]}
+    r = video_uret.uret(veri, {"characters": [], "locations": []}, tmp_path, dry_run=True,
+                        duzeltme={1: "yüz değişti"}, tur={1: 2})
+    k = r["klipler"]["1"]
+    assert "yüz değişti" in k["prompt"] and k["yeniden_uretim"] == 2
+    ilk = json.loads((tmp_path / "shot_01_workflow.json").read_text(encoding="utf-8"))
+    r0 = video_uret.uret(veri, {"characters": [], "locations": []}, tmp_path / "b", dry_run=True)
+    ilk0 = json.loads((tmp_path / "b" / "shot_01_workflow.json").read_text(encoding="utf-8"))
+    assert ilk != ilk0 and "yeniden_uretim" not in r0["klipler"]["1"]

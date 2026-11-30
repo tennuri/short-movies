@@ -60,6 +60,7 @@ AYARLAR: list[Ayar] = [
     Ayar("s2s_iskelet", True, "çekim bölmeyi (sayı, sıra, kamera) tamamen v5 yapsın"),
     Ayar("previz", True, "her bölümde tüm sahnelerde Blender previz (2026-11-29 kullanıcı kararı)"),
     Ayar("shot_duzeltme_turu", 3, "shot list doğrulaması geçmezse LLM'e hata listesiyle en çok kaç düzeltme turu verilsin"),
+    Ayar("juri1_yeniden_uret", True, "jüri bir klibi reddedince klip jüri notuyla otomatik yeniden üretilsin (GPU harcar); kapalıysa insana devreder"),
     Ayar("juri2_azami_ret", 2, "2. jüri bu kadar ret sonra insana devreder"),
     # içerik ve dil
     Ayar("icerik_kurallari", None, "her LLM sistem istemine eklenen bağlayıcı içerik kuralları",

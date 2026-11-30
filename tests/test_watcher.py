@@ -88,3 +88,20 @@ def test_durum_yanlis_yolda_proje_kurmaz(tmp_path, capsys):
     assert watcher.main(["durum", str(tmp_path / "yok")]) == 2
     assert not (tmp_path / "yok").exists()
     assert "proje.json yok" in capsys.readouterr().out
+
+
+def test_klip_yeniden_uretimi_eski_klibi_kenara_alir_ve_asamalari_acar(w):
+    """1./2. jüri klibi reddedince eskiden hiçbir şey olmuyordu: klip yerinde kalıyor, not prompt'a girmiyordu."""
+    k = watcher.bolum_klasoru(w, 1)
+    (k / "klipler").mkdir()
+    (k / "klipler" / "shot_03.mp4").write_bytes(b"x")
+    for ad in ("b01.video", "b01.juri1.shot03", "b01.kurgu"):
+        w.ayarla(ad, "tamam")
+    assert watcher.klipleri_yeniden_uret(w, 1, {3: "yüz tutarsız"}, "1. jüri") == [3]
+    assert not (k / "klipler" / "shot_03.mp4").exists() and (k / "klipler" / "eski" / "shot_03_t1.mp4").exists()
+    assert w.asama("b01.video")["durum"] == "yeniden" and w.asama("b01.juri1.shot03")["durum"] == "yeniden"
+    assert w.asama("b01.kurgu")["durum"] == "yeniden"
+    assert watcher.oku(k / "yeniden_uretim.json") == {"notlar": {"3": "yüz tutarsız"}, "tur": {"3": 1}}
+    (k / "klipler" / "shot_03.mp4").write_bytes(b"y")  # ikinci tur
+    watcher.klipleri_yeniden_uret(w, 1, {3: "hâlâ tutarsız"}, "2. jüri")
+    assert (k / "klipler" / "eski" / "shot_03_t2.mp4").exists()

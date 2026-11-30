@@ -589,6 +589,28 @@ def asama_kare(w: Watcher, bolum: dict, bible: dict, tur: dict, n: int) -> None:
     w.calistir(f"b{n:02d}.kare", is_, yeniden_dene=0)
 
 
+def klipleri_yeniden_uret(w: Watcher, n: int, notlar: dict[int, str], kaynak: str) -> list[int]:
+    """Jürinin reddettiği klipleri yeniden üretime hazırlar: eski klip klipler/eski'ye taşınır (kurgu orayı görmez),
+    jüri notu bir sonraki üretimin prompt'una girer, tohum değişir; video, 1. jüri ve kurgu aşamaları yeniden açılır.
+    Eskiden video_uret var olan klibi atlıyor, jüri notu hiçbir yere girmiyordu."""
+    k = bolum_klasoru(w, n)
+    klipler, eski = k / "klipler", k / "klipler" / "eski"
+    kayit = oku(k / "yeniden_uretim.json", {"notlar": {}, "tur": {}})
+    for no, metin in sorted(notlar.items()):
+        eski.mkdir(parents=True, exist_ok=True)
+        kayit["tur"][str(no)] = kayit["tur"].get(str(no), 0) + 1
+        for f in list(klipler.glob(f"shot_{no:02d}.mp4")) + list(klipler.glob(f"shot_{no:02d}_*.mp4")):
+            os.replace(f, eski / f"{f.stem}_t{kayit['tur'][str(no)]}{f.suffix}")
+        kayit["notlar"][str(no)] = metin
+        w.ayarla(f"b{n:02d}.juri1.shot{no:02d}", "yeniden", neden=f"yeniden üretildi ({kaynak})")
+        w.olay("klip_yeniden_uretim", shot=no, sira=kayit["tur"][str(no)], kaynak=kaynak, not_=metin[:300])
+    yaz(k / "yeniden_uretim.json", kayit)
+    w.ayarla(f"b{n:02d}.video", "yeniden", neden=f"{len(notlar)} klip yeniden üretilecek ({kaynak})")
+    if w.asama(f"b{n:02d}.kurgu")["durum"] == "tamam":
+        w.ayarla(f"b{n:02d}.kurgu", "yeniden", neden="klipler değişti")
+    return sorted(notlar)
+
+
 def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool) -> list[int]:
     k = bolum_klasoru(w, n)
     klipler = k / "klipler"
@@ -603,7 +625,10 @@ def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool) -> list[int]:
             import video_uret
 
             t = time.time()
-            r = video_uret.uret(bolum, oku(w.proje / "bible.json"), klipler, k / "kareler", url, numaralar=eksik)
+            yu = oku(k / "yeniden_uretim.json", {"notlar": {}, "tur": {}})
+            r = video_uret.uret(bolum, oku(w.proje / "bible.json"), klipler, k / "kareler", url, numaralar=eksik,
+                                duzeltme={int(a): v for a, v in yu["notlar"].items()},
+                                tur={int(a): v for a, v in yu["tur"].items()})
             w.gpu_kaydi(time.time() - t, f"video klipleri ({len(eksik)})")
             kirpilan = {n: x["kirpildi"] for n, x in r["klipler"].items() if x.get("kirpildi")}
             if kirpilan:
@@ -621,12 +646,14 @@ def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool) -> list[int]:
     return eksik
 
 
-def asama_juri1(w: Watcher, bolum: dict, bible: dict, tur: dict, n: int) -> None:
+def asama_juri1(w: Watcher, bolum: dict, bible: dict, tur: dict, n: int) -> dict[int, str]:
+    """Yeniden üretilmesi gereken {shot: jüri notu}; boşsa tüm klipler geçti."""
     import juri1
     from kurgu import kaynak_bul
 
     k = bolum_klasoru(w, n)
     klipler = k / "klipler"
+    yeniden: dict[int, str] = {}
     for s in bolum["shots"]:
         tur_, klip = kaynak_bul(s, klipler, None, None)
         if tur_ != "klip":
@@ -640,10 +667,13 @@ def asama_juri1(w: Watcher, bolum: dict, bible: dict, tur: dict, n: int) -> None
             if r["karar"] == "insana":
                 w.eskale(f"shot {s['shot']} 1. jüriden {juri1.AZAMI_DENEME} denemede geçmedi", {"gerekce": r["gerekce"]})
             if r["karar"] == "yeniden_uret":
-                raise DisBekliyor(f"shot {s['shot']} yeniden üretilmeli: {r['geri_bildirim']}")
+                return {"puan": r["agirlikli_puan"], "yeniden": r["geri_bildirim"]}
             return {"puan": r["agirlikli_puan"]}
 
-        w.calistir(ad, is_, yeniden_dene=0)
+        sonuc = w.calistir(ad, is_, yeniden_dene=0)
+        if sonuc and sonuc.get("yeniden"):
+            yeniden[s["shot"]] = sonuc["yeniden"]
+    return yeniden
 
 
 def asama_kurgu(w: Watcher, bolum: dict, n: int) -> Path:
@@ -714,6 +744,19 @@ def asama_juri2(w: Watcher, bolum: dict, video: Path, n: int, hazir_cevap: dict 
             # Düzeltilecek aşamalar işaretlenir; video/lip_sync GPU ister, kurgu/shot_list yeniden koşar.
             for asama, shots in r["yeniden"].items():
                 w.olay("yeniden_isaret", hedef=asama, shots=shots)
+            # shot_list/senaryo notları artık sessizce kaybolmaz: bunlar GPU'suz kurguyla ya da klip yeniden üretimiyle
+            # düzelmez, aynı kliplerle tekrar jüriye girmek Kaşağı'daki gibi 5 ret döngüsüne yol açar.
+            yukari = {a: v for a, v in r["yeniden"].items() if a in ("shot_list", "senaryo")}
+            if yukari and not any(a in ("video", "kurgu") for a in r["yeniden"]):
+                w.eskale("2. jüri notları yalnızca shot list/senaryo düzeltmesi istiyor; klip ya da kurgu değişikliği "
+                         "yetmez", dict(baglam, yukari_asamalar=yukari))
+            klipler = {}
+            for sorun in r.get("sorunlar", []):
+                if sorun.get("asama") == "video":
+                    for no in sorun.get("shots", []):
+                        klipler[no] = (klipler.get(no, "") + " " + f"{sorun.get('sorun', '')} {sorun.get('oneri', '')}").strip()
+            if klipler and w.ayar.get("juri1_yeniden_uret", True):
+                klipleri_yeniden_uret(w, n, klipler, "2. jüri")
             w.durum["asamalar"][f"b{n:02d}.kurgu"]["durum"] = "yeniden"
             raise DisBekliyor(f"2. jüri ret: {'; '.join(r['nedenler'])} → {r['yeniden']}")
         return {"genel": r["genel"], "puanlar": r["puanlar"]}
@@ -838,9 +881,18 @@ def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri:
         if dur == "kare":
             print(f"Bölüm {n}: kare aşamasında durduruldu (--dur kare)")
             return 0
-        asama_video(w, bolum, n, animatik)
-        if juri1:
-            asama_juri1(w, bolum, bible, tur, n)
+        import juri1 as juri1_modulu
+
+        for tur_no in range(1, juri1_modulu.AZAMI_DENEME + 1):
+            asama_video(w, bolum, n, animatik)
+            yeniden = asama_juri1(w, bolum, bible, tur, n) if juri1 else {}
+            if not yeniden:
+                break
+            if not w.ayar.get("juri1_yeniden_uret", True):
+                raise DisBekliyor(f"1. jüri yeniden üretim istedi: {yeniden} (juri1_yeniden_uret kapalı)")
+            if tur_no == juri1_modulu.AZAMI_DENEME:  # juri1.karar bu noktada zaten "insana" verir; yine de sınırı koru
+                w.eskale(f"1. jüri {tur_no} turda geçmedi: {sorted(yeniden)}")
+            klipleri_yeniden_uret(w, n, yeniden, "1. jüri")
         video, kurgulu = asama_kurgu(w, bolum, n)
         asama_ses(w, kurgulu, video, n)
         video = asama_son_kurgu(w, kurgulu, video, n)
