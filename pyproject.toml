@@ -1,6 +1,6 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["senaryo_llm"]
+pythonpath = ["senaryo_llm", "script2shot"]
 
 [tool.ruff]
 line-length = 120

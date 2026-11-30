@@ -22,7 +22,7 @@ Python dışı araçlar:
 | `ffmpeg`, `ffprobe` | yerel, PATH'te | kurgu, son kurgu, 1. ve 2. jüri kareleri, ses ölçümü |
 | Blender 4.x | yerel, CPU yeterli | previz |
 | ComfyUI | GPU pod'u, adresi `COMFY_URL` | kare, video, müzik/SFX |
-| script2shot v5 | ayrı GPU pod'u (`script2shot-proje`, repoda değil) | `bNN.s2s`, isteğe bağlı |
+| script2shot v5 | GPU pod'u, çıkarım araçları `script2shot/` (LoRA ağırlıkları repoda değil) | `bNN.s2s`, isteğe bağlı |
 | TRIBE v2 | GPU pod'u, `tribe_calistir.py` (numpy, pandas, tribev2) | 2. jüri, isteğe bağlı |
 
 Araç yolları makineye göre `senaryo_llm/yollar.py` bulur: önce ortam değişkeni, sonra PATH, sonra bilinen yerler
@@ -66,7 +66,7 @@ Pod açmadan önce çalıştırın; GitHub'da her push'ta da çalışır.
 
 ```sh
 pip install -r requirements-dev.txt
-ruff check senaryo_llm tests     # tanımsız ad, kullanılmayan import
+ruff check senaryo_llm script2shot tests     # tanımsız ad, kullanılmayan import
 pytest -q
 ```
 
@@ -78,7 +78,7 @@ Zincir doğrudan bu repo klonunun `senaryo_llm/` klasöründen çalışır; ayr�
   sayesinde repoya girmez (telifli kitaplar, GB'larca çıktı).
 - Kod değişikliği `.yedek_*` dosyasıyla değil dalla yapılır: `git switch -c <konu>`, değiştir, `pytest -q`, commit,
   PR. Eski hal `git log -p <dosya>` ya da `git restore --source <commit> <dosya>` ile geri gelir.
-- Pod açmadan önce `ruff check senaryo_llm tests && pytest -q`: zincirin GPU'dan önceki hataları yerelde çıkar.
+- Pod açmadan önce `ruff check senaryo_llm script2shot tests && pytest -q`: zincirin GPU'dan önceki hataları yerelde çıkar.
 
 ## Dosyalar
 
@@ -89,7 +89,7 @@ Zincir doğrudan bu repo klonunun `senaryo_llm/` klasöründen çalışır; ayr�
 | Senaryo LLM (bölüm planı) | `senaryo_llm.py`, `bolum_plani.schema.json`, `dogrula.py`, `senaryo_sistem_prompt.md` |
 | Screenplay LLM (sahne sahne) | `sahne_senaryosu.schema.json`, `dogrula_sahne.py`, `screenplay_sistem_prompt.md`, `screenplay_kullanici_sablonu.md`, `prompt_olustur.py` |
 | Tür modülü | `tur_saptama.schema.json`, `tur_profilleri.json`, `tur_sistem_prompt.md`, `tur_sapta.py` |
-| script2shot köprüsü | `script2shot_kopru.py` |
+| script2shot köprüsü | `script2shot_kopru.py`; model çıkarımı `../script2shot/` (`cikar_v3.py`, `kurallar.py`, `pod_cikarim.sh`) |
 | Shot list + storyboard | `shot_list.schema.json`, `shot_sistem_prompt.md`, `shot_list.py`, `storyboard.py` |
 | Previz | `previz.py`, `previz_blender.py`, `previz_blocking.schema.json`, `previz_*_prompt.md` |
 | Kare + video | `kare_uret.py`, `video_uret.py`, `workflows/ltx_ref_api.json`, `ltx_skill/` |

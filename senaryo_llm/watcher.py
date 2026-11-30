@@ -446,8 +446,8 @@ def asama_s2s(w: Watcher, bible: dict, sahneler: dict, n: int) -> dict[str, str]
             w.olay("s2s_girdi", sahne=len(sahneler))
         if not (k / "s2s_cikti.jsonl").exists():
             raise DisBekliyor(
-                f"script2shot v5 çıktısı bekleniyor: {k / 's2s_girdi.jsonl'} dosyasını eğitim pod'una yükleyip "
-                "'python cikar_v3.py --girdi s2s_girdi.jsonl --cikti s2s_cikti.jsonl --tekrar 3 --cekim-sayisi serbest' "
+                f"script2shot v5 çıktısı bekleniyor: {k / 's2s_girdi.jsonl'} dosyasını repodaki script2shot/ "
+                "klasörüyle birlikte GPU pod'una yükleyip 'sh pod_cikarim.sh s2s_girdi.jsonl s2s_cikti.jsonl' "
                 f"çalıştırın, çıktıyı {k / 's2s_cikti.jsonl'} olarak indirin. Atlamak için: "
                 f"python watcher.py cozuldu {w.proje} b{n:02d}.s2s --atla")
         oneri = s2s.oneriler(k, bible)

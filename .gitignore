@@ -17,3 +17,6 @@ senaryo_llm/previz_S*/
 senaryo_llm/previz_test_S*/
 # Elle yedek yerine git: değişiklik bir dala commit edilir, eski hali git geçmişinde
 *.yedek_*
+
+# script2shot LoRA ağırlıkları
+script2shot/model/
