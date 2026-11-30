@@ -502,11 +502,12 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
                 # v5 iskeleti (proje "s2s_iskelet", varsayılan açık): çekim bölmeyi tamamen v5 yapar
                 yapi = (oku(k / "s2s_oneri.json") or {}).get("yapi", {}).get(sid) if w.ayar.get("s2s_iskelet", True) else None
                 iskelet = shot_list.iskelet_duz(yapi, sahneler[sid]) if yapi else None
-                m = shot_list.prompt_olustur(sahneler[sid], tur, kamera_onerisi=oneriler.get(sid), iskelet=iskelet)
+                m = shot_list.prompt_olustur(sahneler[sid], tur, kamera_onerisi=oneriler.get(sid), iskelet=iskelet,
+                                             onceki_plan=bloklar[-1]['shots'][-1] if bloklar and bloklar[-1].get('shots') else None)
                 def sabitle(c, s=sahneler[sid]):  # scene/location sahneden belli; LLM'in biçim hatası
                     for sh in c.get("shots", []):     # (In His Shadows: 'IC_mekan_kulup') zinciri durdurmasın
                         sh["scene"], sh["location"] = s["sahne_id"], s["baslik_satiri"]["mekan_id"]
-                    return shot_list.iskeleti_uygula(c, iskelet) if iskelet else c
+                    return shot_list.iskeleti_uygula(c, iskelet, s) if iskelet else c
 
                 cevap, _ = sor_json(m["system"], m["user"], w.ayar["saglayici"])
                 hatalar, _ = shot_list.dogrula_shot(sabitle(cevap), sahneler[sid], iskelet=iskelet)

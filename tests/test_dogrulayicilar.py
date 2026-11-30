@@ -90,3 +90,51 @@ def test_ses_profilleri(oku):
 
 def test_juri1_cevap_semasi(oku):
     assert juri1.cevabi_dogrula(oku("cikti_juri1_shot15.json")) == []
+
+
+def test_shot_action_kadraj_disi_olaya_atif_hata(oku):
+    cevap = oku("cikti_shot_S02.json")
+    cevap["shots"][1]["action"] = "At the scream, Elif turns toward the door."
+    hatalar, _ = shot_list.dogrula_shot(cevap, oku("ornek_sahne_S02.json"))
+    assert any("kadraj dışı" in h for h in hatalar)
+
+
+def test_shot_cok_aksiyon_tek_planda_hata(oku):
+    sahne = oku("ornek_sahne_S02.json")
+    cevap = oku("cikti_shot_S02.json")
+    aksiyonlar = [s["satir_no"] for s in sahne["satirlar"] if s["tip"] == "aksiyon"]
+    assert len(aksiyonlar) >= 3, "örnek sahnede en az 3 aksiyon satırı olmalı"
+    cevap["shots"][0]["kaynak_satirlar"] = aksiyonlar[:3]
+    hatalar, _ = shot_list.dogrula_shot(cevap, sahne)
+    assert any("aksiyon satırı tek planda" in h for h in hatalar)
+
+
+def test_shot_planlari_senaryo_sirasini_izler(oku):
+    """In His Shadows S01: 9→[14,15] sonra 10→[12,13,16]; replikler sırasız söylendi."""
+    cevap = oku("cikti_shot_S02.json")
+    cevap["shots"][3]["kaynak_satirlar"] = [1]  # 4. plan 1. satıra geri döner
+    hatalar, _ = shot_list.dogrula_shot(cevap, oku("ornek_sahne_S02.json"))
+    assert any("geriye gidiyor" in h for h in hatalar)
+
+
+def test_ekranda_konusan_hic_kadrajda_degilse_hata(oku):
+    cevap = oku("cikti_shot_S02.json")
+    for sh in cevap["shots"]:
+        sh["characters"] = [k for k in sh["characters"] if k != "karakter_elif"]
+        sh["lip_sync"] = False if sh["dialogue"] and sh["dialogue"]["speaker"] == "karakter_elif" else sh["lip_sync"]
+    hatalar, _ = shot_list.dogrula_shot(cevap, oku("ornek_sahne_S02.json"))
+    assert any("hiçbir planın characters alanında yok" in h for h in hatalar)
+
+
+def test_iskelet_senaryoda_gorunen_karakteri_kadraja_ekler(oku):
+    sahne = oku("ornek_sahne_S02.json")
+    cevap = {"shots": [{"kaynak_satirlar": [1], "characters": [], "dialogue": None, "lip_sync": False}]}
+    iskelet = [{"size": "Wide", "angle": "Eye level", "movement": "Static", "characters": []}]
+    shot_list.iskeleti_uygula(cevap, iskelet, sahne)
+    assert cevap["shots"][0]["characters"] == ["karakter_elif"]  # satır 1 aksiyonunun öznesi
+
+
+def test_onceki_sahnenin_son_plani_prompta_girer(oku):
+    onceki = {"scene": "S01", "location": "L1", "action": "He holds the file.", "characters": ["karakter_elif"]}
+    m = shot_list.prompt_olustur(oku("ornek_sahne_S02.json"), onceki_plan=onceki)
+    assert "Önceki sahnenin son planı" in m["user"] and "He holds the file." in m["user"]

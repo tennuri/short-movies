@@ -37,6 +37,8 @@ KAMERA_TERIMI = re.compile(
     r"\b(close-up|closeup|wide shot|medium shot|zoom|pan|tilt|dolly|tracking shot|camera|frame|shot)\b", re.I
 )
 TURKCE_HARF = re.compile(r"[çğıöşüÇĞİÖŞÜ]")
+# Kadraj dışı olaya atıf: "At the scream, ...", "After she runs ..." (shot_sistem_prompt kural 5). Olay önce kendi planında görünmeli.
+KADRAJ_DISI_ATIF = re.compile(r"^\s*(at the|after|following|upon|in response to|as soon as|once)\b", re.I)
 
 
 def _oku(yol: Path) -> str:
@@ -85,11 +87,27 @@ def iskelet_metni(planlar: list[dict]) -> str:
     return "\n".join(satir)
 
 
-def iskeleti_uygula(cevap: dict, planlar: list[dict]) -> dict:
-    """Kamera alanları v5'ten gelir; LLM değiştirmiş olsa bile iskelete geri yazılır."""
+def satir_karakterleri(sh: dict, sahne: dict | None) -> list[str]:
+    """Planın kaynak satırlarında görünen karakterler: aksiyon satırının özneleri ve ekranda konuşanlar.
+    v5 yalnızca film verisinden kişi tahmin eder; senaryoda adı geçen karakter kadrajdan düşebiliyordu
+    (In His Shadows S03: muhbir hiçbir planda yok, repliği "yukarıdan bir ses" oldu)."""
+    satirlar = {s["satir_no"]: s for s in (sahne or {}).get("satirlar", [])}
+    kim: list[str] = []
+    for n in sh.get("kaynak_satirlar", []):
+        s = satirlar.get(n, {})
+        if s.get("tip") == "aksiyon":
+            kim += s.get("karakter_idler", [])
+        elif s.get("tip") == "diyalog" and s.get("ses_kaynagi", "ekranda") == "ekranda":
+            kim.append(s["karakter_id"])
+    return kim
+
+
+def iskeleti_uygula(cevap: dict, planlar: list[dict], sahne: dict | None = None) -> dict:
+    """Kamera alanları v5'ten gelir; LLM değiştirmiş olsa bile iskelete geri yazılır. sahne verilirse planın
+    kaynak satırlarında görünen ama v5 kadrajında olmayan karakterler eklenir."""
     for sh, c in zip(cevap.get("shots", []), planlar):
         sh["size"], sh["angle"], sh["movement"] = c["size"], c["angle"], c["movement"]
-        sh["characters"] = list(c["characters"])
+        sh["characters"] = list(dict.fromkeys(list(c["characters"]) + satir_karakterleri(sh, sahne)))
         d = sh.get("dialogue") or {}
         if sh.get("lip_sync") and d.get("speaker") not in sh["characters"]:
             sh["lip_sync"] = False  # konuşan v5 kadrajında değil: replik ekran dışından duyulur
@@ -98,7 +116,7 @@ def iskeleti_uygula(cevap: dict, planlar: list[dict]) -> dict:
 
 def prompt_olustur(sahne: dict, tur_ayarlari: dict | None = None,
                    azami_plan_sn: float | None = AZAMI_PLAN_SN, kamera_onerisi: str | None = None,
-                   iskelet: list[dict] | None = None) -> dict[str, str]:
+                   iskelet: list[dict] | None = None, onceki_plan: dict | None = None) -> dict[str, str]:
     sistem = _oku(SISTEM).replace("{{SEMA}}", _oku(SEMA).strip())
     b = sahne["baslik_satiri"]
     parcalar = [
@@ -112,6 +130,13 @@ def prompt_olustur(sahne: dict, tur_ayarlari: dict | None = None,
             f"Tür ayarları: baskın {t['baskin_tur']}, enerji {t['enerji']}, "
             f"önerilen kamera: {t['video_prompt_eki']}"
         )
+    if onceki_plan:  # sahneler arası süreklilik: önceki sahne bittiği yerden başlasın
+        parcalar += ["", "# Önceki sahnenin son planı (süreklilik)", "",
+                     f"{onceki_plan.get('scene', '?')} ({onceki_plan.get('location', '?')}): "
+                     f"{onceki_plan.get('action', '')} Kadrajda: {', '.join(onceki_plan.get('characters', [])) or '-'}. "
+                     "Bu sahne aynı yerde ve zamanda sürüyorsa karakterlerin konumu, kıyafeti ve elindekiler bu plandan "
+                     "devam eder; mekân ya da zaman değişiyorsa ilk plan geçişi görünür kılar (ör. girişi ya da yeni "
+                     "mekânı gösteren geniş plan)."]
     parcalar += ["", "# Senaryo satırları", ""]
     for s in sahne["satirlar"]:
         no = s["satir_no"]
@@ -229,12 +254,46 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_P
 
         if azami_plan_sn and sh["duration_s"] > azami_plan_sn:
             uyarilar.append(f"shot {no}: {sh['duration_s']:g} sn, azami {azami_plan_sn:g} sn; bölünmeli")
+        aksiyon_sayisi = sum(1 for n in sh["kaynak_satirlar"] if satirlar.get(n, {}).get("tip") == "aksiyon")
+        if aksiyon_sayisi > AKSIYON_PLAN:  # 2026-11-30 In His Shadows b01: 4 aksiyon tek plana sıkışınca olaylar kayboldu
+            hatalar.append(f"shot {no}: {aksiyon_sayisi} aksiyon satırı tek planda, en çok {AKSIYON_PLAN}; planı böl")
+        if KADRAJ_DISI_ATIF.match(sh["action"]):
+            hatalar.append(f"shot {no}: action kadraj dışı bir olaya atıfla başlıyor ('{sh['action'][:40]}'); "
+                           "o olayı önce kendi planında göster")
         terim = KAMERA_TERIMI.search(sh["action"])
         if terim:
             uyarilar.append(f"shot {no}: action içinde kamera terimi '{terim.group(0)}'")
         for alan in ("action", "lighting", "audio"):
             if TURKCE_HARF.search(sh[alan]):
                 hatalar.append(f"shot {no}: {alan} Türkçe yazılmış; video modeli için İngilizce yaz")
+
+    # Sıra: planlar senaryo sırasını izler. Bir planın ilk satırı öncekinden geriye gidemez ve replikler sırayla
+    # söylenir (In His Shadows S01: 9→[14,15] sonra 10→[12,13,16]; S03: "Lütfen... burada değil", "Otur"dan sonra çıktı).
+    onceki_bas = None
+    for sh in shots:
+        if sh["kaynak_satirlar"]:
+            bas = min(sh["kaynak_satirlar"])
+            if onceki_bas is not None and bas < onceki_bas:
+                hatalar.append(f"shot {sh['shot']}: kaynak satırlar {sorted(sh['kaynak_satirlar'])} önceki planın "
+                               f"başladığı satırdan ({onceki_bas}) geriye gidiyor; planlar senaryo sırasını izlemeli")
+            onceki_bas = bas if onceki_bas is None else max(onceki_bas, bas)
+    son_replik = 0
+    for sh in shots:
+        d = sh["dialogue"]
+        if not d:
+            continue
+        no_ = min((n for n in sh["kaynak_satirlar"] if n in diyaloglar and diyaloglar[n]["replik"] == d["line"]), default=None)
+        if no_ is not None:
+            if no_ < son_replik:
+                hatalar.append(f"shot {sh['shot']}: {no_}. satırdaki replik {son_replik}. satırdan sonra geliyor; "
+                               "replikler senaryo sırasıyla söylenmeli")
+            son_replik = max(son_replik, no_)
+    kadrajdakiler = {k for sh in shots for k in sh["characters"]}
+    for n, s in diyaloglar.items():
+        if s.get("ses_kaynagi", "ekranda") == "ekranda" and s["karakter_id"] not in kadrajdakiler:
+            hatalar.append(f"diyalog satırı {n}: konuşan '{s['karakter_id']}' ekranda konuşuyor ama sahnede hiçbir "
+                           "planın characters alanında yok")
+            break
 
     for n in sorted(icerik - kapsanan):
         hatalar.append(f"senaryo satırı {n} hiçbir planda yok")
