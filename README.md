@@ -49,8 +49,12 @@ python watcher.py yeni diziler/kasagi --dizi-id kasagi --kitap kitaplar/kasagi.t
 python watcher.py onay diziler/kasagi baslangic --not "lisans kontrol edildi"   # insan
 python watcher.py calistir diziler/kasagi --bolum 1
 python watcher.py durum diziler/kasagi
+python watcher.py ayarlar diziler/kasagi   # proje.json ayarları, kaynakları ve etkiledikleri modül
 python watcher.py cozuldu diziler/kasagi b01.juri2     # insana devredilen aşamayı sıfırla
 ```
+
+Proje ayarlarının tam listesi, varsayılanları ve açıklamaları `senaryo_llm/ayarlar.py`'de; proje.json'da
+bilinmeyen (yanlış yazılmış) bir anahtar olursa `calistir` uyarır.
 
 Çıkış kodları: 0 bitti, 3 başlangıç onayı yok, 4 insana devredildi (`eskalasyon.md`), 5 dış kaynak bekleniyor
 (GPU pod'u, script2shot çıktısı).

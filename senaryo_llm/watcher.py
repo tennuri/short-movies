@@ -37,19 +37,11 @@ import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
+import ayarlar
+
 KLASOR = Path(__file__).parent
 DURUMLAR = ("bekliyor", "calisiyor", "tamam", "hata", "dis_bekliyor", "insan_bekliyor", "atlandi", "yeniden")
-VARSAYILAN_AYAR = {
-    "format": "short",
-    "saglayici": "deepseek",
-    "butce_usd": None,          # None: sınırsız (yalnızca kayıt)
-    "azami_token": None,        # bütçe fiyat bilinmeden de sınırlanabilsin
-    # 1M token başına USD; bilinmiyorsa null bırak (token yine sayılır, maliyet hesaplanmaz)
-    "llm_fiyat": {"kimi": {"girdi": None, "cikti": None}, "deepseek": {"girdi": 0.3, "cikti": 1.2}},  # deepseek-flash yoğun saat fiyatı (üst sınır)
-    "gpu_saat_usd": 0.59,       # RunPod A40 secure (2026-11 gözlemi)
-    "juri2_azami_ret": 2,
-    "previz": True,             # 2026-11-29 kullanıcı: her bölümde Blender previz sürekli açık (tüm sahneler)
-}
+VARSAYILAN_AYAR = ayarlar.varsayilanlar()  # anahtarların tam listesi, açıklamaları ve etkileri: ayarlar.py
 
 
 def simdi() -> str:
@@ -80,7 +72,8 @@ class DisBekliyor(Exception):
 class Watcher:
     def __init__(self, proje: Path):
         self.proje = proje
-        self.ayar = {**VARSAYILAN_AYAR, **oku(proje / "proje.json", {})}
+        self.proje_ayar = oku(proje / "proje.json", {})
+        self.ayar = {**ayarlar.varsayilanlar(), **self.proje_ayar}
         self._icerik_kurallarini_uygula()
         self.durum = oku(proje / "durum.json", {"asamalar": {}, "maliyet": {"llm_usd": 0.0, "gpu_usd": 0.0,
                                                                             "girdi_token": 0, "cikti_token": 0,
@@ -170,32 +163,9 @@ class Watcher:
 
     # ---------------------------------------------------------------- aşama çalıştırıcı
     def _icerik_kurallarini_uygula(self) -> None:
-        """proje.json'daki içerik kuralları (ör. telifli/yetişkin kitapta "cinsel sahneler giyinik ve ima")
-        her LLM sistem istemine, video istemine ve kare/video negatif istemine eklenir."""
-        import llm
-        import shot_list
-        import storyboard
-        import video_uret
-
-        llm.ICERIK_KURALI = self.ayar.get("icerik_kurallari") or None
-        shot_list.VIDEO_PROMPT_EKI = self.ayar.get("video_prompt_eki") or ""
-        storyboard.SAHNE_MEKANI = self.ayar.get("sahne_mekani") or {}
-        import dogrula
-        dogrula.SURE_SINIRI = self.ayar.get("hedef_sure") != 0
-        if self.ayar.get("dil") == "en":
-            llm.DIL_KURALI = ("The series language is ENGLISH. Write every dialogue line (replik), every action line "
-                              "(metin) and every on-screen summary in natural, modern English. This overrides any "
-                              "instruction in this prompt that asks for Turkish. JSON keys and enum values stay "
-                              "exactly as the schema defines them.")
-        video_uret.DIL = self.ayar.get("dil", "tr")
-        if "azami_klip_sn" in self.ayar:
-            video_uret.AZAMI_KLIP_SN = self.ayar["azami_klip_sn"]
-        import kare_uret
-        kare_uret.KARE_MODELI = self.ayar.get("kare_modeli") or "ltx"
-        ek = self.ayar.get("negatif_ek")
-        if ek and ek not in storyboard.NEGATIF:
-            storyboard.NEGATIF = f"{storyboard.NEGATIF}, {ek}"
-            video_uret.NEGATIF = f"{video_uret.NEGATIF}, {ek}"
+        """proje.json'dan modül değişkenlerine giden ayarlar (içerik kuralları, dil, negatif istem, kare modeli ...)
+        yalnızca ayarlar.uygula'da dağıtılır; liste ve etkileri: `python watcher.py ayarlar <proje>`."""
+        ayarlar.uygula(self.ayar)
 
     def calistir(self, ad: str, fonk, *, yeniden_dene: int = 1) -> object:
         a = self.asama(ad)
@@ -809,6 +779,10 @@ def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri:
         w.ayarla("baslangic_onayi", "insan_bekliyor", neden="kitap + lisans onayı bekleniyor")
         return 3
     w.llm_baglan()
+    yanlis = ayarlar.bilinmeyen(w.proje_ayar)
+    if yanlis:  # yanlış yazılmış anahtar sessizce etkisiz kalmasın
+        print(f"UYARI: proje.json'da bilinmeyen anahtar (etkisiz): {', '.join(yanlis)}  (bkz. watcher.py ayarlar)")
+        w.olay("bilinmeyen_ayar", anahtarlar=yanlis)
     try:
         bible = asama_bible(w)
         asama_lora_blueprint(w, bible)
@@ -881,6 +855,8 @@ def main(argv=None) -> int:
     p.add_argument("--juri1-atla", action="store_true", help="1. jüriyi çalıştırma (her klip için bir LLM çağrısı)")
     p = alt.add_parser("durum")
     p.add_argument("proje", type=Path)
+    p = alt.add_parser("ayarlar", help="proje ayarlarının geçerli değerleri, kaynakları ve etkiledikleri yer")
+    p.add_argument("proje", type=Path)
     p = alt.add_parser("cozuldu")
     p.add_argument("proje", type=Path)
     p.add_argument("asama")
@@ -911,6 +887,9 @@ def main(argv=None) -> int:
         return 0
     if a.komut == "durum":
         print(w.ozet())
+        return 0
+    if a.komut == "ayarlar":
+        print(ayarlar.rapor(w.proje_ayar))
         return 0
     kod = bolum_calistir(w, a.bolum, a.animatik, a.previz, oku(a.juri2_cevap) if a.juri2_cevap else None,
                          a.dur, not a.juri1_atla)
