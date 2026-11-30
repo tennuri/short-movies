@@ -162,3 +162,35 @@ def test_shot_action_belirsiz_ozne_hata(oku):
     cevap["shots"][1]["action"] = "A woman's hand slides into the edge of the light."
     hatalar, _ = shot_list.dogrula_shot(cevap, oku("ornek_sahne_S02.json"))
     assert any("belirsiz özne" in h for h in hatalar)
+
+
+def test_juri1_fazladan_alan_atilir():
+    import juri1
+
+    puan = {"puan": 7, "gerekce": "Kare 3: sorun yok, plan tarifine uyuyor.", "kare": 3}
+    cevap = {"puanlar": {j: dict(puan) for j in ("karakter", "mekan", "hikaye", "teknik")},
+             "sorunlar": [], "duzeltme_onerisi": ""}
+    assert juri1.cevabi_dogrula(cevap) == []
+    assert "kare" not in cevap["puanlar"]["teknik"]
+
+
+def test_replik_plani_kisaysa_hata(oku):
+    cevap = copy.deepcopy(oku("cikti_shot_S02.json"))
+    sh = next(s for s in cevap["shots"] if s["dialogue"])
+    sh["duration_s"] = 1.0
+    hatalar, _ = shot_list.dogrula_shot(cevap, oku("ornek_sahne_S02.json"))
+    assert any("replik ve tepkisi için" in h for h in hatalar)
+
+
+def test_iskelet_tek_satira_en_cok_iki_plan():
+    cam = {"angle": "eye level", "movement": "static", "characters": []}
+    iskelet = [{"satirlar": [3, 3], "cekimler": [dict(cam, size=s) for s in
+                                                  ("wide shot", "medium shot", "close-up", "insert")]}]
+    assert len(shot_list.iskelet_duz(iskelet, None)) <= shot_list.PLAN_BASINA_SATIR
+
+
+def test_replik_planinda_genis_kadraj_yakinlasir():
+    cevap = {"shots": [{"size": "wide shot", "angle": "eye level", "movement": "static", "characters": ["a"],
+                        "lip_sync": True, "dialogue": {"speaker": "a", "line": "x", "ton": ""}, "kaynak_satirlar": []}]}
+    plan = [{"size": "wide shot", "angle": "eye level", "movement": "static", "characters": ["a"]}]
+    assert shot_list.iskeleti_uygula(cevap, plan)["shots"][0]["size"] == "medium close-up"

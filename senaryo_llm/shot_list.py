@@ -62,6 +62,8 @@ def _tur_sahnesi(tur_ayarlari: dict | None, sahne_id: str) -> dict | None:
 
 # ---------------------------------------------------------------- 1) prompt
 
+REPLIK_TEPKI_SN = 0.8  # replik süresine eklenen tepki payı
+PLAN_BASINA_SATIR = 2  # bir kaynak satır en çok bu kadar plana bölünür (v5 tek satır için 3-4 plan öneriyordu)
 AKSIYON_PLAN = 2  # bir planın taşıyabileceği en çok aksiyon satırı
 
 
@@ -88,6 +90,10 @@ def iskelet_duz(iskelet: list[dict], sahne: dict | None = None) -> list[dict]:
                 fazla -= 1
                 continue
             sade.append(c)
+        # Tek satır için 3-4 plan (Kaşağı S02 17-20: 13 sn) tempoyu öldürüyor: fazla planlar atılır (son plan kalır)
+        sinir = max(gerek, PLAN_BASINA_SATIR * (z - a + 1))
+        while len(sade) > sinir:
+            sade.pop(len(sade) - 2 if len(sade) > 2 else 0)
         eksik = gerek - len(sade)
         cekimler = sade + [dict(sade[-1], kural="replik") for _ in range(max(eksik, 0))]
         planlar += [dict(c, satirlar=b["satirlar"]) for c in cekimler]
@@ -126,6 +132,8 @@ def iskeleti_uygula(cevap: dict, planlar: list[dict], sahne: dict | None = None)
         sh["size"], sh["angle"], sh["movement"] = c["size"], c["angle"], c["movement"]
         sh["characters"] = list(dict.fromkeys(list(c["characters"]) + satir_karakterleri(sh, sahne)))
         d = sh.get("dialogue") or {}
+        if sh.get("lip_sync") and sh["size"] in GENIS_KADRAJ:
+            sh["size"] = "medium close-up"  # konuşan yüz okunmalı: v5'in geniş kadrajı replik planında yakınlaştırılır
         if sh.get("lip_sync") and d.get("speaker") not in sh["characters"]:
             sh["lip_sync"] = False  # konuşan v5 kadrajında değil: replik ekran dışından duyulur
     return cevap
@@ -255,8 +263,9 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_P
             for n in eslesen:
                 replik_sayaci[n] = replik_sayaci.get(n, 0) + 1
             gereken = _kelime(d["line"]) / KONUSMA_HIZI
-            if sh["duration_s"] + 0.5 < gereken:
-                hatalar.append(f"shot {no}: {sh['duration_s']:g} sn, replik için en az {gereken:.1f} sn gerekli")
+            if sh["duration_s"] < gereken + REPLIK_TEPKI_SN:  # jüri: 2-2,5 sn'lik replik planında söz ve tepki sığmıyor
+                hatalar.append(f"shot {no}: {sh['duration_s']:g} sn, replik ve tepkisi için en az "
+                               f"{gereken + REPLIK_TEPKI_SN:.1f} sn gerekli")
             if sh["lip_sync"] and d["speaker"] not in sh["characters"]:
                 hatalar.append(f"shot {no}: lip_sync açık ama konuşan '{d['speaker']}' kadrajda değil")
             kaynak = next((diyaloglar[n].get("ses_kaynagi", "ekranda") for n in eslesen), "ekranda")

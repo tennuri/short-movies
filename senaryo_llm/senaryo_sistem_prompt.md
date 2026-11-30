@@ -12,6 +12,8 @@ Sen bir dizinin bölüm yazarısın. Sana dizinin biblesi, yazılacak bölümün
 10. **Detaylı anlatım:** `ozet` alanını 3–6 cümleyle yaz: sahnenin içindeki adımları (giriş, gerilimin kurulması, dönüm anı, sonrası) sırasıyla ver. Sonraki adımdaki senarist sahneyi bu adımlardan açacak; özet ne kadar somutsa sahne o kadar dolu olur.
 8. **Her sahne bir şey değiştirir:** `amac` alanında sahne çıkarılırsa neyin kaybolacağını yaz. `duygu` dönüşü (baslangic → bitis) farklı olmalı.
 9. **Anlatıcı:** Kaynak birinci ağızdan anlatılıyorsa anlatıcının iç sesi sonraki adımda dış ses olarak yazılabilir; burada sahneleri görülebilir eylem olarak kur.
+11. **Bölüm kendi başına anlaşılır:** İzleyici önceki bölümü görmemiş olabilir. Bölümün ilk sahnesi ilk 10 saniyede kim kimdir ve neyin tehlikede olduğunu (bir yasak, bir kayıp, bir tehdit) görünür kılar; salt atmosfer ya da rutinle (yürüyüş, yemleme, tımar, dere sesi) açılan ve sonunda çatışmaya varmayan bir bölüm planlama. Bölümde en az bir dönüm anı (karar, ele geçirilen nesne, yakalanma, yalan, itiraf) olur ve `ozet`'te adıyla yazılır.
+12. **Tekrar yok:** Aynı eylemi ya da aynı sahne düzenini ("atlara su ver, yem ver, tımar et") ikinci kez ayrı adım olarak yazma; ilerlemeyi gösteren bir sonuca bağla.
 
 # Çıktı
 

@@ -62,6 +62,10 @@ AYARLAR: list[Ayar] = [
     Ayar("shot_duzeltme_turu", 3, "shot list doğrulaması geçmezse LLM'e hata listesiyle en çok kaç düzeltme turu verilsin"),
     Ayar("juri1_yeniden_uret", True, "jüri bir klibi reddedince klip jüri notuyla otomatik yeniden üretilsin (GPU harcar); kapalıysa insana devreder"),
     Ayar("juri2_azami_ret", 2, "2. jüri bu kadar ret sonra insana devreder"),
+    # seslendirme (Piper, yerel, GPU'suz)
+    Ayar("tts", True, "replik ve anlatıcı satırları yerel Piper TTS ile seslendirilsin (ses aşaması); kurulu değilse uyarı verip geçer"),
+    Ayar("tts_sesleri", {}, "karakter_id | anlatici | cocuk | varsayilan -> {model: 'tr_TR-fahrettin-medium', perde: 1.0}"),
+    Ayar("tts_model_klasoru", None, "Piper .onnx modellerinin klasörü (PIPER_MODELLERI ortam değişkeni de olur)"),
     # içerik ve dil
     Ayar("icerik_kurallari", None, "her LLM sistem istemine eklenen bağlayıcı içerik kuralları",
          ("llm.ICERIK_KURALI",), lambda v, _: {"llm.ICERIK_KURALI": v or None}),

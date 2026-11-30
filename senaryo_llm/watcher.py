@@ -778,6 +778,8 @@ def asama_ses(w: Watcher, bolum: dict, video: Path, n: int) -> None:
     a = w.asama(ad)
     if a["durum"] == "tamam" and (a.get("sonuc") or {}).get("eksik") and url:
         w.ayarla(ad, "yeniden", neden="GPU geldi: eksik müzik/SFX üretilecek")
+    if a["durum"] == "tamam" and w.ayar.get("tts", True) and not (k / "tts_plani.json").exists():
+        w.ayarla(ad, "yeniden", neden="Türkçe seslendirme (TTS) henüz üretilmedi")
     plan0, rapor0 = oku(k / "muzik_plani.json"), oku(video.with_name(video.stem + "_kurgu.json"))
     if a["durum"] == "tamam" and plan0 and rapor0 and abs(plan0.get("sure_s", 0) - rapor0["sure_s"]) > 0.05:
         w.ayarla(ad, "yeniden", neden="kurgu değişti: müzik/SFX zamanları yeni kurguya taşınacak")
@@ -817,7 +819,18 @@ def asama_ses(w: Watcher, bolum: dict, video: Path, n: int) -> None:
         else:
             w.olay("ses_bekliyor", neden="COMFY_URL yok: müzik/SFX üretimi GPU bekliyor", adet=len(istenen))
         eksik = [i for i in istenen if not (k / "ses" / f"{i}.flac").exists()]
-        return {"muzik": len(plan["muzik"]), "sfx": len(plan["sfx"]), "eksik": len(eksik)}
+        tts = {"konusma": [], "eksik": [], "uyarilar": []}
+        if w.ayar.get("tts", True):  # yerel Piper, CPU; GPU gerekmez
+            import seslendirme
+
+            tts = seslendirme.uret(seslendirme.satirlari_cikar(rapor, bolum["shots"], oku(w.proje / "bible.json")),
+                                   k / "ses", w.ayar.get("tts_sesleri") or {},
+                                   Path(w.ayar["tts_model_klasoru"]) if w.ayar.get("tts_model_klasoru") else None)
+            yaz(k / "tts_plani.json", tts)
+            for u in tts["uyarilar"]:
+                w.olay("tts_uyari", mesaj=u)
+        return {"muzik": len(plan["muzik"]), "sfx": len(plan["sfx"]), "eksik": len(eksik),
+                "tts": len(tts["konusma"]), "tts_eksik": len(tts["eksik"])}
 
     w.calistir(ad, is_)
 
@@ -835,7 +848,8 @@ def asama_son_kurgu(w: Watcher, bolum: dict, video: Path, n: int) -> Path:
     def is_():
         r = sk.son_kurgu(video, oku(video.with_name(video.stem + "_kurgu.json")), oku(w.proje / "bible.json"), son,
                          sk.sahne_zamanlari(k), video.with_suffix(".srt"), oku(k / "isim_baloncuklari.json"),
-                         oku(k / "muzik_plani.json"), k / "ses", bolum["shots"])
+                         oku(k / "muzik_plani.json"), k / "ses", bolum["shots"],
+                         (oku(k / "tts_plani.json") or {}).get("konusma"))
         return {"baloncuk": len(r["baloncuklar"]), "muzik": r["muzik_girisi"], "sfx": r["sfx"], "uyari": len(r["uyarilar"])}
 
     w.calistir(ad, is_)

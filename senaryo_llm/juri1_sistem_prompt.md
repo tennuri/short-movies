@@ -21,6 +21,9 @@ Sen yapay zekâyla üretilmiş bir dizinin tutarlılık jürisisin. Sana tek bir
 
 # Kurallar
 
+- Karede okunabilir yazı, altyazı, harf ya da logo varsa `teknik` puanı en çok 3'tür; `sorunlar`'a kare numarasıyla yaz ve `duzeltme_onerisi`'ne "no text, letters or subtitles anywhere in frame" ekle.
+- Plan tarifinde olmayan bir kişi (özellikle çocuk) kadrajdaysa ya da tarifteki kişi/nesne yoksa `hikaye` puanı en çok 5'tir.
+
 - Her puanın gerekçesi kısa ve somut olsun; hangi karede ne gördüğünü yaz ("kare 3: sol el altı parmaklı").
 - Kareler klipten seçilmiş anlardır; aradaki hareketi göremezsin. Göremediğin şey hakkında kesin hüküm verme.
 - `sorunlar`: puanı 8'in altında olan her jüri için en az bir madde; kare numarasıyla.

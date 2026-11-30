@@ -137,7 +137,9 @@ def video_promptu(sh: dict, bible: dict) -> str:
     if sh.get("lighting"):
         p.append(f"Lighting: {sh['lighting']}")
     d = sh.get("dialogue") or {}
-    if d.get("line"):
+    if d.get("line") and DIL != "en" and not sh.get("lip_sync"):
+        pass  # ekran dışı / iç ses: metin TTS ile (seslendirme.py) verilir; karakterin dudakları oynamasın
+    elif d.get("line"):
         ad = karakterler.get(d.get("speaker"), {}).get("name", d.get("speaker", ""))
         # Tırnak içindeki replik metni LTX'te görüntüye yazı olarak basılıyordu (Kaşağı b01 shot 7, iki kez);
         # metin altyazıda zaten var, prompt'a yalnızca konuşma eylemi ve tonu yazılır.

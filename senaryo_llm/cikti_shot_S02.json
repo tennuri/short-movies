@@ -8,7 +8,9 @@
       "shot": 1,
       "scene": "S02",
       "location": "mekan_liman_rihtim",
-      "characters": ["karakter_elif"],
+      "characters": [
+        "karakter_elif"
+      ],
       "size": "medium shot",
       "angle": "eye level",
       "movement": "static",
@@ -18,14 +20,18 @@
       "dialogue": null,
       "voiceover": "",
       "duration_s": 4,
-      "kaynak_satirlar": [1],
+      "kaynak_satirlar": [
+        1
+      ],
       "lip_sync": false
     },
     {
       "shot": 2,
       "scene": "S02",
       "location": "mekan_liman_rihtim",
-      "characters": ["karakter_kaptan_rasim"],
+      "characters": [
+        "karakter_kaptan_rasim"
+      ],
       "size": "medium wide shot",
       "angle": "eye level",
       "movement": "slow push-in",
@@ -35,48 +41,69 @@
       "dialogue": null,
       "voiceover": "",
       "duration_s": 2,
-      "kaynak_satirlar": [2],
+      "kaynak_satirlar": [
+        2
+      ],
       "lip_sync": false
     },
     {
       "shot": 3,
       "scene": "S02",
       "location": "mekan_liman_rihtim",
-      "characters": ["karakter_kaptan_rasim"],
+      "characters": [
+        "karakter_kaptan_rasim"
+      ],
       "size": "medium close-up",
       "angle": "slight low angle",
       "movement": "static",
       "action": "Rasim takes the pipe from his mouth and speaks calmly, with a fatherly half-smile.",
       "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
       "audio": "Water lapping, distant creak of a moored boat",
-      "dialogue": { "speaker": "karakter_kaptan_rasim", "line": "Bu saatte burada ne arıyorsun kızım?", "ton": "sakin, babacan" },
+      "dialogue": {
+        "speaker": "karakter_kaptan_rasim",
+        "line": "Bu saatte burada ne arıyorsun kızım?",
+        "ton": "sakin, babacan"
+      },
       "voiceover": "",
-      "duration_s": 3,
-      "kaynak_satirlar": [3],
+      "duration_s": 3.5,
+      "kaynak_satirlar": [
+        3
+      ],
       "lip_sync": true
     },
     {
       "shot": 4,
       "scene": "S02",
       "location": "mekan_liman_rihtim",
-      "characters": ["karakter_elif"],
+      "characters": [
+        "karakter_elif"
+      ],
       "size": "close-up",
       "angle": "eye level",
       "movement": "handheld",
       "action": "Elif points urgently toward the empty jetty behind her, speaking fast, eyes wide.",
       "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
       "audio": "Water lapping, radio static faintly",
-      "dialogue": { "speaker": "karakter_elif", "line": "Bir gemi yanaştı. Işıkları sönüktü, radarda yoktu.", "ton": "telaşlı" },
+      "dialogue": {
+        "speaker": "karakter_elif",
+        "line": "Bir gemi yanaştı. Işıkları sönüktü, radarda yoktu.",
+        "ton": "telaşlı"
+      },
       "voiceover": "",
-      "duration_s": 3.5,
-      "kaynak_satirlar": [4],
+      "duration_s": 4.0,
+      "kaynak_satirlar": [
+        4
+      ],
       "lip_sync": true
     },
     {
       "shot": 5,
       "scene": "S02",
       "location": "mekan_liman_rihtim",
-      "characters": ["karakter_kaptan_rasim", "karakter_elif"],
+      "characters": [
+        "karakter_kaptan_rasim",
+        "karakter_elif"
+      ],
       "size": "over-the-shoulder",
       "angle": "eye level",
       "movement": "static",
@@ -86,65 +113,95 @@
       "dialogue": null,
       "voiceover": "",
       "duration_s": 2,
-      "kaynak_satirlar": [5],
+      "kaynak_satirlar": [
+        5
+      ],
       "lip_sync": false
     },
     {
       "shot": 6,
       "scene": "S02",
       "location": "mekan_liman_rihtim",
-      "characters": ["karakter_kaptan_rasim"],
+      "characters": [
+        "karakter_kaptan_rasim"
+      ],
       "size": "medium close-up",
       "angle": "eye level",
       "movement": "static",
       "action": "Rasim answers softly but firmly, smoke drifting from his pipe.",
       "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
       "audio": "Water lapping, foghorn far away",
-      "dialogue": { "speaker": "karakter_kaptan_rasim", "line": "Sis insana çok şey gösterir. Görmemiş say.", "ton": "yumuşak ama kesin" },
+      "dialogue": {
+        "speaker": "karakter_kaptan_rasim",
+        "line": "Sis insana çok şey gösterir. Görmemiş say.",
+        "ton": "yumuşak ama kesin"
+      },
       "voiceover": "",
-      "duration_s": 3,
-      "kaynak_satirlar": [6],
+      "duration_s": 4.0,
+      "kaynak_satirlar": [
+        6
+      ],
       "lip_sync": true
     },
     {
       "shot": 7,
       "scene": "S02",
       "location": "mekan_liman_rihtim",
-      "characters": ["karakter_elif"],
+      "characters": [
+        "karakter_elif"
+      ],
       "size": "close-up",
       "angle": "eye level",
       "movement": "slow push-in",
       "action": "Elif holds his gaze and insists, jaw tight.",
       "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
       "audio": "Water lapping",
-      "dialogue": { "speaker": "karakter_elif", "line": "Rasim Reis, ben ne gördüğümü biliyorum.", "ton": "ısrarcı" },
+      "dialogue": {
+        "speaker": "karakter_elif",
+        "line": "Rasim Reis, ben ne gördüğümü biliyorum.",
+        "ton": "ısrarcı"
+      },
       "voiceover": "",
-      "duration_s": 3,
-      "kaynak_satirlar": [7],
+      "duration_s": 3.5,
+      "kaynak_satirlar": [
+        7
+      ],
       "lip_sync": true
     },
     {
       "shot": 8,
       "scene": "S02",
       "location": "mekan_liman_rihtim",
-      "characters": ["karakter_kaptan_rasim", "karakter_elif"],
+      "characters": [
+        "karakter_kaptan_rasim",
+        "karakter_elif"
+      ],
       "size": "medium shot",
       "angle": "eye level",
       "movement": "static",
       "action": "Rasim pats Elif on the shoulder and speaks, closing the conversation.",
       "lighting": "Night, cold sodium pier lamps diffused by thick fog, low-key with deep shadows",
       "audio": "Water lapping, a soft pat on a coat",
-      "dialogue": { "speaker": "karakter_kaptan_rasim", "line": "Çayın soğumuştur. Hadi, içeri gir.", "ton": "konuyu kapatarak" },
+      "dialogue": {
+        "speaker": "karakter_kaptan_rasim",
+        "line": "Çayın soğumuştur. Hadi, içeri gir.",
+        "ton": "konuyu kapatarak"
+      },
       "voiceover": "",
       "duration_s": 3,
-      "kaynak_satirlar": [8],
+      "kaynak_satirlar": [
+        8
+      ],
       "lip_sync": true
     },
     {
       "shot": 9,
       "scene": "S02",
       "location": "mekan_liman_rihtim",
-      "characters": ["karakter_kaptan_rasim", "karakter_elif"],
+      "characters": [
+        "karakter_kaptan_rasim",
+        "karakter_elif"
+      ],
       "size": "wide shot",
       "angle": "eye level",
       "movement": "static",
@@ -154,7 +211,9 @@
       "dialogue": null,
       "voiceover": "",
       "duration_s": 4,
-      "kaynak_satirlar": [9],
+      "kaynak_satirlar": [
+        9
+      ],
       "lip_sync": false
     }
   ]

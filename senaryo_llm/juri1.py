@@ -148,7 +148,19 @@ def openai_uyumlu_sor(metin: str, kareler: list[tuple[Path, float]], referanslar
 
 # ---------------------------------------------------------------- karar
 
+def fazlalari_at(cevap: dict) -> dict:
+    """Model puan nesnelerine fazladan alan ekleyebiliyor (Kaşağı v2 shot 42: 'kare'); şemadaki alanlar korunur,
+    gerisi atılır. Eksik/yanlış alan yine hata olarak kalır."""
+    izinli = set(json.loads(_oku(SEMA))["$defs"]["juri_puani"]["properties"])
+    if isinstance(cevap.get("puanlar"), dict):
+        for j, p in cevap["puanlar"].items():
+            if isinstance(p, dict):
+                cevap["puanlar"][j] = {k: v for k, v in p.items() if k in izinli}
+    return cevap
+
+
 def cevabi_dogrula(cevap: dict) -> list[str]:
+    fazlalari_at(cevap)
     sema = json.loads(_oku(SEMA))
     return [f"{'/'.join(map(str, e.path)) or '(kök)'}: {e.message}"
             for e in jsonschema.Draft202012Validator(sema).iter_errors(cevap)]

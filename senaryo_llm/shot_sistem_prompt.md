@@ -22,6 +22,8 @@ Sen bir görüntü yönetmenisin. Sana tek bir sahnenin onaylı senaryosu (numar
 # Metin alanları (video ve ses modeline gider, İNGİLİZCE)
 
 - `action`: şimdiki zaman, yalnızca görünen şey. Kamera terimi yazma (close-up, pan, zoom, shot); onlar `size`/`movement` alanlarında. Karakteri adıyla an (Elif, Rasim); görünüşü video aşamasında karakter tarifinden eklenir. Mecaz, çok anlamlı kelime ve jargon kullanma.
+- Planın `action`'ı, `kaynak_satirlar`'daki aksiyon satırının eylemini taşır; o satırdaki özneyi ve nesneyi değiştirme (satırda çocuk kaşağıyı sürtüyorsa planda başkası kollarını kavuşturmaz). Önceki plandaki nesne ve konumlar sonraki planda aynı kalır (yere konan kova bir sonraki planda elde değildir). İki kişilik bir konuşma planında iki kişi de kadrajda olur; karşı tarafı görünmeyen "Dur... duyuyor musun?" gibi replik muhatapsız kalır.
+- Replik planı: konuşan kişi kadrajda ve önden görünür, replikten sonra kısa bir tepki payı vardır; replik planları ardışık iki kez 2 sn'nin altına düşmez.
 - `lighting`: ışığın kaynağı, rengi, sertliği. Sahne boyunca tutarlı kalsın.
 - `audio`: ortam sesi ve efektler. Diyaloğu buraya yazma.
 - `voiceover`: yalnızca senaryoda iç ses ya da dış ses varsa; yoksa boş metin.
