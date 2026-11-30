@@ -7,3 +7,13 @@ juri1_sonuclar.jsonl
 juri1_test_sonuclar.jsonl
 .pytest_cache/
 .ruff_cache/
+
+# Yerel çalışma: repoya girmez (telif, boyut)
+senaryo_llm/kitaplar/
+senaryo_llm/diziler/
+senaryo_llm/animatik/
+senaryo_llm/gpu_test/
+senaryo_llm/previz_S*/
+senaryo_llm/previz_test_S*/
+# Elle yedek yerine git: değişiklik bir dala commit edilir, eski hali git geçmişinde
+*.yedek_*

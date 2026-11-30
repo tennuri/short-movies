@@ -70,6 +70,16 @@ ruff check senaryo_llm tests     # tanımsız ad, kullanılmayan import
 pytest -q
 ```
 
+## Çalışma düzeni
+
+Zincir doğrudan bu repo klonunun `senaryo_llm/` klasöründen çalışır; ayrı bir kopya tutulmaz.
+
+- Kitap metinleri `senaryo_llm/kitaplar/`, bölüm çıktıları `senaryo_llm/diziler/` altında durur ve `.gitignore`
+  sayesinde repoya girmez (telifli kitaplar, GB'larca çıktı).
+- Kod değişikliği `.yedek_*` dosyasıyla değil dalla yapılır: `git switch -c <konu>`, değiştir, `pytest -q`, commit,
+  PR. Eski hal `git log -p <dosya>` ya da `git restore --source <commit> <dosya>` ile geri gelir.
+- Pod açmadan önce `ruff check senaryo_llm tests && pytest -q`: zincirin GPU'dan önceki hataları yerelde çıkar.
+
 ## Dosyalar
 
 | Aşama | Dosyalar |
