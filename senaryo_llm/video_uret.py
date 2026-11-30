@@ -1,0 +1,258 @@
+"""Video klipleri: her shot için LTX-2.5 (ComfyUI) klibi, storyboard karesi başlangıç karesi olarak.
+
+h3_toplu_uret.py ring denemesi içindi (kaynak videonun sahne grupları, 127.0.0.1 ComfyUI). Bu betik
+boru hattının shot listesini (shot_list.birlestir çıktısı) ve bible'ı okur, uzaktaki ComfyUI'a
+(COMFY_URL, RunPod proxy) gönderir ve klipleri kurgu.py'nin aradığı adla indirir:
+    <cikti>/shot_NN.mp4
+
+Kare varsa (kare_uret.py çıktısı <kareler>/shot_NN.png) image-to-video, yoksa text-to-video.
+LTX-2.5 sesi de üretir: diyalog `X says in Turkish: "..."` olarak prompt'a yazılır (dudak senkronu
+ayrı aşama; bu sadece kaba ses).
+
+    set COMFY_URL=https://<pod>-8188.proxy.runpod.net
+    python video_uret.py b01/bolum_shots.json --bible bible.json --kareler b01/kareler --cikti b01/klipler
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import math
+import os
+import sys
+import time
+from pathlib import Path
+
+from kare_uret import SABLON, Comfy, _tek, _tip, lora_ekle, yer_tutucu
+
+KLASOR = Path(__file__).parent
+# LTX tırnak içindeki repliği bazen görüntüye yazı olarak basıyor (Kaşağı b01 shot 7): yazıyı negatife koy.
+NEGATIF = ("text, letters, words, subtitles, captions, writing, watermark, logo, pc game, video game, cartoon, "
+           "childish, toddler, chibi, oversized head, 3d render, cgi, anime, deformed hands, ugly")
+
+
+# Proje dili (watcher proje.json "dil" alanından ayarlar). "en": replik İngilizce, tırnak içinde, LTX sesi üretir.
+DIL = "tr"
+# LTX 2.5 prompt skill'i (github.com/benjiyaya/LTX-2.5-Agent-Prompt-Skill, MIT; yerelde ltx_skill/):
+# "en" projelerde her plan için video prompt'unu LLM bu skill'e göre yazar (6 parçalı düzyazı, replik tırnakta).
+LTX_SKILL = KLASOR / "ltx_skill"
+LTX_ISTEK = """You write ONE LTX 2.5 image-to-video prompt for one shot of a vertical 9:16 drama series, following the
+skill below. The first frame image is already generated from the same shot; describe what happens next: motion,
+performance, camera and sound. Output ONLY the prompt prose: one paragraph, present tense, no labels, no markdown.
+
+Hard rules for this pipeline:
+- Order: shot type -> scene/lighting -> character -> action -> camera movement -> audio.
+- Re-identify every visible character by a short visual identifier (age, build, hair, wardrobe) from the shot data,
+  because each clip is generated independently.
+- If the shot has dialogue, the speaker says the line VERBATIM in English inside double quotes, with voice quality
+  (e.g. 'He says in a low, calm voice, "..."'). If lip_sync is false or the speaker is not in frame, the line is heard
+  from off-screen ('A rough male voice from off-screen says, "..."'). Never add any other spoken words.
+- No dialogue in the shot: no one speaks; describe only ambient and action sounds.
+- One dominant action. Length matches duration_s (2-4 s: 3-4 sentences, 5-8 s: 4-6, 9 s+: 6-8).
+- No on-screen text, captions or subtitles. Everyone fully clothed; nothing sexual; violence non-graphic.
+"""
+
+
+def _ltx_sistem() -> str:
+    parcalar = [LTX_ISTEK]
+    for ad in ("SKILL.md", "references/single-shot-format.md"):
+        yol = LTX_SKILL / ad
+        if yol.exists():
+            parcalar.append(f"\n# {ad}\n" + yol.read_text(encoding="utf-8"))
+    return "\n".join(parcalar)
+
+
+def ltx_promptlari(veri: dict, bible: dict, cikti: Path, numaralar: list[int] | None = None) -> dict[str, str]:
+    """Her plan için skill'e göre LTX prompt'u (LLM, paralel); cikti/ltx_promptlari.json'da önbellek."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from llm import sor
+
+    yol = cikti / "ltx_promptlari.json"
+    onbellek = json.loads(yol.read_text(encoding="utf-8")) if yol.exists() else {}
+    karakterler = {c["id"]: c for c in bible.get("characters", [])}
+    import storyboard
+    sistem = _ltx_sistem()
+
+    def yaz(sh):
+        veri_sh = {k: sh.get(k) for k in ("size", "angle", "movement", "action", "lighting", "audio", "dialogue",
+                                          "voiceover", "lip_sync", "duration_s")}
+        veri_sh["characters"] = [{"name": karakterler.get(k, {}).get("name", k),
+                                  "visual": karakterler.get(k, {}).get("visual", "")} for k in sh.get("characters", [])]
+        if sh.get("dialogue"):
+            veri_sh["dialogue"] = dict(sh["dialogue"], speaker_name=karakterler.get(sh["dialogue"].get("speaker"), {})
+                                       .get("name", sh["dialogue"].get("speaker")))
+        veri_sh["setting"] = storyboard.SAHNE_MEKANI.get(sh.get("scene", "")) or next(
+            (l["visual"] for l in bible.get("locations", []) if l["id"] == sh.get("location")), "")
+        veri_sh["style"] = stil_ozeti(bible)
+        metin, _ = sor(sistem, json.dumps(veri_sh, ensure_ascii=False, indent=1))
+        return str(sh["shot"]), metin.strip().strip("`").strip()
+
+    eksik = [sh for sh in veri["shots"] if str(sh["shot"]) not in onbellek
+             and (not numaralar or sh["shot"] in numaralar)]
+    with ThreadPoolExecutor(4) as h:
+        for n, metin in h.map(yaz, eksik):
+            onbellek[n] = metin
+            yol.write_text(json.dumps(onbellek, ensure_ascii=False, indent=1), encoding="utf-8")
+    return onbellek
+
+
+def _cumle(p: str) -> str:
+    p = p.strip()
+    return p if p.endswith((".", '"', "!", "?", ":")) else p + "."
+
+
+def stil_ozeti(bible: dict, azami: int = 2) -> str:
+    """Bible style alanı uzun; ilk birkaç cümlesi görünüşü taşır."""
+    cumleler = [c.strip() for c in bible.get("style", "").replace("\n", " ").split(". ") if c.strip()]
+    return ". ".join(cumleler[:azami])
+
+
+def video_promptu(sh: dict, bible: dict) -> str:
+    karakterler = {c["id"]: c for c in bible.get("characters", [])}
+    mekanlar = {l["id"]: l for l in bible.get("locations", [])}
+    p = [f"{sh['size']}, {sh['angle']}, {sh['movement']}.", sh["action"]]
+    for kid in sh.get("characters", []):
+        c = karakterler.get(kid)
+        if c and c.get("visual"):
+            p.append(f"{c['name']}: {c['visual']}")
+    m = mekanlar.get(sh.get("location"))
+    import storyboard
+    if storyboard.SAHNE_MEKANI.get(sh.get("scene", "")):
+        p.append(f"Setting: {storyboard.SAHNE_MEKANI[sh['scene']]}")
+    elif m and m.get("visual"):
+        p.append(f"Setting: {m['visual']}")
+    if sh.get("lighting"):
+        p.append(f"Lighting: {sh['lighting']}")
+    d = sh.get("dialogue") or {}
+    if d.get("line"):
+        ad = karakterler.get(d.get("speaker"), {}).get("name", d.get("speaker", ""))
+        # Tırnak içindeki replik metni LTX'te görüntüye yazı olarak basılıyordu (Kaşağı b01 shot 7, iki kez);
+        # metin altyazıda zaten var, prompt'a yalnızca konuşma eylemi ve tonu yazılır.
+        ton = f", {d['ton']}" if d.get("ton") else ""
+        if DIL == "en":  # İngilizce: replik tırnak içinde, LTX konuşmayı kendisi seslendirir
+            p.append(f'{ad} says{ton}: "{d["line"]}"; no written words anywhere in frame')
+        else:
+            p.append(f"{ad} speaks a short line in Turkish{ton}, lips moving clearly; no written words anywhere in frame")
+    if sh.get("voiceover"):
+        p.append(f'A narrator\'s voice says in Turkish, off-screen: "{sh["voiceover"]}"')
+    if sh.get("audio"):
+        p.append(f"Audio: {sh['audio']}")
+    if bible.get("style"):
+        p.append(f"Style: {stil_ozeti(bible)}")
+    p.append("Vertical 9:16. No text, subtitles, logos or watermarks.")
+    return " ".join(_cumle(x) for x in p if x)
+
+
+def sablonu_hazirla(wf: dict) -> dict:
+    adres = {
+        "prompt": _tek(wf, "PrimitiveStringMultiline", "Prompt"),
+        "gorsel": _tek(wf, "LoadImage"),
+        "t2v": _tek(wf, "PrimitiveBoolean", "Switch to Text to Video?"),
+        "sure": _tek(wf, "PrimitiveInt", "Duration"),
+        "seed": _tip(wf, "RandomNoise"),
+        "kayit": _tek(wf, "SaveVideo"),
+        "unet": _tek(wf, "UNETLoader"),
+        "negatif": [k for k in _tip(wf, "CLIPTextEncode") if isinstance(wf[k]["inputs"].get("text"), str)],
+    }
+    for k in _tip(wf, "PrimitiveBoolean", "Boolean (Enable Prompt Enhance)"):
+        wf[k]["inputs"]["value"] = False
+    return adres
+
+
+def is_olustur(sablon: dict, adres: dict, sh: dict, prompt: str, gorsel_adi: str, i2v: bool, seed: int,
+               on_ek: str) -> dict:
+    wf = copy.deepcopy(sablon)
+    wf[adres["prompt"]]["inputs"]["value"] = prompt
+    for k in adres["negatif"]:
+        wf[k]["inputs"]["text"] = NEGATIF
+    wf[adres["gorsel"]]["inputs"]["image"] = gorsel_adi
+    wf[adres["t2v"]]["inputs"]["value"] = not i2v
+    # LTX süresi tam saniye (kare = süre x 24 + 1); kurgu.py fazlasını kırpar.
+    wf[adres["sure"]]["inputs"]["value"] = max(2, math.ceil(sh["duration_s"]))
+    for i, k in enumerate(adres["seed"]):
+        wf[k]["inputs"]["noise_seed"] = seed + i
+    wf[adres["kayit"]]["inputs"]["filename_prefix"] = f"{on_ek}/shot_{sh['shot']:02d}"
+    lora_ekle(wf, adres["unet"], [l if isinstance(l, dict) else {"dosya": l} for l in sh.get("lora", [])])
+    return wf
+
+
+def uret(veri: dict, bible: dict, cikti: Path, kareler: Path | None = None, comfy_url: str | None = None,
+         seed: int = 1000, numaralar: list[int] | None = None, sablon_yolu: Path = SABLON,
+         dry_run: bool = False, ustune_yaz: bool = False) -> dict:
+    sablon = json.loads(sablon_yolu.read_text(encoding="utf-8"))
+    adres = sablonu_hazirla(sablon)
+    cikti.mkdir(parents=True, exist_ok=True)
+    comfy = None if dry_run else Comfy(comfy_url or os.environ.get("COMFY_URL", "http://127.0.0.1:8188"))
+    on_ek = f"{veri.get('dizi_id', 'dizi')}_b{int(veri.get('ep', 0)):02d}"
+    rapor_yolu = cikti / "klipler.json"
+    rapor = json.loads(rapor_yolu.read_text(encoding="utf-8")) if rapor_yolu.exists() else {"klipler": {}}
+    toplam_gpu = 0.0
+    # GPU boşta beklemesin: prompt'lar baştan, paralel yazılır
+    hazir = ltx_promptlari(veri, bible, cikti, numaralar) if DIL == "en" and not dry_run else {}
+    for sh in veri["shots"]:
+        n = sh["shot"]
+        if numaralar and n not in numaralar:
+            continue
+        hedef = cikti / f"shot_{n:02d}.mp4"
+        if hedef.exists() and not ustune_yaz:
+            continue
+        kare = kareler / f"shot_{n:02d}.png" if kareler else None
+        i2v = bool(kare and kare.exists())
+        prompt = hazir.get(str(n)) or video_promptu(sh, bible)
+        kayit = {"kip": "i2v" if i2v else "t2v", "sure_s": max(2, math.ceil(sh["duration_s"])), "prompt": prompt}
+        t = time.time()
+        if dry_run:
+            wf = is_olustur(sablon, adres, sh, prompt, kare.name if i2v else "yer_tutucu.png", i2v, seed + n, on_ek)
+            (cikti / f"shot_{n:02d}_workflow.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1),
+                                                               encoding="utf-8")
+            kayit["durum"] = "dry-run"
+        else:
+            try:
+                ad = comfy.yukle(kare if i2v else yer_tutucu(cikti))
+                wf = is_olustur(sablon, adres, sh, prompt, ad, i2v, seed + n, on_ek)
+                dosyalar = comfy.calistir(wf, bekleme=1200)
+                videolar = [d for d in dosyalar if d["filename"].lower().endswith((".mp4", ".webm", ".mov"))] or dosyalar
+                if not videolar:
+                    raise RuntimeError("ComfyUI video döndürmedi")
+                comfy.indir(videolar[0], hedef)
+                kayit["durum"] = "tamam"
+            except Exception as e:
+                kayit["durum"] = f"hata: {type(e).__name__}: {e}"
+        kayit["gpu_sn"] = round(time.time() - t, 1)
+        toplam_gpu += kayit["gpu_sn"]
+        rapor["klipler"][str(n)] = kayit
+        rapor_yolu.write_text(json.dumps(rapor, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"[video] shot {n:2d} {kayit['kip']} {kayit['sure_s']} sn: {kayit['durum']} ({kayit['gpu_sn']} sn)", flush=True)
+    rapor["son_calisma_gpu_sn"] = round(toplam_gpu, 1)
+    rapor_yolu.write_text(json.dumps(rapor, ensure_ascii=False, indent=2), encoding="utf-8")
+    return rapor
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Shot başına LTX-2.5 video klibi")
+    ap.add_argument("shots", type=Path)
+    ap.add_argument("--bible", type=Path, required=True)
+    ap.add_argument("--kareler", type=Path)
+    ap.add_argument("--cikti", type=Path, required=True)
+    ap.add_argument("--comfy")
+    ap.add_argument("--seed", type=int, default=1000)
+    ap.add_argument("--shot", type=int, nargs="+")
+    ap.add_argument("--sablon", type=Path, default=SABLON)
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--ustune-yaz", action="store_true", help="var olan klipleri yeniden üret")
+    a = ap.parse_args(argv)
+    oku = lambda p: json.loads(p.read_text(encoding="utf-8"))  # noqa: E731
+    try:
+        r = uret(oku(a.shots), oku(a.bible), a.cikti, a.kareler, a.comfy, a.seed, a.shot, a.sablon, a.dry_run,
+                 a.ustune_yaz)
+    except Exception as e:
+        print(f"DURDU: {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
+    hatali = [n for n, k in r["klipler"].items() if k["durum"].startswith("hata")]
+    print(f"{len(r['klipler'])} klip kaydı, {len(hatali)} hata, bu çalışmada GPU {r['son_calisma_gpu_sn']} sn")
+    return 1 if hatali else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

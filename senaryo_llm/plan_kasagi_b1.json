@@ -1,0 +1,216 @@
+{
+  "schema_version": "1.0",
+  "dizi_id": "kasagi",
+  "bolum_no": 1,
+  "bolum_basligi": "Saat Gibi Tıkırtı",
+  "format": "short",
+  "hedef_sure_sn": 90,
+  "logline": "Anneleri İstanbul’dayken Dadaruh’un peşinden ahıra koşan iki kardeşin oyun dolu günleri, anlatıcının saat gibi tıkırdayan kaşağıyı Tosun’un sırtında deneyip aynı ustalığı gösterememesiyle vazgeçmeyen bir tımar tutkusuna dönüşür.",
+  "onceki_bolum_baglantisi": "",
+  "tur_karisimi": {
+    "drama": 0.85,
+    "komedi": 0.15
+  },
+  "hook": {
+    "sahne_id": "S01",
+    "aciklama": "Dadaruh’un demir kaşağıyla kurduğu kusursuz, saat gibi ritmin tam ortasında anlatıcı alete uzanıp kendisinin de yapmakta ısrar eder; usta işleyiş ile çocuğun aceleci hevesi ilk anda karşı karşıya gelir."
+  },
+  "cliffhanger": {
+    "sahne_id": "S05",
+    "aciklama": "Tosun’un sırtında kuyruğu bile göremeyen anlatıcının çıkardığı uyumsuz ses kesilir, elindeki demir kaşağı yakın planda kalır. Dadaruh’un saat gibi tıkırtısı zihninde yankılanırken vazgeçmeyen bakışı, bu arzuyla yeniden ne deneyeceği sorusunu açık bırakır."
+  },
+  "karakterler": [
+    {
+      "karakter_id": "karakter_anlatici",
+      "rol": "ana",
+      "dizide_ilk_gorunus": true,
+      "bu_bolumdeki_ark": "Dadaruh’un tımar tıkırtısına hayran, ahır işlerini oyun sayan bir çocukken; kaşağıyı deneyip başarısız olsa da ustalığı elde etme arzusundan vazgeçmeyen, daha inatçı bir hevesliye dönüşür."
+    },
+    {
+      "karakter_id": "karakter_hasan",
+      "rol": "ana",
+      "dizide_ilk_gorunus": true,
+      "bu_bolumdeki_ark": "Ahır hayatını ve kardeşiyle oynamayı seven, buna karşın ata yalnız binmekten korkan Hasan; Dadaruh’un önünde güven bulur ve bölüm boyunca korunmaya ihtiyaç duyan küçük kardeş konumunu korur."
+    },
+    {
+      "karakter_id": "karakter_dadaruh",
+      "rol": "yan",
+      "dizide_ilk_gorunus": true,
+      "bu_bolumdeki_ark": "Çocukların annelerinin yokluğunda günlerini paylaştıkları güvenilir yol arkadaşı ve usta seyis olarak tanıtılır; onları ahır işlerine katarak anlatıcıya deneme fırsatı verir, fakat ritmik ustalığı çocuğun henüz erişemediği ölçüt olarak kalır."
+    },
+    {
+      "karakter_id": "karakter_tosun",
+      "rol": "yan",
+      "dizide_ilk_gorunus": true,
+      "bu_bolumdeki_ark": "Dadaruh’un düzenli tımarıyla tanıtılan Tosun, sonunda anlatıcının sırtına çıktığı ve acemice kaşağı denediği at olur; bedeni ve tımar sırasındaki görünümü, ustalıkla çocuk hevesi arasındaki farkı görünür kılar."
+    }
+  ],
+  "mekanlar": [
+    {
+      "mekan_id": "mekan_ahir_ve_avlusu",
+      "ad": "Ahır ve avlusu",
+      "yeni_mi": false
+    },
+    {
+      "mekan_id": "mekan_cesme_ve_yalak",
+      "ad": "Çeşme ve yalak",
+      "yeni_mi": false
+    }
+  ],
+  "hikaye_cizgileri": [
+    {
+      "cizgi_id": "A",
+      "ozet": "Anlatıcının Dadaruh’un tımar ustalığına duyduğu hayranlık, ahır işlerine sevinçle katılması ve kaşağıyı ilk kez denemesiyle kişisel bir tutkuya dönüşür; başarısızlık bu tutkuyu söndürmez.",
+      "sezon_arki_ref": "iftira_ve_gec_kalan_itiraf"
+    },
+    {
+      "cizgi_id": "B",
+      "ozet": "Annelerinin yokluğunda Dadaruh’un yanında ortak bir dünya kuran kardeşlerin ahır sevgisi, Hasan’ın ata yalnız binme korkusu ve Dadaruh’a duyduğu güven üzerinden ayrımlaşır.",
+      "sezon_arki_ref": "hasanin_masumiyeti_ve_at_ozlemi"
+    }
+  ],
+  "sahneler": [
+    {
+      "sahne_id": "S01",
+      "mekan_id": "mekan_ahir_ve_avlusu",
+      "ic_dis": "IC",
+      "zaman": "safak",
+      "zaman_akisi": "normal",
+      "karakter_idler": [
+        "karakter_anlatici",
+        "karakter_hasan",
+        "karakter_dadaruh",
+        "karakter_tosun"
+      ],
+      "hikaye_cizgisi": "A",
+      "ozet": "Dadaruh, Tosun’u demir kaşağıyla tımar ederken aletin düzenli tıkırtısı ahırda saat işleyişi gibi duyulur. Anlatıcı ve Hasan büyülenmişçesine izler; anlatıcı sesin ritmini elleriyle taklit eder, Dadaruh’un koluna dokunup kaşağıyı ve kendisini işaret ederek onun gibi yapmakta ısrar eder. Dadaruh işini sürdürürken çocuğun bakışı aletten ayrılmaz.",
+      "amac": "Dadaruh’un ustalığı ile anlatıcının onu hemen taklit etme arzusu arasındaki mesafeyi kurar; çıkarılırsa bölümün açılış çatışması ve sezon boyunca gelişecek tımar hevesinin ilk nedeni kaybolur.",
+      "catisma": "Anlatıcı kaşağıyı hemen kendisi kullanmak ister; Dadaruh’un kesintisiz çalışma düzeni ve ustalığın gerektirdiği deneyim bu aceleci isteğin önünde durur.",
+      "duygu": {
+        "baslangic": "Hipnotik hayranlık",
+        "bitis": "Israrlı heves"
+      },
+      "tahmini_sure_sn": 18,
+      "muzik_notu": "Müzik yerine önce demir kaşağının düzenli tıkırtısı öne çıkar; ritim, bölümün işitsel motifi olarak kurulur.",
+      "bible_referanslari": [
+        "kitap_parcalari.1",
+        "bolum_1.ana_olaylar[0]",
+        "dunya_kurallari[2]"
+      ]
+    },
+    {
+      "sahne_id": "S02",
+      "mekan_id": "mekan_ahir_ve_avlusu",
+      "ic_dis": "DIS",
+      "zaman": "gunduz",
+      "zaman_akisi": "normal",
+      "karakter_idler": [
+        "karakter_anlatici",
+        "karakter_hasan",
+        "karakter_dadaruh"
+      ],
+      "hikaye_cizgisi": "B",
+      "ozet": "Kardeşler avluda koşup oynarken Dadaruh çevrelerindeki ahır işlerini sürdürür. Gümüş söğütlerin arkasındaki görünmez derenin hazin şırıltısı duyulur; çocuklar dönüp baktıklarında evleri kestane ağaçlarının gerisinde kaybolur. Art arda gelen kısa sabah görüntüleriyle, anneleri İstanbul’dayken her gün erkenden eve değil ahıra koştukları ve vakitlerini Dadaruh’un yanında geçirdikleri gösterilir.",
+      "amac": "Çiftliğin mekânsal sınırlarını, annenin yokluğunu ve Dadaruh’un yanında kurulan gündelik düzeni tanıtır; çıkarılırsa kardeşlerin ahıra neden bu kadar bağlandığı, dere ile evin taşıdığı lirik hüzün ve Dadaruh’a duyulan yakınlığın zemini kaybolur.",
+      "catisma": "Çocuklar oyunun ve ahırın güvenli dünyasında kalmak ister; görünmez derenin hazin sesi ile ağaçların ardında kaybolan ev, neşenin içine annelerinin yokluğunu ve uzaklık duygusunu sızdırır.",
+      "duygu": {
+        "baslangic": "Neşeli özgürlük",
+        "bitis": "Hüzünlü aidiyet"
+      },
+      "tahmini_sure_sn": 18,
+      "muzik_notu": "Çocukların hareketli ritmi, derenin şırıltısı duyulduğunda incelir ve kısa bir hazin tona bırakır.",
+      "bible_referanslari": [
+        "kitap_parcalari.1",
+        "bolum_1.ana_olaylar[1]",
+        "bolum_1.ana_olaylar[2]"
+      ]
+    },
+    {
+      "sahne_id": "S03",
+      "mekan_id": "mekan_cesme_ve_yalak",
+      "ic_dis": "DIS",
+      "zaman": "gunduz",
+      "zaman_akisi": "normal",
+      "karakter_idler": [
+        "karakter_anlatici",
+        "karakter_hasan",
+        "karakter_dadaruh"
+      ],
+      "hikaye_cizgisi": "B",
+      "ozet": "Dadaruh atları suya götürürken çocuklar yalağın çevresinde koşuşturur ve hayvanları sulama işine sevinçle karışır. Dönüşte atların çıplak sırtlarına binilir; anlatıcı tek başına dengesini bulmaya çalışır. Hasan yalnız binmekten ürküp geri çekilir, ancak Dadaruh onu önüne oturtup kollarıyla çevirdiğinde gevşer ve yolun keyfine katılır.",
+      "amac": "Kardeşlerin ata ve maceraya farklı biçimlerde yaklaştığını, Hasan’ın yalnız binme korkusunu ve Dadaruh’a duyduğu güveni kurar; çıkarılırsa Hasan’ın kişiliği ile iki kardeş arasındaki önemli fark eksik kalır.",
+      "catisma": "Anlatıcı bağımsız binmeyi başarmak isterken Hasan aynı oyuna katılmak ile yalnız kalmaktan korkmak arasında kalır; Dadaruh’un koruması bu karşıtlığı çözer.",
+      "duygu": {
+        "baslangic": "Tedirgin macera heyecanı",
+        "bitis": "Güvenli yakınlık"
+      },
+      "tahmini_sure_sn": 20,
+      "bible_referanslari": [
+        "kitap_parcalari.1",
+        "bolum_1.ana_olaylar[3]",
+        "karakter_hasan.role"
+      ]
+    },
+    {
+      "sahne_id": "S04",
+      "mekan_id": "mekan_ahir_ve_avlusu",
+      "ic_dis": "IC",
+      "zaman": "gunduz",
+      "zaman_akisi": "normal",
+      "karakter_idler": [
+        "karakter_anlatici",
+        "karakter_hasan",
+        "karakter_dadaruh",
+        "karakter_tosun"
+      ],
+      "hikaye_cizgisi": "A",
+      "ozet": "Anlatıcı arpa taşımayı, ot vermeyi ve gübre işlerini yarışa ve oyuna çevirir; Hasan ona eşlik eder, Dadaruh da çocukların küçük yardımlarını işinin içine katar. Ancak anlatıcının bakışı sürekli Dadaruh’un tımar yapan ellerine kayar. Israrı üzerine Dadaruh onu Tosun’un sırtına oturtur ve demir kaşağıyı eline verir; çocuk aleti büyük bir heyecanla kavrar.",
+      "amac": "Anlatıcının genel ahır sevincini tımarı bizzat yapma isteğine bağlar ve deneme için gereken izni sağlar; çıkarılırsa finalde Tosun’un sırtına çıkması ve kaşağıyı alması hazırlıksız, nedensiz kalır.",
+      "catisma": "Anlatıcı yardım işleriyle yetinmeyip ustanın işini denemek ister; Dadaruh’un dikkatli çalışma düzeni ve çocuğun küçüklüğü, onun aceleci hevesini son ana kadar bekletir.",
+      "duygu": {
+        "baslangic": "Paylaşılan oyuncu neşe",
+        "bitis": "Gerilimli beklenti"
+      },
+      "tahmini_sure_sn": 16,
+      "bible_referanslari": [
+        "kitap_parcalari.1",
+        "bolum_1.ana_olaylar[4]",
+        "karakter_dadaruh.role",
+        "karakter_tosun.role"
+      ]
+    },
+    {
+      "sahne_id": "S05",
+      "mekan_id": "mekan_ahir_ve_avlusu",
+      "ic_dis": "IC",
+      "zaman": "gunduz",
+      "zaman_akisi": "normal",
+      "karakter_idler": [
+        "karakter_anlatici",
+        "karakter_dadaruh",
+        "karakter_tosun"
+      ],
+      "hikaye_cizgisi": "A",
+      "ozet": "Tosun’un sırtında oturan anlatıcı demir kaşağıyı atın üstüne sürter, fakat çıkardığı sert ve uyumsuz sesler Dadaruh’un saat gibi düzenli tıkırtısına benzemez. Kuyruğu görmek için eğilip uzanır, ancak Tosun’un sağrısı görüşünü kapatır ve kuyruğu göremez. Uyumsuz ses kesilir; Dadaruh’un tıkırtısı bir ses köprüsüyle anlatıcının zihninde yeniden duyulur. Anlatıcı önce Dadaruh’un ellerine, sonra kendi elindeki kaşağıya bakar. Kaşağı yakın planda kalırken yüzündeki hayal kırıklığı vazgeçmemeye dönüşür.",
+      "amac": "Ustalık ile heves arasındaki farkı ilk somut başarısızlıkla gösterir ve anlatıcının arzusunu kırılmadan sonraki bölüme devreder; çıkarılırsa bölümün deneme vaadi, karakterdeki önemli dönüşüm ve finaldeki merak anı kaybolur.",
+      "catisma": "Anlatıcı Dadaruh’la aynı sesi çıkarıp tımarı yapabildiğini kanıtlamak ister; acemi hareketleri, küçük bedeni, göremediği kuyruk ve kaşağının uyumsuz ritmi buna engel olur.",
+      "duygu": {
+        "baslangic": "Özgüvenli heyecan",
+        "bitis": "Inatçı hayal kırıklığı"
+      },
+      "tahmini_sure_sn": 18,
+      "muzik_notu": "Uyumsuz kaşağı sesleri aniden kesilir; açılıştaki saat gibi tıkırtı kısa süreliğine geri döner ve son yakın planda sustain bırakır.",
+      "bible_referanslari": [
+        "kitap_parcalari.1",
+        "bolum_1.ana_olaylar[4]",
+        "bolum_1.ana_olaylar[5]",
+        "bolum_1.bitis",
+        "dunya_kurallari[2]"
+      ]
+    }
+  ],
+  "bible_degisiklikleri": [],
+  "acik_ipler": [
+    "Anlatıcının başarısızlığa rağmen vazgeçmediği tımar arzusu, onu bir sonraki denemede ne yapmaya sürükleyecek?"
+  ]
+}

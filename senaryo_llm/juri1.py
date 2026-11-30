@@ -150,6 +150,31 @@ def _api_semasi(sema: dict) -> dict:
     return sema
 
 
+def openai_uyumlu_sor(metin: str, kareler: list[tuple[Path, float]], referanslar: dict[str, Path],
+                      saglayici: str = "deepseek") -> tuple[dict, dict]:
+    """Kimi gibi OpenAI uyumlu, görsel okuyan bir modelle puanlatır (llm.py üzerinden).
+
+    Yapılandırılmış çıktı garantisi yok: şema sistem prompt'una eklenir, cevap yerelde
+    doğrulanır, şemaya uymazsa hatalarla birlikte bir kez daha sorulur.
+    """
+    from llm import sor_json
+
+    sistem = (_oku(SISTEM) + "\n\n# Çıktı şeması\n\n" + _oku(SEMA).strip()
+              + "\n\nYalnızca bu şemaya uyan tek bir JSON nesnesi döndür; açıklama ya da kod bloğu yok.")
+    gorseller = list(referanslar.values()) + [p for p, _ in kareler]
+    sira = [f"referans görsel ({k})" for k in referanslar] + [f"kare {i} ({t} sn)" for i, (_, t) in enumerate(kareler, 1)]
+    user = metin + "\n\nGörseller bu sırayla ekli: " + "; ".join(sira) + ".\n\nBu klibi dört jüri olarak puanla."
+
+    cevap, bilgi = sor_json(sistem, user, saglayici, gorseller=gorseller)
+    hatalar = cevabi_dogrula(cevap)
+    if hatalar:
+        duzeltme = (user + "\n\nÖnceki cevabın şemaya uymadı:\n- " + "\n- ".join(hatalar)
+                    + "\n\nÖnceki cevap:\n" + json.dumps(cevap, ensure_ascii=False) + "\n\nŞemaya uyan cevabı yeniden ver.")
+        cevap, bilgi2 = sor_json(sistem, duzeltme, saglayici, gorseller=gorseller)
+        bilgi = {**bilgi2, "sure_sn": bilgi["sure_sn"] + bilgi2["sure_sn"], "duzeltme_turu": True}
+    return cevap, bilgi
+
+
 def modele_sor(icerik: list[dict], model: str = MODEL, efor: str = EFOR) -> dict:
     import anthropic
 
@@ -214,11 +239,18 @@ def agirliklari_bul(tur_ayarlari: dict | None, sahne_id) -> tuple[dict, str]:
 
 def degerlendir(shots: list[dict], bible: dict, video: Path, *, tur_ayarlari: dict | None = None,
                 referanslar: dict[str, Path] | None = None, deneme: int = 1,
-                cevap: dict | None = None, kare_klasoru: Path | None = None) -> dict:
+                cevap: dict | None = None, kare_klasoru: Path | None = None,
+                saglayici: str = "deepseek") -> dict:
     kareler = kareleri_cikar(video, kare_klasoru or KARE_KLASORU,
                              kullanilan_sure=_kullanilan_sure(shots))
+    model_bilgi = {"saglayici": "hazır cevap"}
     if cevap is None:
-        cevap = modele_sor(mesaj_icerigi(plan_metni(shots, bible), kareler, referanslar or {}))
+        metin = plan_metni(shots, bible)
+        if saglayici == "anthropic":
+            cevap = modele_sor(mesaj_icerigi(metin, kareler, referanslar or {}))
+            model_bilgi = {"saglayici": "anthropic", "model": MODEL}
+        else:
+            cevap, model_bilgi = openai_uyumlu_sor(metin, kareler, referanslar or {}, saglayici)
     hatalar = cevabi_dogrula(cevap)
     if hatalar:
         raise ValueError("jüri cevabı şemaya uymuyor: " + "; ".join(hatalar))
@@ -230,6 +262,7 @@ def degerlendir(shots: list[dict], bible: dict, video: Path, *, tur_ayarlari: di
         "shotlar": [sh["shot"] for sh in shots],
         "deneme": deneme,
         "agirlik_kaynagi": kaynak,
+        "model_bilgi": model_bilgi,
         "kareler": [str(p) for p, _ in kareler],
         "cevap": cevap,
         **k,
@@ -247,6 +280,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tur", type=Path)
     ap.add_argument("--ref", action="append", default=[], help="KARAKTER_ID=gorsel.png")
     ap.add_argument("--deneme", type=int, default=1)
+    ap.add_argument("--saglayici", default="deepseek", choices=["deepseek", "kimi", "anthropic"],
+                    help="deepseek: DEEPSEEK_API_KEY (deepseek-flash); kimi: MOONSHOT_API_KEY (kimi-k3.1-pro); anthropic: claude-opus-5-5")
     ap.add_argument("--kuru", action="store_true", help="API çağırma; kareleri çıkar ve prompt'u göster")
     ap.add_argument("--cevap", type=Path, help="Modelin yerine bu JSON cevabı kullan")
     ap.add_argument("--sonuclar", type=Path, default=KLASOR / "juri1_sonuclar.jsonl")
@@ -279,14 +314,18 @@ def main(argv: list[str] | None = None) -> int:
     try:
         cevap = json.loads(_oku(args.cevap)) if args.cevap else None
         sonuc = degerlendir(shots, bible, args.video, tur_ayarlari=tur, referanslar=refler,
-                            deneme=args.deneme, cevap=cevap)
-    except (ValueError, RuntimeError, subprocess.CalledProcessError) as e:
+                            deneme=args.deneme, cevap=cevap, saglayici=args.saglayici)
+    except Exception as e:  # ağ/API hataları dahil; nedenini yazıp girdi hatası koduyla çık
         print(f"hata: {e}", file=sys.stderr)
         return 2
 
     for j in JURILER:
         p = sonuc["cevap"]["puanlar"][j]
         print(f"{j:<9} {'-' if p['puan'] is None else p['puan']:>2}  {p['gerekce']}")
+    mb = sonuc["model_bilgi"]
+    if mb.get("sure_sn"):
+        print(f"\nmodel: {mb['model']} | {mb['sure_sn']} sn | girdi {mb['girdi_token']}, çıktı {mb['cikti_token']}"
+              + (" | şema düzeltme turu yapıldı" if mb.get("duzeltme_turu") else ""))
     print(f"\nağırlıklar ({sonuc['agirlik_kaynagi']}): {sonuc['kullanilan_agirliklar']}")
     print(f"ağırlıklı puan: {sonuc['agirlikli_puan']}  veto: {sonuc['veto'] or 'yok'}")
     print(f"KARAR: {sonuc['karar'].upper()}  ({sonuc['gerekce']})")

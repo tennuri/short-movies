@@ -1,0 +1,28 @@
+{
+  "puanlar": {
+    "karakter": {
+      "puan": 3,
+      "gerekce": "Kare 1 ve 4: Young Rex iki kez görünüyor; altın şortlu, bordo eldivenli aynı boksör hem solda hem sağda kollarını kaldırmış duruyor. Yerdeki rakip de aynı altın şortu giymiş. Kafa traşı ve iri yapı tarife yakın."
+    },
+    "mekan": {
+      "puan": 6,
+      "gerekce": "Mavi zemin, kırmızı-beyaz-mavi halatlar ve tepedeki ışık iskelesi tarife uyuyor; ama salon kemerli pencereler, ahşap zemin ve duvar tablolarıyla eski spor salonuna (L1) benziyor, 'binlerce kişilik modern arena' değil."
+    },
+    "hikaye": {
+      "puan": 5,
+      "gerekce": "Kollarını kaldıran galip, sırtüstü yatan rakip ve açık mavi gömlekli hakem var; ama plan 'tam tepeden, yavaş dönen' çekim istiyor, kareler hafif yüksek göz hizasından ve sabit. Fazladan bir boksör sahnenin anlamını bozuyor."
+    },
+    "teknik": {
+      "puan": 7,
+      "gerekce": "Kare 1-4 arasında yüz erimesi ya da anatomik bozulma görmedim; ancak ringin ortasında havada asılı duran parlak parçacık bulutu yapay duruyor. İki kare incelendi, ara kareler neredeyse aynı."
+    }
+  },
+  "sorunlar": [
+    { "juri": "karakter", "aciklama": "Young Rex iki kez üretilmiş: solda ve sağda aynı boksör.", "kare": 1 },
+    { "juri": "karakter", "aciklama": "Yerdeki rakip galiple aynı altın şortu giyiyor; ayırt edilemiyor.", "kare": 1 },
+    { "juri": "mekan", "aciklama": "Salon şampiyonluk arenası değil, eski spor salonu görünümünde.", "kare": 1 },
+    { "juri": "hikaye", "aciklama": "Tepeden (top-down) çekim yerine hafif yüksek açılı sabit geniş plan.", "kare": 4 },
+    { "juri": "teknik", "aciklama": "Ring ortasında havada asılı yapay parçacık bulutu.", "kare": 4 }
+  ],
+  "duzeltme_onerisi": "Only ONE standing boxer (Young Rex, gold trunks) with both arms raised; the knocked-down opponent wears contrasting dark red trunks. Camera directly overhead looking straight down at the ring, slowly rotating. Huge modern night arena with thousands of spectators, no windows, no wooden floor. No floating particles."
+}

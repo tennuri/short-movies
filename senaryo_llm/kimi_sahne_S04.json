@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0",
+  "dizi_id": "sisli_liman",
+  "bolum_no": 1,
+  "sahne_id": "S04",
+  "baslik_satiri": {
+    "ic_dis": "IC",
+    "mekan_id": "mekan_liman_ofisi",
+    "zaman": "gece"
+  },
+  "satirlar": [
+    {
+      "tip": "aksiyon",
+      "satir_no": 1,
+      "metin": "Liman ofisinde masa lambası vızıldayarak yanar. Elif kapıyı kapatır, feneri masaya bırakır. Nefesi hızlıdır.",
+      "karakter_idler": [
+        "karakter_elif"
+      ],
+      "tahmini_sure_sn": 4
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 2,
+      "metin": "Masaya oturup kalın kayıt defterini açar. Titreyen parmaklarıyla sayfaları hızla çevirir.",
+      "karakter_idler": [
+        "karakter_elif"
+      ],
+      "tahmini_sure_sn": 3
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 3,
+      "metin": "Bir sayfada durur. Kayıt satırında geminin adı yazılıdır. Elif satırı parmağıyla izler; el yazısını görünce parmağı havada kalır.",
+      "karakter_idler": [
+        "karakter_elif"
+      ],
+      "tahmini_sure_sn": 3
+    },
+    {
+      "tip": "diyalog",
+      "satir_no": 4,
+      "karakter_id": "karakter_elif",
+      "replik": "Bir saniye... Bu yazı benim.",
+      "ton": "fısıltıyla, donuk",
+      "tahmini_sure_sn": 2
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 5,
+      "metin": "Sayfanın köşesindeki tarihi okur, masadaki takvime bakar. Kayıt, takvimdeki yıldan on yıl önceye aittir.",
+      "karakter_idler": [
+        "karakter_elif"
+      ],
+      "tahmini_sure_sn": 3
+    },
+    {
+      "tip": "diyalog",
+      "satir_no": 6,
+      "karakter_id": "karakter_elif",
+      "replik": "On yıl önce... Ben bunu hatırlamıyorum.",
+      "ton": "fısıltıyla, sarsılmış",
+      "tahmini_sure_sn": 2.5
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 7,
+      "metin": "Elif defteri kendine çeker, harflere yeniden bakar. Sandalyesi geriye kayar. Ayağa kalkıp masaya tutunur; gözleri iyice açılır.",
+      "karakter_idler": [
+        "karakter_elif"
+      ],
+      "tahmini_sure_sn": 4
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 8,
+      "metin": "Açık sayfada geminin adı, Elif'in el yazısı ve on yıl önceki tarih yan yanadır. Elif deftere bakarak hareketsiz kalır. Lambanın vızıltısı aniden kesilir.",
+      "karakter_idler": [
+        "karakter_elif"
+      ],
+      "tahmini_sure_sn": 4
+    },
+    {
+      "tip": "gecis",
+      "satir_no": 9,
+      "gecis": "SERT_KESME"
+    }
+  ],
+  "toplam_sure_sn": 25.5
+}

@@ -1,0 +1,395 @@
+{
+  "schema_version": "1.0",
+  "dizi_id": "kasagi",
+  "title": "Kaşağı",
+  "kaynak": {
+    "eser": "Kaşağı",
+    "yazar": "Ömer Seyfettin",
+    "lisans": "Kamu malı (yazar 1920'de öldü); metin tr.wikisource.org"
+  },
+  "logline": "Tımar etme hevesiyle parlak kaşağıyı kırıp suçu küçük kardeşi Hasan’a atan bir çocuk, gerçeği itiraf etmek için geç kaldığında affedilme umudunu ve kardeşini kaybeder.",
+  "ton": "Çocukluk hevesi ve ahır sıcaklığıyla başlayıp haksızlık, suçluluk ve kalıcı pişmanlığa dönüşen lirik, hüzünlü bir psikolojik dram. Anlatıcıya yakın ama yargılayıcı olmayan bir bakış kullanılır; Hasan’ın masumiyeti hiçbir zaman belirsizleştirilmez.",
+  "style": "Vertical 9:16 cinematic literary realism for 60–90 second episodes, set on a pre-industrial late Ottoman rural farm. Natural wood, rough stone, linen and wool textures; no modern objects. Begin with warm honey morning light, chestnut brown, faded indigo and soft willow green, then gradually shift to desaturated earth tones, cold blue night interiors and pale grey dawn. Use a child-height subjective camera, intimate close-ups of hands, the currycomb, eyes and restrained facial reactions, with shallow depth of field and subtle film grain. Keep the father’s violence brief and non-graphic. The illness, the villagers’ bird remedy and Hasan’s death must be conveyed through restrained details rather than graphic imagery. Hasan’s accusatory appearance is visibly a subjective dream, not a supernatural presence.",
+  "music": "A sparse, restrained score built from solo kemençe and breathy ney phrases over long silences. The currycomb’s clock-like rhythm inspires a simple repeating motif in the first episode; the motif becomes fragmented after the lie and disappears during the night confession. Avoid sentimental swells, modern instrumentation and music over the final dawn revelation.",
+  "sound": "Detailed diegetic farm sound: horse breathing, hooves, tail swishes, straw, wooden stable creaks and the melancholy murmur of the hidden creek. Dadaruh’s iron currycomb produces a precise clock-like ticking, contrasted with the child’s irregular scraping. The green chest creak, currycomb teeth scraped against stone, heavy stone impacts and water in the trough are sharply isolated. Later use a brief dry slap, distant room tone, suppressed sobs, oil-lamp quiet, floorboards and anxious night breathing. End with subdued dawn ambience and a near-total drop into silence.",
+  "dunya_kurallari": [
+    "Olayların görünen sahnesi çiftliktir; İstanbul ve kasaba yalnızca anılır, bu yerlerde ek sahneler kurulmaz.",
+    "Anlatıcı adsızdır ve metinde cinsiyeti belirtilmez; uyarlama ona yeni bir ad vermez veya kimliğini açıklayan ek bir geçmiş uydurmaz.",
+    "İlk tımar sahnelerindeki demir kaşağı ile yeşil sandıktan çıkan, gümüş gibi parlayan fakfon kaşağı metindeki nitelikleriyle korunur. Kırılıp yalağa atılan, sandıktan alınan parlak kaşağıdır.",
+    "Hasan kaşağı olayında baştan sona masumdur. Anlatıcının yalanı, seyirci için de gerçek sanılacak biçimde belirsizleştirilmez.",
+    "Kaşağı olayı ile Hasan’ın hastalığı arasında bir yıl vardır; hastalık ertesi yaz, annenin yeniden İstanbul’a gittiği dönemde başlar.",
+    "Hasan’ın 'İftiracı!' diye göründüğü an, anlatıcının uykusuzluk ve suçluluk içinde gördüğü öznel hayaldir; gerçek bir hayalet olayı değildir.",
+    "Hasan’ın hastalığı kuşpalazı olarak kalır; modern tedavi, mucizevi iyileşme veya hastalığın başka bir nedene bağlanması eklenmez.",
+    "Finalde babaya yapılmış bir itiraf, aile içi yüzleşme, Hasan’dan alınmış bir af veya ölüm sonrası uzlaşma gösterilmez."
+  ],
+  "characters": [
+    {
+      "id": "karakter_anlatici",
+      "name": "Anlatıcı",
+      "role": "Hasan’dan bir yaş büyük, adsız çocuk anlatıcı. Atlara ve tımara duyduğu yoğun heves, öfkeyle işlediği hatayı korkuyla iftiraya dönüştürmesine yol açar.",
+      "yas": 8,
+      "visual": "An eight-year-old child, small enough to stand below a horse's belly, with a wiry build, light olive skin, a rounded face, dark brown eyes, thick straight eyebrows and tousled dark chestnut hair with a short uneven fringe. Wears a collarless ecru linen shirt, a cropped walnut-brown vest, loose charcoal trousers rolled at the ankles and scuffed brown leather ankle boots. No hat; expressive hands and restless, intent eyes.",
+      "ses_profili": {
+        "konusma_tarzi": "Başta hevesli, ısrarcı ve doğrudan; baba karşısında nefesi daralmış, telaşlı ve korkak. Suçluluk büyüdükçe sözleri hıçkırıklarla bölünür, itiraf anında aceleci ve yalvarır hâle gelir.",
+        "resmiyet": "Dadaruh’la samimi ve aile içi; babasıyla çekingen ve korkulu.",
+        "cumle_uzunlugu": "Çoğunlukla kısa cümleler; yalan kurarken art arda açıklamalar, itiraf ederken hıçkırıklarla kesilen kısa sözler.",
+        "sik_kullandigi": [
+          "Dadaruh",
+          "ben",
+          "Hasan",
+          "şimdi"
+        ],
+        "asla_soylemez": [
+          "Küfür veya ağır argo",
+          "Hasan’ın acısını küçümseyen sözler",
+          "Uzun ve soğukkanlı savunmalar"
+        ],
+        "ornek_replikler": [
+          "Ben de yapacağım!",
+          "Dadaruh, tımarı ben yapacağım.",
+          "Evet, dün Dadaruh uyurken odaya girdi. Sandıktan aldı. Sonra yalağın taşında ezdi.",
+          "Kaşağıyı ben kırmıştım, onu söyleyeceğim.",
+          "Hayır, şimdi gideceğim."
+        ]
+      }
+    },
+    {
+      "id": "karakter_hasan",
+      "name": "Hasan",
+      "role": "Anlatıcının bir yaş küçük, sarı saçlı kardeşi. Ata yalnız binmekten korkar; işlemediği suç yüzünden yalancı sayılır, ahırdan uzaklaştırılır ve ertesi yaz kuşpalazından ölür.",
+      "yas": 7,
+      "visual": "A seven-year-old blond boy, slightly smaller and slighter than the narrator, with fair skin, soft cheeks, hazel eyes and fine straight golden-blond hair falling over his forehead. Wears a faded light-blue collarless shirt, a sand-colored vest, loose dark-blue trousers and worn brown ankle boots. His small frame, bright hair and timid posture keep him clearly distinct from the darker-haired narrator.",
+      "ses_profili": {
+        "konusma_tarzi": "Çekingen ama masumiyetini savunurken şaşkın ve ısrarlıdır. Korktuğunda ve haksızlığa uğradığında ağlamaklı konuşur; atları sorarken çocukça merakı geri gelir.",
+        "resmiyet": "Aile içi, sade ve yaşına uygun.",
+        "cumle_uzunlugu": "Çok kısa, savunma ve inkâr cümleleri; merak ettiğinde basit sorular.",
+        "sik_kullandigi": [
+          "Ben",
+          "kırmadım",
+          "atlar",
+          "taylar"
+        ],
+        "asla_soylemez": [
+          "Suçu kabul eden bir itiraf",
+          "Anlatıcıya karşı planlı bir tehdit",
+          "Küfür"
+        ],
+        "ornek_replikler": [
+          "Ben kırmadım.",
+          "Söylemem.",
+          "İftiracı! İftiracı!"
+        ]
+      }
+    },
+    {
+      "id": "karakter_dadaruh",
+      "name": "Dadaruh",
+      "role": "Babanın ihtiyar seyisi. Çocukların ahır dünyasına eşlik eder, tımarı ustalıkla yapar; anlatıcının küçüklüğü nedeniyle tımar iznini geri çevirir ve Hasan’ın cezalandırılmasına engel olamaz.",
+      "visual": "A lean, sinewy elderly stableman around sixty-five, with sun-weathered skin, deep facial lines, a broad grey moustache and short grey hair beneath a dark-brown felt cap. Wears a faded indigo collarless shirt, a brown wool vest, loose charcoal work trousers, a cracked leather belt and dusty black-brown boots. His bent shoulders, large work-worn hands and measured movements convey years of stable labor.",
+      "ses_profili": {
+        "konusma_tarzi": "Az sözlü, işine odaklı ve pratiktir. Çocuklara kısa emirler ve sorularla yaklaşır; atları yönlendirirken sesi sertleşir. Sorguda şaşkın ve savunmasızdır.",
+        "resmiyet": "Çocuklarla samimi, babaya karşı hizmetkâr-ca çekingen.",
+        "cumle_uzunlugu": "Genellikle birkaç kelimelik emir, soru veya yanıt.",
+        "sik_kullandigi": [
+          "Hadi",
+          "bakayım",
+          "Yapamazsın",
+          "Höyt"
+        ],
+        "asla_soylemez": [
+          "Uzun öğütler",
+          "Süslü edebi açıklamalar",
+          "Babaya meydan okuyan sözler"
+        ],
+        "ornek_replikler": [
+          "Hadi yap!",
+          "Kuyruğunu sallıyor mu?",
+          "Boyun at kadar olduğu vakit.",
+          "Bilmiyorum"
+        ]
+      }
+    },
+    {
+      "id": "karakter_baba",
+      "name": "Baba",
+      "role": "Anlatıcı ile Hasan’ın sert ve otoriter babası. Kaşağı meselesinde öfkesine kapılarak Hasan’ı cezalandırır; hastalığında ise oğlunun başucundan ayrılmaz.",
+      "visual": "A tall, broad-shouldered man around forty-five, with a rigid posture, a stern angular face, heavy dark eyebrows and a thick dark moustache touched with grey. Wears a deep burgundy fez, a dark-brown wool jacket over a high-collared cream shirt, straight dark trousers and polished black boots. His stillness and direct stare make him intimidating without exaggerated gestures.",
+      "ses_profili": {
+        "konusma_tarzi": "Buyurgan, sorgulayıcı ve doğruluğu vurgulayan bir dili vardır; öfkelendiğinde yüksek sesle emreder. Çocukların korkusunu yatıştırmak yerine otoritesini kullanır.",
+        "resmiyet": "Aile içinde bile mesafeli ve otoriter.",
+        "cumle_uzunlugu": "Kısa emirlerle, gerektiğinde tehdit ve ahlak uyarısı içeren orta uzunlukta cümleler.",
+        "sik_kullandigi": [
+          "Doğru söyle",
+          "yalan",
+          "Gel buraya",
+          "sakın"
+        ],
+        "asla_soylemez": [
+          "Çocukça oyun dili",
+          "Çekingen yalvarışlar",
+          "Hasan’ı sorgu sırasında hemen affeden yumuşak sözler"
+        ],
+        "ornek_replikler": [
+          "Gel buraya!",
+          "Eğer yalan söylersen seni döverim!",
+          "Doğru söyle, darılmayacağım. Yalan çok fenadır.",
+          "Götür bunu eve; sakın bunu bir daha buraya sokma. Hep Pervin'le otursun!"
+        ]
+      }
+    },
+    {
+      "id": "karakter_anne",
+      "name": "Anne",
+      "role": "Anlatıcı ile Hasan’ın annesi. İstanbul’a gidişleri çocukları Dadaruh’un yanına yaklaştırır; döndüğünde anlatıcıya koşulsuz güvendiği için gerçek suçluyu göremez.",
+      "visual": "A woman in her mid-thirties with an oval face, light-brown eyes and chestnut hair mostly covered by a plain dusty-rose headscarf. Wears a long dark-teal dress with a narrow cream collar, a brown wool shawl and simple dark shoes. Her softer silhouette and clothing contrast with the father's rigid dark presence.",
+      "ses_profili": {
+        "konusma_tarzi": "Ev içinde kısa ve kendinden emin konuşur. Anlatıcıya büyük güven duyar; Hasan’ın cezasını hafifletemeyince olaya başka bir açıklama arar.",
+        "resmiyet": "Aile ve hizmetlilerle doğal, dolaysız.",
+        "cumle_uzunlugu": "Kısa değerlendirme ve şüphe cümleleri.",
+        "sik_kullandigi": [
+          "Dadaruh",
+          "çocuklar",
+          "olmasın"
+        ],
+        "asla_soylemez": [
+          "Anlatıcının iftira atabileceğini kabul eden sözler",
+          "Uzun sorgulamalar",
+          "Babanın otoritesini açıkça altüst eden konuşmalar"
+        ],
+        "ornek_replikler": [
+          "Aptal Dadaruh, atlara ezdirmiş olmasın?"
+        ]
+      }
+    },
+    {
+      "id": "karakter_pervin",
+      "name": "Pervin",
+      "role": "Evin hizmetçisi ve Hasan’ın evdeki bakıcısı. Hastalık sırasında anlatıcıyı yanında yatırır; kaşağı gerçeğini ilk duyan kişi olur ve itirafı sabaha ertelemesini ister.",
+      "visual": "A slim young woman around twenty-four, with a round expressive face, large dark-brown eyes and a long black braid partly covered by a plain cream headscarf. Wears a faded terracotta dress, a dark-brown sleeveless vest, a grey linen apron and soft brown shoes. Her reddened eyes and unrestrained crying contrast with the adults who remain silent.",
+      "ses_profili": {
+        "konusma_tarzi": "Duygusal, açık sözlü ve teselli etmeye çalışan biridir. Kötü haberi yumuşatmadan söyler; anlatıcının telaşı karşısında pratik ama yanlış sonuç doğuracak bir erteleme önerir.",
+        "resmiyet": "Çocuklarla yakın ve koruyucu, aile içinde hizmetkâr konumuna uygun.",
+        "cumle_uzunlugu": "Kısa uyarılar ile çocuğu yatıştıran art arda basit cümleler.",
+        "sik_kullandigi": [
+          "kardeşin",
+          "yarın",
+          "sabah",
+          "affeder"
+        ],
+        "asla_soylemez": [
+          "Teknik tıbbi açıklamalar",
+          "Duygusuz ve soğuk değerlendirmeler",
+          "Anlatıcıyı suçlayan uzun nutuklar"
+        ],
+        "ornek_replikler": [
+          "Kardeşin ölecek!",
+          "Yarın söylersin.",
+          "Şimdi baban uyuyor, yarın sabah söylersin. Hasan da uyuyor. Onu öpersin, ağlarsın, seni affeder."
+        ]
+      }
+    },
+    {
+      "id": "karakter_tosun",
+      "name": "Tosun",
+      "role": "Dadaruh’un tımar ettiği ve anlatıcının kaşağıyı ilk denediği at. Tımarın ritminden hoşlanıyormuş gibi görünse de huysuzlanabilir ve çocuğun keskin kaşağıyla denemesinde rahat durmaz.",
+      "visual": "A large adult chestnut horse with a glossy reddish-brown coat, a black mane, a full black tail and a narrow white star on the forehead. Dark alert eyes, powerful hindquarters and a broad back are consistently visible. Wears no saddle during grooming; a simple worn rope halter is used when necessary.",
+      "ses_profili": {
+        "konusma_tarzi": "Konuşmaz; kişiliği soluk alışı, kulaklarını kısması, kuyruğunu sallaması, yerinde duramaması ve huysuzlanmasıyla anlatılır.",
+        "resmiyet": "İnsan gibi konuşmaz veya açıklanmış düşüncelere sahip değildir.",
+        "cumle_uzunlugu": "Sözlü repliği yoktur; beden dili kısa ve okunaklı tepkilerden oluşur.",
+        "sik_kullandigi": [
+          "Kulaklarını kısma",
+          "Kuyruğunu sallama",
+          "Rahatsızca yer değiştirme"
+        ],
+        "asla_soylemez": [
+          "İnsan diliyle konuşma",
+          "Anlatıcıyı bilinçli biçimde cezalandıran davranışlar"
+        ],
+        "ornek_replikler": [
+          "(Konuşmaz; tımar tıkırtısında kulaklarını kısar, huysuzlanınca kuyruğunu büyük bir püskül gibi sallar.)"
+        ]
+      }
+    },
+    {
+      "id": "karakter_doktor",
+      "name": "Doktor",
+      "role": "Hasan hastalanınca kasabadan at gönderilerek getirtilen ve kuşpalazı teşhisi koyan hekim.",
+      "visual": "A neat middle-aged doctor around fifty, with a trimmed grey moustache, wire-rimmed glasses and a tired composed face. Wears a black felt hat, a long charcoal coat, a white high-collared shirt and dark trousers, and carries a rectangular brown leather medical bag.",
+      "ses_profili": {
+        "konusma_tarzi": "Yalnızca muayene ve teşhisiyle görünür; kısa, ciddi ve mesleki bir ton kullanır.",
+        "resmiyet": "Mesafeli ve mesleki.",
+        "cumle_uzunlugu": "Tek kelimelik teşhis veya çok kısa açıklama.",
+        "sik_kullandigi": [
+          "Kuşpalazı"
+        ],
+        "asla_soylemez": [
+          "Kesin iyileşme vaadi",
+          "Halk inanışlarıyla alay eden uzun konuşmalar"
+        ],
+        "ornek_replikler": [
+          "Kuşpalazı."
+        ]
+      }
+    },
+    {
+      "id": "karakter_ciftlik_imami",
+      "name": "Çiftlik imamı",
+      "role": "Hasan’ın ölümünün ardından Dadaruh’la birlikte sofada ağlayan ve babanın dışarı çıkmasını bekleyen din adamı.",
+      "visual": "An elderly slim man with a short white beard, deeply lined face and bowed head. Wears a clean white turban, a long cream robe and a dark-brown cloak, with plain dark slippers. His quiet folded hands and subdued posture distinguish him from the work-worn Dadaruh.",
+      "ses_profili": {
+        "konusma_tarzi": "Metinde konuşmaz; varlığı sessiz yas ve bekleyişle sınırlıdır.",
+        "resmiyet": "Ağırbaşlı ve törensel bir duruşu vardır, ancak diyaloğu yoktur.",
+        "cumle_uzunlugu": "Sözlü repliği yoktur.",
+        "sik_kullandigi": [
+          "Sessiz ağlama",
+          "Başını eğme"
+        ],
+        "asla_soylemez": [
+          "Metinde bulunmayan vaazlar",
+          "Olayı açıklayan uzun konuşmalar"
+        ],
+        "ornek_replikler": [
+          "(Konuşmaz; sofada başını eğerek sessizce ağlar.)"
+        ]
+      }
+    },
+    {
+      "id": "karakter_koylu_kadinlar",
+      "name": "Çiftlikteki köylü kadınlar",
+      "role": "Hasan hastalanınca eve üşüşen ve kendi bildikleri yöntemle yardım etmeye çalışan kalabalık. Getirdikleri kuşları kesip çocuğun boynuna sararlar.",
+      "visual": "A varied group of adult and elderly village women wearing muted floral headscarves, long brown, olive and faded-blue wool dresses, knitted shawls and worn dark shoes. Weathered hands, layered homespun fabrics and concerned faces create a coherent rural group without singling out a named speaker.",
+      "ses_profili": {
+        "konusma_tarzi": "Tek tek konuşmazlar; kalabalığın telaşı ve yardım etme isteği hareketlerle aktarılır.",
+        "resmiyet": "Ev halkına karşı tanıdık ama saygılı bir duruşları vardır.",
+        "cumle_uzunlugu": "Belirli bir karaktere ait sözlü replik yoktur.",
+        "sik_kullandigi": [
+          "Sessiz telaş",
+          "Birbirlerine yardım eden el hareketleri"
+        ],
+        "asla_soylemez": [
+          "Modern tıbbi açıklamalar",
+          "Tek tek kişiselleştirilmiş uzun diyaloglar"
+        ],
+        "ornek_replikler": [
+          "(Belirgin diyalogları yoktur; hastalık sahnesinde sessizce ve telaşla yardım ederler.)"
+        ]
+      }
+    }
+  ],
+  "locations": [
+    {
+      "id": "mekan_ahir_ve_avlusu",
+      "name": "Ahır ve avlusu",
+      "visual": "A rural timber-and-rubble-stone stable opening onto a packed-earth courtyard, with dark wooden stalls, iron rings, hanging tack, straw, feed bins and patches of warm morning light. Dadaruh's tiny room occupies one corner. Horses can be groomed in the central aisle while children move safely between the doorway and courtyard; the fountain and trough remain outside this space."
+    },
+    {
+      "id": "mekan_dadaruhun_odasi",
+      "name": "Dadaruh’un odası",
+      "visual": "A cramped windowless room in the corner of the stable, with rough stone walls, low wooden shelves, saddles and bridles stacked along one side, and a narrow bed. A dark-green wooden chest sits beneath the bed. Light enters only through the open doorway, cutting a warm strip through the dim room and catching dust above the chest."
+    },
+    {
+      "id": "mekan_cesme_ve_yalak",
+      "name": "Çeşme ve yalak",
+      "visual": "A weathered stone fountain and a long rectangular watering trough ten steps from the stable, with moss-darkened seams, a broad flat stone rim and shallow clear water. The rim is wide enough to hold a small currycomb and a heavy stone, while the transparent water can reveal a broken shiny object lying inside."
+    },
+    {
+      "id": "mekan_dere_kenari",
+      "name": "Gümüş söğütlerin altındaki dere",
+      "visual": "A narrow creek below the stable courtyard, largely hidden from above by dense silver willows. Pale flickering leaves, smooth wet stones, cool green shade and small reflections define the banks. From the courtyard only the melancholy water sound is heard; the creek becomes visible when the characters descend toward it."
+    },
+    {
+      "id": "mekan_cit_kapisi_ve_golgeli_yol",
+      "name": "Çit kapısı ve gölgeli yol",
+      "visual": "A weathered wooden gate set into the farm's inner fence, opening onto a shaded packed-earth path between the stable area and the house. Large chestnut trees form a broken green canopy overhead, with narrow patches of sunlight on the path and enough space for Dadaruh to carry a crying child toward the gate."
+    },
+    {
+      "id": "mekan_ev",
+      "name": "Ev",
+      "visual": "A modest two-storey rural house partly concealed behind the inner fence and large chestnut trees, with a stone ground floor, timber upper walls, dark shutters and a plain entrance. Inside are woven rugs, simple wooden furniture, oil lamps and muted textiles, with no modern fittings. The upper rooms connect through the central sofa."
+    },
+    {
+      "id": "mekan_hasanin_yatak_odasi",
+      "name": "Hasan’ın yatağının bulunduğu oda",
+      "visual": "A small quiet sickroom with a low wooden bed, a faded patterned quilt, a plain pillow, a bedside stool and a single oil lamp. Half-closed shutters weaken the daylight, leaving room for the father at the bedside and the village women around the edges. The space is intimate and still, never presented as a modern hospital room."
+    },
+    {
+      "id": "mekan_pervinin_yattigi_yer",
+      "name": "Pervin’in yanında yattıkları yer",
+      "visual": "A narrow servant sleeping alcove inside the house, with low bedding on a simple wooden platform, a coarse cream blanket, garments hanging from wall pegs and a small oil lamp. Deep blue-black night shadows surround the children; toward dawn a thin cold line of light appears through a shutter gap."
+    },
+    {
+      "id": "mekan_sofa",
+      "name": "Sofa",
+      "visual": "The house's central upper hall, with worn wooden floorboards, a plain divan along one wall and a closed doorway leading toward Hasan's room. Cold grey dawn light enters from a side window. The still open floor allows Dadaruh and the imam to wait together while watching the door for the father to emerge."
+    }
+  ],
+  "sezon_arklari": [
+    {
+      "id": "iftira_ve_gec_kalan_itiraf",
+      "ozet": "Anlatıcının tımar etme arzusu, önce yasak bir denemeye ve öfkeli bir yıkıma, ardından babasından korktuğu için Hasan’a attığı iftiraya dönüşür. Hasan’ın hastalığı suçluluğu görünür kılar; gece gelen itiraf isteği sabaha ertelenince gerçeği söyleme ve affedilme fırsatı sonsuza dek kaybolur."
+    },
+    {
+      "id": "hasanin_masumiyeti_ve_at_ozlemi",
+      "ozet": "Ata yalnız binmeye korkan ama ahır hayatını seven Hasan, kardeşinin yalanıyla ahırdan koparılır ve aile içinde yalancı diye damgalanır. Evde kapalı kaldığı süre boyunca atları ve tayları merak etmeyi sürdürür; masumiyeti ancak itiraf için çok geç kalındığında anlatıcı tarafından açıkça dile getirilir."
+    }
+  ],
+  "bolum_dokumu": [
+    {
+      "bolum_no": 1,
+      "baslik": "Saat Gibi Tıkırtı",
+      "ozet": "Anneleri İstanbul’dayken anlatıcı ve Hasan, ihtiyar seyis Dadaruh’un peşinden ayrılmaz. Atları sulamak, çıplak sırtlarına binmek ve ahır işlerine katılmak iki kardeş için oyuna dönüşür; anlatıcı için asıl büyü, Dadaruh’un kaşağıyla çıkardığı düzenli tıkırtıdır. İsteği üzerine Tosun’un sırtına çıkarılan çocuk, aynı sesi ve ustalığı gösteremez.",
+      "kitap_parcalari": [
+        1
+      ],
+      "ana_olaylar": [
+        "Açılışta Dadaruh’un kaşağısı saat gibi düzenli tıkırtılar çıkarırken anlatıcı 'Ben de yapacağım!' diye ısrar eder.",
+        "Ahır avlusunda oynayan kardeşler, gümüş söğütlerin arkasındaki görünmez derenin hazin şırıltısını duyar; evleri kestane ağaçlarının gerisinde kaybolur.",
+        "Annelerinin İstanbul’da olmasıyla çocukların günleri Dadaruh’un yanında, sabah erkenden koştukları ahırda geçmeye başlar.",
+        "Atları suya götürür ve çıplak sırtlarına binerler; yalnız binmeye korkan Hasan, Dadaruh’un önünde oturur.",
+        "Arpa, ot ve gübre işlerine sevinçle katılan anlatıcı, tımarı denemek için Tosun’un sırtına konur ve kaşağıyı eline alır.",
+        "Kaşağıyı atın üstüne sürter ama Dadaruh’un uyumlu sesini çıkaramaz; kuyruğu görmek için eğilip uzansa da Tosun’un sağrısından kuyruğu göremez."
+      ],
+      "bitis": "Tosun’un sırtında kuyruğu göremeyen anlatıcının elindeki kaşağı yakın planda kalır; çıkardığı uyumsuz ses kesilirken Dadaruh’un saat gibi tıkırtısı hâlâ zihnindedir. Vazgeçmemiş bakışı, tımarı kendisinin yapma arzusunu bir sonraki bölüme taşır."
+    },
+    {
+      "bolum_no": 2,
+      "baslik": "Yalaktaki Kaşağı",
+      "ozet": "Dadaruh, boyu atın karnına bile varmayan anlatıcıya tımar izni vermez. Bir gün ahırda yalnız kalan çocuk, penceresiz odadaki yeşil sandıktan İstanbul’dan gelen parlak kaşağıyı bulur. Atlar durmayınca önce dişlerini köreltir, sonra öfkeyle kaşağıyı parçalar. Babası kırık aleti bulunca korkuya kapılan anlatıcı, daha soru sorulmadan suçu Hasan’a atar.",
+      "kitap_parcalari": [
+        2
+      ],
+      "ana_olaylar": [
+        "Anlatıcı her sabah tımarı yapmak ister; Dadaruh 'Yapamazsın' der ve izin için boyunun at kadar olmasını şart koşar.",
+        "Dadaruh Tosun’u tımar ederken at kulaklarını kısar ve kuyruğunu sallar; huysuzlanınca Dadaruh onu 'Höyt' diyerek ve sağrısına bir tokat indirerek yatıştırır.",
+        "Hasan ile Dadaruh dere kenarına inince ahırda yalnız kalan anlatıcı, kaşağıyı aramak için Dadaruh’un odasına girer ve yatağın altındaki yeşil sandığı açar.",
+        "Annesinin bir hafta önce İstanbul’dan gönderdiği hediyeler arasından çıkan, gümüş gibi parlayan fakfon kaşağıyı bulur ve sevinçle Tosun’un yanına koşar.",
+        "Atlar rahat durmayınca acıttığını düşünür, kaşağının keskin dişlerini duvar taşlarına sürterek bozar; yeniden denemesi de başarısız olur.",
+        "Öfkeyle çeşmeye koşar, kaldırabildiği en ağır taşla kaşağıyı yalak taşında ezip parçalar ve suya atar.",
+        "Her sabah ahırı kontrol eden baba, yalaktaki kırık kaşağıyı görüp Dadaruh’u çağırır; Dadaruh olayı bilmediğini söyler. Hasan bu sırada evde Pervin’ledir.",
+        "Babanın bakışları kendisine dönünce anlatıcı, soru sorulmasını beklemeden kaşağıyı Hasan’ın sandıktan alıp yalak taşında ezdiğini iddia eder."
+      ],
+      "bitis": "Baba 'Çağır şunu bakayım.' der. Görüntü, suçunu büyüten yalanın ardından korkudan kilitlenen anlatıcının yüzünde kesilir; olanlardan habersiz Hasan henüz getirilmemiştir."
+    },
+    {
+      "bolum_no": 3,
+      "baslik": "Şafaktan Önce",
+      "ozet": "Masum olduğunu ısrarla söyleyen Hasan tokatlanır, ahıra girmesi yasaklanır ve uzun süre yalancı diye anılır. Ertesi yaz kuşpalazına yakalanınca anlatıcının suçluluğu dayanılmaz hâle gelir. Kaşağıyı kendisinin kırdığını Pervin’e itiraf edip hemen gerçeği söylemek ister, fakat sabaha kadar bekletilir; şafakta Hasan’ın o gece öldüğünü öğrenir.",
+      "kitap_parcalari": [
+        3
+      ],
+      "ana_olaylar": [
+        "Anlatıcı, olanlardan habersiz Hasan’ı çağırır; baba doğruyu söyleme vaadiyle birlikte yalan tehdidinde bulunarak onu sorgular, Hasan ise 'Ben kırmadım' demekte ısrar eder.",
+        "Baba Hasan’a 'Utanmaz yalancı' diyerek tokat atar; Dadaruh’a onu eve götürmesini, bir daha ahıra sokmamasını ve hep Pervin’le oturmasını emreder.",
+        "Anlatıcı ahırda yalnız oynamaya başlar. Anne döndükten sonra da Hasan affedilmez; baba onu 'O yalancı' diye anar, anne ise anlatıcıdan şüphelenmeyip Dadaruh’un kaşağıyı atlara ezdirmiş olabileceğini söyler.",
+        "Ertesi yaz anne yeniden İstanbul’a gider. Ahırı hâlâ yasak olan Hasan, geceleri yatakta atların ne yaptığını ve tayların büyüyüp büyümediğini sorar.",
+        "Hasan birdenbire hastalanır; kasabadan getirtilen doktor kuşpalazı teşhisi koyar. Köylü kadınlar kendi yöntemleriyle yardım eder, baba başucundan ayrılmaz, Dadaruh durgunlaşır ve Pervin hüngür hüngür ağlar.",
+        "Pervin anlatıcıya 'Kardeşin ölecek!' der. O gece uyuyamayan anlatıcı, daldığında Hasan’ın hayalini ağlarken ve kendisini 'İftiracı! İftiracı!' diye suçlarken görür.",
+        "Anlatıcı Pervin’i uyandırıp hıçkırıklar içinde kaşağıyı kendisinin kırdığını itiraf eder; babasına hemen söylerse Hasan’ın da duyup onu affedebileceğini düşünür.",
+        "Pervin, baba ile Hasan’ın uyuduğunu söyleyerek itirafı sabaha bırakmasını ister. Anlatıcı kabul eder ama sabaha kadar gözünü kapatamaz.",
+        "Hava ağarırken vicdan azabından kurtulmak için aceleyle kalkar; Hasan’ın o gece öldüğü anlaşılır. Çiftlik imamıyla Dadaruh sofada ağlayarak babanın dışarı çıkmasını beklemektedir."
+      ],
+      "bitis": "Sofada ağlayan imamla Dadaruh babanın çıkacağı kapıyı beklerken anlatıcı bakakalır. Hasan’dan af dileme ve babaya gerçeği açıklama fırsatı doğmadan kaybolmuştur; babanın dışarı çıkışı veya bir yüzleşme gösterilmeden hikâye sona erer."
+    }
+  ]
+}

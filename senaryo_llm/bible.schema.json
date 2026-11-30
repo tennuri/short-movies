@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bible.schema.json",
+  "title": "Dizi biblesi (kitaptan üretilmiş)",
+  "description": "Mevcut bible.json biçiminin (title, style, music, sound, characters[id,name,role,visual], locations[id,name,visual]) üst kümesi. Kimlikler küçük harf: bolum_plani şeması ^[a-z0-9_]+$ istiyor. visual/style/music/sound video ve ses modellerine gider: İngilizce. Diğer metinler Türkçe.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "dizi_id", "title", "kaynak", "logline", "ton", "style", "music", "sound", "characters", "locations", "sezon_arklari", "bolum_dokumu"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "dizi_id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "title": { "type": "string" },
+    "kaynak": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["eser", "yazar", "lisans"],
+      "properties": { "eser": { "type": "string" }, "yazar": { "type": "string" }, "lisans": { "type": "string" } }
+    },
+    "logline": { "type": "string", "minLength": 20 },
+    "ton": { "type": "string", "description": "Dizinin genel tonu ve türü." },
+    "style": { "type": "string", "minLength": 20, "description": "İngilizce görsel üslup (video prompt'larına eklenir)." },
+    "music": { "type": "string" },
+    "sound": { "type": "string" },
+    "dunya_kurallari": { "type": "array", "items": { "type": "string" } },
+    "characters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "role", "visual", "ses_profili"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^karakter_[a-z0-9_]+$" },
+          "name": { "type": "string" },
+          "role": { "type": "string" },
+          "yas": { "type": "integer", "minimum": 0, "maximum": 120 },
+          "visual": { "type": "string", "minLength": 30, "description": "İngilizce, ayırt edici görünüş: yaş, yüz, saç, kıyafet, renkler." },
+          "ses_profili": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["konusma_tarzi", "resmiyet", "cumle_uzunlugu", "sik_kullandigi", "asla_soylemez", "ornek_replikler"],
+            "properties": {
+              "konusma_tarzi": { "type": "string" },
+              "resmiyet": { "type": "string" },
+              "cumle_uzunlugu": { "type": "string" },
+              "sik_kullandigi": { "type": "array", "items": { "type": "string" } },
+              "asla_soylemez": { "type": "array", "items": { "type": "string" } },
+              "ornek_replikler": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            }
+          }
+        }
+      }
+    },
+    "locations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "visual"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^mekan_[a-z0-9_]+$" },
+          "name": { "type": "string" },
+          "visual": { "type": "string", "minLength": 30 }
+        }
+      }
+    },
+    "sezon_arklari": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "ozet"],
+        "properties": { "id": { "type": "string", "pattern": "^[a-z0-9_]+$" }, "ozet": { "type": "string" } }
+      }
+    },
+    "bolum_dokumu": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["bolum_no", "baslik", "ozet", "kitap_parcalari", "ana_olaylar", "bitis"],
+        "properties": {
+          "bolum_no": { "type": "integer", "minimum": 1 },
+          "baslik": { "type": "string" },
+          "ozet": { "type": "string" },
+          "kitap_parcalari": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 1 },
+          "ana_olaylar": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "bitis": { "type": "string", "description": "Bölümün bittiği an (cliffhanger adayı)." }
+        }
+      }
+    }
+  }
+}

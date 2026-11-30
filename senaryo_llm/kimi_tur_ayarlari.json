@@ -1,0 +1,138 @@
+{
+  "dizi_id": "sisli_liman",
+  "bolum_no": 1,
+  "kaynak": "tur_sapta",
+  "sahneler": [
+    {
+      "sahne_id": "S01",
+      "baskin_tur": "gizem",
+      "tur_karisimi": {
+        "gizem": 0.65,
+        "gerilim": 0.35
+      },
+      "video_prompt_eki": "mysterious atmosphere, fog, obscured details, slow reveals, tense thriller atmosphere, lingering framing, negative space, slow dolly movement, low-key lighting, deep shadows, slow deliberate pacing",
+      "uslup_eki": "mysterious atmosphere, fog, obscured details, slow reveals, tense thriller atmosphere, lingering framing, negative space, low-key lighting, deep shadows, slow deliberate pacing",
+      "lora": [],
+      "lora_durumu": "ertelendi",
+      "karakter_lora_min_agirlik": 0.7,
+      "enerji": 0.22,
+      "juri1_agirliklari": {
+        "karakter": 0.3,
+        "mekan": 0.28,
+        "hikaye": 0.25,
+        "teknik": 0.17
+      },
+      "juri2_agirliklari": {
+        "hook": 0.38,
+        "akicilik": 0.25,
+        "noron": 0.37
+      },
+      "muzik_paleti": [
+        "ambient textures, music box motif",
+        "low drones, pulsing synth, rising tension"
+      ],
+      "sfx_yogunlugu": 0.54,
+      "guven": 0.97,
+      "watcher_notlari": []
+    },
+    {
+      "sahne_id": "S02",
+      "baskin_tur": "gizem",
+      "tur_karisimi": {
+        "gizem": 0.55,
+        "drama": 0.25,
+        "gerilim": 0.2
+      },
+      "video_prompt_eki": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, locked-off static camera, low-key lighting, deep shadows, slow deliberate pacing",
+      "uslup_eki": "mysterious atmosphere, fog, obscured details, slow reveals, intimate character drama, naturalistic performances, shallow depth of field, low-key lighting, deep shadows, slow deliberate pacing",
+      "lora": [],
+      "lora_durumu": "ertelendi",
+      "karakter_lora_min_agirlik": 0.7,
+      "enerji": 0.12,
+      "juri1_agirliklari": {
+        "karakter": 0.33,
+        "mekan": 0.25,
+        "hikaye": 0.26,
+        "teknik": 0.16
+      },
+      "juri2_agirliklari": {
+        "hook": 0.37,
+        "akicilik": 0.26,
+        "noron": 0.37
+      },
+      "muzik_paleti": [
+        "ambient textures, music box motif",
+        "sparse piano and strings, emotional"
+      ],
+      "sfx_yogunlugu": 0.47,
+      "guven": 0.96,
+      "watcher_notlari": []
+    },
+    {
+      "sahne_id": "S03",
+      "baskin_tur": "gerilim",
+      "tur_karisimi": {
+        "gerilim": 0.6,
+        "gizem": 0.25,
+        "korku": 0.15
+      },
+      "video_prompt_eki": "tense thriller atmosphere, lingering framing, negative space, mysterious atmosphere, fog, obscured details, slow reveals, slow dolly movement, low-key lighting, deep shadows, slow deliberate pacing",
+      "uslup_eki": "tense thriller atmosphere, lingering framing, negative space, mysterious atmosphere, fog, obscured details, slow reveals, low-key lighting, deep shadows, slow deliberate pacing",
+      "lora": [],
+      "lora_durumu": "ertelendi",
+      "karakter_lora_min_agirlik": 0.7,
+      "enerji": 0.25,
+      "juri1_agirliklari": {
+        "karakter": 0.29,
+        "mekan": 0.27,
+        "hikaye": 0.24,
+        "teknik": 0.2
+      },
+      "juri2_agirliklari": {
+        "hook": 0.36,
+        "akicilik": 0.24,
+        "noron": 0.4
+      },
+      "muzik_paleti": [
+        "low drones, pulsing synth, rising tension",
+        "ambient textures, music box motif"
+      ],
+      "sfx_yogunlugu": 0.59,
+      "guven": 0.97,
+      "watcher_notlari": []
+    },
+    {
+      "sahne_id": "S04",
+      "baskin_tur": "gizem",
+      "tur_karisimi": {
+        "gizem": 0.5,
+        "korku": 0.3,
+        "gerilim": 0.2
+      },
+      "video_prompt_eki": "mysterious atmosphere, fog, obscured details, slow reveals, horror atmosphere, deep shadows, unsettling stillness, partially hidden subjects, slow dolly movement, warm golden lighting, steady pacing",
+      "uslup_eki": "mysterious atmosphere, fog, obscured details, slow reveals, horror atmosphere, deep shadows, unsettling stillness, partially hidden subjects, warm golden lighting, steady pacing",
+      "lora": [],
+      "lora_durumu": "ertelendi",
+      "karakter_lora_min_agirlik": 0.7,
+      "enerji": 0.22,
+      "juri1_agirliklari": {
+        "karakter": 0.28,
+        "mekan": 0.29,
+        "hikaye": 0.23,
+        "teknik": 0.19
+      },
+      "juri2_agirliklari": {
+        "hook": 0.38,
+        "akicilik": 0.23,
+        "noron": 0.39
+      },
+      "muzik_paleti": [
+        "ambient textures, music box motif",
+        "dissonant strings, sudden silences"
+      ],
+      "sfx_yogunlugu": 0.58,
+      "guven": 0.96,
+      "watcher_notlari": []
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+{
+  "schema_version": "1.0",
+  "dizi_id": "sisli_liman",
+  "bolum_no": 1,
+  "sahne_id": "S04",
+  "shots": [
+    {
+      "shot": 1,
+      "scene": "S04",
+      "location": "mekan_liman_ofisi",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "wide shot",
+      "angle": "eye level",
+      "movement": "static",
+      "action": "The desk lamp turns on with a low buzz as Elif closes the office door, leaving most of the room in deep shadow.",
+      "lighting": "Warm golden light from the desk lamp, soft-edged with deep shadows and faint haze.",
+      "audio": "A low electrical buzz and the soft thud of the door closing.",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 2.5,
+      "kaynak_satirlar": [
+        1
+      ],
+      "lip_sync": false
+    },
+    {
+      "shot": 2,
+      "scene": "S04",
+      "location": "mekan_liman_ofisi",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "medium shot",
+      "angle": "eye level",
+      "movement": "static",
+      "action": "Elif sets the flashlight on the desk, her shoulders rising and falling with quick breaths.",
+      "lighting": "Warm golden light from the desk lamp, soft-edged with deep shadows and faint haze.",
+      "audio": "The flashlight taps the wooden desk; quick breathing continues beneath the lamp's buzz.",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 1.5,
+      "kaynak_satirlar": [
+        1
+      ],
+      "lip_sync": false
+    },
+    {
+      "shot": 3,
+      "scene": "S04",
+      "location": "mekan_liman_ofisi",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "medium shot",
+      "angle": "slight high angle",
+      "movement": "slow push-in",
+      "action": "Elif sits at the desk and opens the thick record ledger in front of her.",
+      "lighting": "Warm golden light from the desk lamp, soft-edged with deep shadows and faint haze.",
+      "audio": "The heavy ledger cover opens against the desk; the electrical buzz continues.",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 1.5,
+      "kaynak_satirlar": [
+        2
+      ],
+      "lip_sync": false
+    },
+    {
+      "shot": 4,
+      "scene": "S04",
+      "location": "mekan_liman_ofisi",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "insert",
+      "angle": "top-down",
+      "movement": "static",
+      "action": "Elif's trembling fingers turn the ledger pages in quick succession.",
+      "lighting": "Warm golden light from the desk lamp, soft-edged with deep shadows and faint haze.",
+      "audio": "Rapid page turns and the steady electrical buzz.",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 1.5,
+      "kaynak_satirlar": [
+        2
+      ],
+      "lip_sync": false
+    },
+    {
+      "shot": 5,
+      "scene": "S04",
+      "location": "mekan_liman_ofisi",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "extreme close-up",
+      "angle": "top-down",
+      "movement": "slow push-in",
+      "action": "Elif stops at a page and traces the entry bearing the ship's name; her finger halts above the handwriting and remains suspended.",
+      "lighting": "Warm golden light from the desk lamp, soft-edged with deep shadows and faint haze.",
+      "audio": "The page movement stops, leaving the lamp's buzz and Elif's quick breathing.",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 3,
+      "kaynak_satirlar": [
+        3
+      ],
+      "lip_sync": false
+    },
+    {
+      "shot": 6,
+      "scene": "S04",
+      "location": "mekan_liman_ofisi",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "medium close-up",
+      "angle": "eye level",
+      "movement": "slow push-in",
+      "action": "Elif stares at the handwriting, her finger suspended above the page as her lips move slightly.",
+      "lighting": "Warm golden light from the desk lamp, soft-edged with deep shadows and faint haze.",
+      "audio": "The lamp buzzes steadily in the otherwise quiet office.",
+      "dialogue": {
+        "speaker": "karakter_elif",
+        "line": "Bir saniye... Bu yazı benim.",
+        "ton": "fısıltıyla, donuk"
+      },
+      "voiceover": "",
+      "duration_s": 2.5,
+      "kaynak_satirlar": [
+        4
+      ],
+      "lip_sync": true
+    },
+    {
+      "shot": 7,
+      "scene": "S04",
+      "location": "mekan_liman_ofisi",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "over-the-shoulder",
+      "angle": "slight high angle",
+      "movement": "rack focus",
+      "action": "Elif reads the date in the page corner and looks at the desk calendar; the entry date is ten years earlier than the calendar year.",
+      "lighting": "Warm golden light from the desk lamp, soft-edged with deep shadows and faint haze.",
+      "audio": "A faint paper rustle beneath the continuous electrical buzz.",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 3,
+      "kaynak_satirlar": [
+        5
+      ],
+      "lip_sync": false
+    },
+    {
+      "shot": 8,
+      "scene": "S04",
+      "location": "mekan_liman_ofisi",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "close-up",
+      "angle": "eye level",
+      "movement": "static",
+      "action": "Elif looks down at the open ledger without moving, her lips parted and trembling.",
+      "lighting": "Warm golden light from the desk lamp, soft-edged with deep shadows and faint haze.",
+      "audio": "The steady lamp buzz and Elif's shallow breathing.",
+      "dialogue": {
+        "speaker": "karakter_elif",
+        "line": "On yıl önce... Ben bunu hatırlamıyorum.",
+        "ton": "fısıltıyla, sarsılmış"
+      },
+      "voiceover": "",
+      "duration_s": 3,
+      "kaynak_satirlar": [
+        6
+      ],
+      "lip_sync": true
+    },
+    {
+      "shot": 9,
+      "scene": "S04",
+      "location": "mekan_liman_ofisi",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "medium shot",
+      "angle": "slight high angle",
+      "movement": "static",
+      "action": "Elif pulls the ledger toward herself and studies the letters again.",
+      "lighting": "Warm golden light from the desk lamp, soft-edged with deep shadows and faint haze.",
+      "audio": "The ledger slides softly across the wood; the lamp continues buzzing.",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 1.5,
+      "kaynak_satirlar": [
+        7
+      ],
+      "lip_sync": false
+    },
+    {
+      "shot": 10,
+      "scene": "S04",
+      "location": "mekan_liman_ofisi",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "medium wide shot",
+      "angle": "eye level",
+      "movement": "static",
+      "action": "Elif's chair slides backward as she stands and grips the desk, her eyes opening wide.",
+      "lighting": "Warm golden light from the desk lamp, soft-edged with deep shadows and faint haze.",
+      "audio": "The chair scrapes backward, followed by the persistent electrical buzz.",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 2.5,
+      "kaynak_satirlar": [
+        7
+      ],
+      "lip_sync": false
+    },
+    {
+      "shot": 11,
+      "scene": "S04",
+      "location": "mekan_liman_ofisi",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "insert",
+      "angle": "top-down",
+      "movement": "static",
+      "action": "Elif's hand rests at the edge of the open page, where the ship's name, her handwriting, and the earlier date appear together.",
+      "lighting": "Warm golden light from the desk lamp, soft-edged with deep shadows and faint haze.",
+      "audio": "The lamp's electrical buzz fills the quiet room.",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 1.5,
+      "kaynak_satirlar": [
+        8
+      ],
+      "lip_sync": false
+    },
+    {
+      "shot": 12,
+      "scene": "S04",
+      "location": "mekan_liman_ofisi",
+      "characters": [
+        "karakter_elif"
+      ],
+      "size": "wide shot",
+      "angle": "slight high angle",
+      "movement": "slow push-in",
+      "action": "Elif stands motionless over the desk, staring at the open ledger as the lamp continues to glow.",
+      "lighting": "Warm golden light from the desk lamp, soft-edged with deep shadows and faint haze.",
+      "audio": "The lamp's electrical buzz stops abruptly, leaving a dense silence.",
+      "dialogue": null,
+      "voiceover": "",
+      "duration_s": 2.5,
+      "kaynak_satirlar": [
+        8
+      ],
+      "lip_sync": false
+    }
+  ]
+}

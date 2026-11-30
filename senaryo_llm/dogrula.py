@@ -27,6 +27,9 @@ import jsonschema
 SEMA_YOLU = Path(__file__).with_name("bolum_plani.schema.json")
 
 
+SAHNE_SURE = (20, 120)  # kısa format: sahne başı sn (içeriğe göre)
+SURE_SINIRI = True  # proje "hedef_sure": 0 ise watcher kapatır (sahne/bölüm süresi serbest)
+
 def _sema() -> dict:
     return json.loads(SEMA_YOLU.read_text(encoding="utf-8"))
 
@@ -102,6 +105,11 @@ def dogrula(
         uyarilar.append(f"hikâye çizgisi '{cid}' hiçbir sahnede ilerlemiyor")
 
     # 6) Süre
+    if plan.get("format") == "short" and SURE_SINIRI:
+        for s in sahneler:
+            if not SAHNE_SURE[0] <= s["tahmini_sure_sn"] <= SAHNE_SURE[1]:
+                hatalar.append(f"{s['sahne_id']}: tahmini_sure_sn {s['tahmini_sure_sn']}, kısa formatta sahne "
+                               f"{SAHNE_SURE[0]}–{SAHNE_SURE[1]} sn olmalı")
     toplam = sum(s["tahmini_sure_sn"] for s in sahneler)
     hedef = plan["hedef_sure_sn"]
     sapma = abs(toplam - hedef) / hedef

@@ -1,0 +1,293 @@
+"""Blender içinde çalışır: blocking + shot listesinden previz kurar ve her planı render eder.
+
+    blender -b --factory-startup -P previz_blender.py -- blocking.json shots.json cikti_klasoru [ornek_sayisi]
+
+Çıktı: cikti_klasoru/<sahne>_<shot>.png ve previz_meta.json (jürinin geometri kontrolleri için:
+her karakterin ekran konumu, kadrajda olup olmadığı, başının örtülüp örtülmediği, kamera konumu).
+Karakterler basit mankendir (renkli gövde + baş + bakış yönünü gösteren koni burun); ses ve yüz yok.
+Render CPU'da (bu makinede GPU bellek yetmiyor; kafe/scripts/render_cpu.py ile aynı).
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+import bpy
+from bpy_extras.object_utils import world_to_camera_view
+from mathutils import Vector
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+BLOCKING = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
+SHOTS = {s["shot"]: s for s in json.loads(Path(argv[1]).read_text(encoding="utf-8"))["shots"]}
+CIKTI = Path(argv[2])
+ORNEK = int(argv[3]) if len(argv) > 3 else 16
+CIKTI.mkdir(parents=True, exist_ok=True)
+
+RENKLER = [(0.85, 0.12, 0.10), (0.12, 0.35, 0.90), (0.95, 0.75, 0.05), (0.15, 0.70, 0.30),
+           (0.65, 0.25, 0.80), (0.95, 0.45, 0.10)]
+RENK_ADLARI = ["kırmızı", "mavi", "sarı", "yeşil", "mor", "turuncu"]
+
+# Plan büyüklüğü -> kadrajın dikey kapsaması (karakter boyuna oran) ve hedef yükseklik (boy oranı)
+KADRAJ = {
+    "extreme wide shot": (None, 0.50), "wide shot": (1.6, 0.50), "medium wide shot": (1.0, 0.58),
+    "medium shot": (0.62, 0.72), "medium close-up": (0.40, 0.84), "close-up": (0.24, 0.91),
+    "extreme close-up": (0.13, 0.92), "insert": (None, 0.50), "over-the-shoulder": (0.55, 0.80),
+    "point of view": (None, 0.93),
+}
+ACI = {"eye level": 0, "slight high angle": 15, "high angle": 35, "top-down": 85,
+       "slight low angle": -10, "low angle": -25, "floor level": -20}
+# Obje türü -> (genişlik, derinlik, yükseklik, renk, şekil)
+OBJE = {
+    "masa": (1.2, 0.7, 0.75, (0.45, 0.30, 0.18), "kutu"), "sandalye": (0.45, 0.45, 0.9, (0.35, 0.22, 0.12), "kutu"),
+    "kapi": (1.0, 0.1, 2.1, (0.30, 0.18, 0.10), "kutu"), "duvar": (3.0, 0.15, 3.0, (0.6, 0.6, 0.58), "kutu"),
+    "direk": (0.3, 0.3, 0.8, (0.15, 0.15, 0.15), "silindir"), "kutu": (0.6, 0.6, 0.6, (0.55, 0.45, 0.30), "kutu"),
+    "lamba": (0.25, 0.25, 0.45, (0.9, 0.85, 0.6), "lamba"), "tezgah": (2.0, 0.6, 1.0, (0.4, 0.3, 0.25), "kutu"),
+    "raf": (1.2, 0.4, 1.8, (0.4, 0.28, 0.16), "kutu"), "korkuluk": (3.0, 0.06, 1.0, (0.3, 0.3, 0.3), "kutu"),
+    "arac": (4.2, 1.8, 1.5, (0.3, 0.3, 0.35), "kutu"), "gemi": (24.0, 7.0, 7.0, (0.12, 0.12, 0.14), "kutu"),
+    "defter": (0.35, 0.25, 0.04, (0.55, 0.15, 0.10), "kutu"),
+}
+ZEMIN = {"ahsap": (0.42, 0.30, 0.20), "tas": (0.45, 0.45, 0.43), "beton": (0.55, 0.55, 0.55),
+         "hali": (0.40, 0.18, 0.18), "cim": (0.25, 0.45, 0.20), "iskele_su": (0.40, 0.30, 0.22)}
+
+
+def pusula_vektor(derece: float) -> Vector:
+    r = math.radians(derece)
+    return Vector((math.sin(r), math.cos(r), 0.0))
+
+
+def malzeme(ad, rgb, isik=0.0):
+    m = bpy.data.materials.new(ad)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*rgb, 1)
+    b.inputs["Roughness"].default_value = 0.7
+    if isik:
+        b.inputs["Emission Color"].default_value = (*rgb, 1)
+        b.inputs["Emission Strength"].default_value = isik
+    return m
+
+
+def koleksiyona(obj, koleksiyon):
+    for c in obj.users_collection:
+        c.objects.unlink(obj)
+    koleksiyon.objects.link(obj)
+
+
+def kutu(ad, w, d, h, mat, konum, rot=0.0, kol=None):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(konum[0], konum[1], konum[2] + h / 2))
+    o = bpy.context.active_object
+    o.name = ad
+    o.scale = (w, d, h)
+    o.rotation_euler.z = -math.radians(rot)
+    o.data.materials.append(mat)
+    if kol:
+        koleksiyona(o, kol)
+    return o
+
+
+# ---------------------------------------------------------------- sahne
+for o in list(bpy.data.objects):
+    bpy.data.objects.remove(o, do_unlink=True)
+sc = bpy.context.scene
+sc.render.engine = "CYCLES"
+sc.cycles.device = "CPU"
+sc.cycles.samples = ORNEK
+sc.cycles.use_denoising = True
+sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 540, 960, 100
+sc.render.image_settings.file_format = "PNG"
+sc.view_settings.view_transform = "Standard"
+
+set_ = BLOCKING["set"]
+W, D = set_["genislik_m"], set_["derinlik_m"]
+kol_set = bpy.data.collections.new("Set")
+sc.collection.children.link(kol_set)
+kutu("zemin", W, D, 0.1, malzeme("zemin", ZEMIN[set_["zemin"]]), (0, 0, -0.1), kol=kol_set)
+if set_["zemin"] == "iskele_su":
+    kutu("su", W * 6, D * 6, 0.05, malzeme("su", (0.05, 0.15, 0.25)), (0, 0, -0.9), kol=kol_set)
+if set_["duvarlar"]:
+    duvar = malzeme("duvar", (0.62, 0.60, 0.56))
+    kutu("duvar_arka", W, 0.15, 3.0, duvar, (0, D / 2, 0), kol=kol_set)
+    kutu("duvar_sol", 0.15, D, 3.0, duvar, (-W / 2, 0, 0), kol=kol_set)
+    kutu("duvar_sag", 0.15, D, 3.0, duvar, (W / 2, 0, 0), kol=kol_set)
+
+for ob in set_["objeler"]:
+    w, d, h, renk, sekil = OBJE[ob["tur"]]
+    if ob.get("boyut"):
+        w, d, h = ob["boyut"]
+    z = ob.get("z", 0.0)
+    if sekil == "silindir":
+        bpy.ops.mesh.primitive_cylinder_add(radius=w / 2, depth=h, location=(ob["x"], ob["y"], z + h / 2))
+        o = bpy.context.active_object
+        o.name = ob["id"]
+        o.data.materials.append(malzeme(ob["id"], renk))
+        koleksiyona(o, kol_set)
+    elif sekil == "lamba":
+        o = kutu(ob["id"], w, d, h, malzeme(ob["id"], renk, isik=4.0), (ob["x"], ob["y"], z), kol=kol_set)
+        bpy.ops.object.light_add(type="POINT", location=(ob["x"], ob["y"], z + h + 0.1))
+        bpy.context.active_object.data.energy = 150
+    else:
+        kutu(ob["id"], w, d, h, malzeme(ob["id"], renk), (ob["x"], ob["y"], z), ob.get("rot_deg", 0), kol=kol_set)
+
+# Işık: previz okunurluk içindir; gece bile mankenler seçilebilmeli.
+dunya = bpy.data.worlds.new("dunya")
+sc.world = dunya
+dunya.use_nodes = True
+arka = dunya.node_tree.nodes["Background"]
+arka.inputs[0].default_value = {"gunduz": (0.6, 0.7, 0.85, 1), "gece": (0.08, 0.10, 0.18, 1),
+                                "ic_mekan_lamba": (0.25, 0.22, 0.18, 1)}[set_["isik"]]
+arka.inputs[1].default_value = 1.0
+bpy.ops.object.light_add(type="SUN", rotation=(math.radians(50), 0, math.radians(30)))
+bpy.context.active_object.data.energy = {"gunduz": 3.0, "gece": 1.2, "ic_mekan_lamba": 1.5}[set_["isik"]]
+
+# ---------------------------------------------------------------- mankenler
+kol_k = bpy.data.collections.new("Karakterler")
+sc.collection.children.link(kol_k)
+mankenler = {}
+for i, k in enumerate(BLOCKING["karakterler"]):
+    kid, boy = k["karakter_id"], k["boy_m"]
+    mat = malzeme(kid, RENKLER[i % len(RENKLER)])
+    kok = bpy.data.objects.new(kid, None)
+    kol_k.objects.link(kok)
+    parcalar = {}
+
+    def parca(ad, nesne):
+        nesne.name = f"{kid}_{ad}"
+        nesne.data.materials.append(mat)
+        nesne.parent = kok
+        koleksiyona(nesne, kol_k)
+        parcalar[ad] = nesne
+        return nesne
+
+    bpy.ops.mesh.primitive_cylinder_add(radius=boy * 0.075, depth=boy * 0.47, location=(0, 0, boy * 0.235))
+    parca("bacak", bpy.context.active_object)
+    bpy.ops.mesh.primitive_cylinder_add(radius=boy * 0.11, depth=boy * 0.36, location=(0, 0, boy * 0.65))
+    parca("govde", bpy.context.active_object)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=boy * 0.075, location=(0, 0, boy * 0.915))
+    parca("bas", bpy.context.active_object)
+    bpy.ops.mesh.primitive_cone_add(radius1=boy * 0.025, depth=boy * 0.07, location=(0, boy * 0.1, boy * 0.915),
+                                    rotation=(-math.radians(90), 0, 0))
+    parca("burun", bpy.context.active_object)
+    bpy.ops.mesh.primitive_cylinder_add(radius=boy * 0.03, depth=boy * 0.38, location=(boy * 0.12, boy * 0.19, boy * 0.78),
+                                        rotation=(-math.radians(90), 0, 0))
+    parca("kol", bpy.context.active_object)
+    mankenler[kid] = {"kok": kok, "boy": boy, "parcalar": parcalar, "renk": RENK_ADLARI[i % len(RENK_ADLARI)]}
+
+
+def poz_uygula(kid, yer):
+    m = mankenler[kid]
+    kok, boy, p = m["kok"], m["boy"], m["parcalar"]
+    for o in p.values():
+        o.hide_render = o.hide_viewport = False
+    kok.location = (yer["x"], yer["y"], 0)
+    kok.rotation_euler = (0, 0, -math.radians(yer["bakis_deg"]))
+    p["bacak"].rotation_euler = (0, 0, 0)
+    p["bacak"].location = (0, 0, boy * 0.235)
+    p["kol"].hide_render = p["kol"].hide_viewport = yer["poz"] != "isaret"
+    poz = yer["poz"]
+    if poz == "oturuyor":
+        kok.location.z = -(boy * 0.47 - 0.45)
+        p["bacak"].rotation_euler = (math.radians(90), 0, 0)
+        p["bacak"].location = (0, boy * 0.2, boy * 0.47 - 0.02)
+    elif poz == "yerde":
+        kok.rotation_euler = (-math.radians(90), 0, -math.radians(yer["bakis_deg"]))
+        kok.location.z = boy * 0.11
+    elif poz == "yuruyor":
+        kok.rotation_euler.x = math.radians(5)
+    return m
+
+
+def gozlem_noktalari(kid):
+    """Baş, göğüs ve ayak noktaları (dünya koordinatı), poz uygulandıktan sonra."""
+    bpy.context.view_layer.update()
+    p = mankenler[kid]["parcalar"]
+    bas = p["bas"].matrix_world.translation.copy()
+    govde = p["govde"].matrix_world.translation.copy()
+    ayak = p["bacak"].matrix_world @ Vector((0, 0, -mankenler[kid]["boy"] * 0.235))
+    return bas, govde, ayak
+
+
+# ---------------------------------------------------------------- kameralar ve render
+kam_veri = bpy.data.cameras.new("kamera")
+kam_veri.lens, kam_veri.sensor_fit, kam_veri.sensor_height = 35, "VERTICAL", 24
+kam = bpy.data.objects.new("kamera", kam_veri)
+sc.collection.objects.link(kam)
+sc.camera = kam
+vfov = 2 * math.atan(kam_veri.sensor_height / 2 / kam_veri.lens)
+
+obje_merkez = {}
+for ob in set_["objeler"]:
+    w, d, h, *_ = OBJE[ob["tur"]]
+    if ob.get("boyut"):
+        w, d, h = ob["boyut"]
+    obje_merkez[ob["id"]] = (Vector((ob["x"], ob["y"], ob.get("z", 0.0) + h / 2)), max(w, d, h))
+
+meta = {"sahne_id": BLOCKING["sahne_id"], "renkler": {k: m["renk"] for k, m in mankenler.items()}, "shots": []}
+for b in BLOCKING["shots"]:
+    sh = SHOTS.get(b["shot"])
+    if not sh:
+        continue
+    gorunen = {y["karakter_id"] for y in b["yerlesim"]}
+    for kid, m in mankenler.items():
+        for o in m["parcalar"].values():
+            # hide_viewport da gerekli: ray_cast render gizliliğine bakmaz, gizli manken başı "örter".
+            o.hide_render = o.hide_viewport = kid not in gorunen
+    for y in b["yerlesim"]:
+        poz_uygula(y["karakter_id"], y)
+    bpy.context.view_layer.update()
+
+    oran, hedef_oran = KADRAJ.get(sh["size"], (0.62, 0.72))
+    if b["ozne"] in mankenler:
+        bas, govde, ayak = gozlem_noktalari(b["ozne"])
+        boy = mankenler[b["ozne"]]["boy"]
+        yatik = next(y for y in b["yerlesim"] if y["karakter_id"] == b["ozne"])["poz"] == "yerde"
+        hedef = govde if yatik else ayak + Vector((0, 0, boy * hedef_oran))
+        kapsama = (2.5 if yatik else boy * (oran or 1.6)) if sh["size"] != "extreme wide shot" else max(W, D) * 0.8
+    else:
+        hedef, olcu = obje_merkez[b["ozne"]]
+        kapsama = olcu * (1.6 if sh["size"] == "insert" else 3.0)
+    mesafe = (kapsama / 2) / math.tan(vfov / 2)
+    egim = math.radians(ACI.get(sh["angle"], 0))
+    yon = pusula_vektor(b["kamera_yonu_deg"])
+
+    if sh["size"] == "over-the-shoulder" and b.get("omuz_karakter") in mankenler:
+        obas, _, _ = gozlem_noktalari(b["omuz_karakter"])
+        geri = (obas - hedef).normalized()
+        geri.z = 0
+        sag = Vector((geri.y, -geri.x, 0)).normalized()
+        konum = obas + geri.normalized() * 0.55 + sag * 0.3 + Vector((0, 0, 0.05))
+    elif sh["size"] == "point of view" and b["ozne"] in mankenler:
+        bas, _, _ = gozlem_noktalari(b["ozne"])
+        bakis = next(y for y in b["yerlesim"] if y["karakter_id"] == b["ozne"])["bakis_deg"]
+        konum = bas + pusula_vektor(bakis) * 0.12
+        hedef = bas + pusula_vektor(bakis) * 3 + Vector((0, 0, -0.4))
+    elif sh["angle"] == "floor level":
+        konum = hedef + yon * mesafe
+        konum.z = 0.25
+    else:
+        konum = hedef + yon * (mesafe * math.cos(egim)) + Vector((0, 0, mesafe * math.sin(egim)))
+    kam.location = konum
+    kam.rotation_euler = (hedef - konum).to_track_quat("-Z", "Y").to_euler()
+    kam.rotation_euler.y += math.radians(2.5) if sh["movement"] == "handheld" else 0
+    bpy.context.view_layer.update()
+
+    kayit = {"shot": b["shot"], "size": sh["size"], "angle": sh["angle"], "kamera": list(kam.location),
+             "kamera_yonu_deg": b["kamera_yonu_deg"], "karakterler": {}}
+    for y in b["yerlesim"]:
+        kid = y["karakter_id"]
+        bas, govde, ayak = gozlem_noktalari(kid)
+        ekran = {ad: list(world_to_camera_view(sc, kam, nokta)) for ad, nokta in
+                 (("bas", bas), ("govde", govde), ("ayak", ayak))}
+        # Baş örtülü mü: kameradan başa ışın; önce başka bir nesneye çarparsa örtülü.
+        yon_bas = bas - kam.location
+        isabet, _, _, _, nesne, _ = sc.ray_cast(bpy.context.view_layer.depsgraph, kam.location,
+                                                yon_bas.normalized(), distance=yon_bas.length - 0.12)
+        ortuen = nesne.name if isabet and nesne and not nesne.name.startswith(kid + "_") else None
+        kayit["karakterler"][kid] = {"x": y["x"], "y": y["y"], "poz": y["poz"], "ekran": ekran, "bas_ortulu": ortuen}
+    sc.render.filepath = str(CIKTI / f"{BLOCKING['sahne_id']}_{b['shot']:02d}.png")
+    bpy.ops.render.render(write_still=True)
+    kayit["render"] = sc.render.filepath
+    meta["shots"].append(kayit)
+    print(f"PREVIZ_SHOT {b['shot']} tamam")
+
+(CIKTI / "previz_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+print("PREVIZ_BITTI")

@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0",
+  "dizi_id": "sisli_liman",
+  "bolum_no": 1,
+  "sahne_id": "S01",
+  "baslik_satiri": {
+    "ic_dis": "DIS",
+    "mekan_id": "mekan_liman_rihtim",
+    "zaman": "gece"
+  },
+  "satirlar": [
+    {
+      "tip": "aksiyon",
+      "satir_no": 1,
+      "metin": "Rıhtım yoğun sisin içinde. Üniformalı Elif, yansıtıcı yeleği ve el feneriyle bağlama direklerini yoklar. Elindeki çizelgeyi işaretler, saatine bakıp iç çeker.",
+      "karakter_idler": [
+        "karakter_elif"
+      ],
+      "tahmini_sure_sn": 5
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 2,
+      "metin": "Sisin içinde ışıkları sönük bir gemi belirir. Gemi, motor sesi duyulmadan rıhtıma yanaşır.",
+      "karakter_idler": [
+        "karakter_elif"
+      ],
+      "tahmini_sure_sn": 3
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 3,
+      "metin": "Elif'in adımları kesilir. Fener geminin karanlık güvertesinde sabit kalır.",
+      "karakter_idler": [
+        "karakter_elif"
+      ],
+      "tahmini_sure_sn": 1.5
+    },
+    {
+      "tip": "diyalog",
+      "satir_no": 4,
+      "karakter_id": "karakter_elif",
+      "replik": "Bir saniye. Rıhtıma gemi yanaşıyor. Işıkları sönük.",
+      "ton": "net, tetikte",
+      "yonerge": "telsizi ağzına kaldırarak",
+      "tahmini_sure_sn": 3
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 5,
+      "metin": "Telsizden yalnızca parazit duyulur. Elif kanalı değiştirir; parazit sürer.",
+      "karakter_idler": [
+        "karakter_elif"
+      ],
+      "tahmini_sure_sn": 2
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 6,
+      "metin": "Elif rıhtımdaki radar ekranına bakar. Ekran boştur.",
+      "karakter_idler": [
+        "karakter_elif"
+      ],
+      "tahmini_sure_sn": 1.5
+    },
+    {
+      "tip": "diyalog",
+      "satir_no": 7,
+      "karakter_id": "karakter_elif",
+      "replik": "Kayıtlara göre... bu gece gemi yok.",
+      "ton": "kısık, tedirgin",
+      "tahmini_sure_sn": 2.5
+    },
+    {
+      "tip": "aksiyon",
+      "satir_no": 8,
+      "metin": "Telsiz hâlâ parazit verir. Elif gemiye bir adım yaklaşır ve fenerini karanlık güverteye kaldırır.",
+      "karakter_idler": [
+        "karakter_elif"
+      ],
+      "tahmini_sure_sn": 2.5
+    },
+    {
+      "tip": "gecis",
+      "satir_no": 9,
+      "gecis": "KESME"
+    }
+  ],
+  "toplam_sure_sn": 21,
+  "sonraki_sahneye_kanca": "Elif'in gemiye odaklandığı bu an, S02'de Rasim'in karanlıktan çıkıp yanına yaklaşmasıyla kesilir."
+}

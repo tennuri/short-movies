@@ -27,6 +27,7 @@ import jsonschema
 
 SEMA_YOLU = Path(__file__).with_name("sahne_senaryosu.schema.json")
 UZUN_REPLIK_KELIME = 40
+HOOK_AZAMI_SN = 4.0  # hook sahnesinde ilk replik en geç (sn)
 
 
 def _kelime_sayisi(metin: str) -> int:
@@ -123,6 +124,19 @@ def dogrula_sahne(
             )
         if kelime > UZUN_REPLIK_KELIME:
             uyarilar.append(f"satır {no}: {kelime} kelimelik uzun replik; bölmeyi düşün")
+
+    # 6b) Hook zamanı: bölümün ilk sahnesi hook'sa ilk replik geç gelmesin (dikey videoda ilk 3 sn kaydırma anı)
+    if plan.get("hook", {}).get("sahne_id") == sahne["sahne_id"] == plan["sahneler"][0]["sahne_id"]:
+        t = 0.0
+        for s in sureli:
+            if s["tip"] == "diyalog":
+                break
+            t += s["tahmini_sure_sn"]
+        else:
+            t = None
+        if t is not None and t > HOOK_AZAMI_SN:
+            hatalar.append(f"hook sahnesinde ilk replik {t:g}. saniyede; en geç {HOOK_AZAMI_SN:g} sn olmalı "
+                           f"(çatışmayla aç, atmosferi sonra kur)")
 
     # 7) Yapı
     if satirlar[0]["tip"] != "aksiyon":

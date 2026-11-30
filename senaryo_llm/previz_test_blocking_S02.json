@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "dizi_id": "sisli_liman",
+  "bolum_no": 1,
+  "sahne_id": "S02",
+  "set": {
+    "genislik_m": 10, "derinlik_m": 14, "zemin": "iskele_su", "duvarlar": false, "isik": "gece",
+    "objeler": [
+      { "id": "direk_1", "tur": "direk", "x": 2.5, "y": 4 },
+      { "id": "direk_2", "tur": "direk", "x": -2.5, "y": 4 },
+      { "id": "rihtim_lambasi", "tur": "lamba", "x": 3.5, "y": -1, "boyut": [0.2, 0.2, 3.5] }
+    ]
+  },
+  "karakterler": [
+    { "karakter_id": "karakter_elif", "boy_m": 1.68 },
+    { "karakter_id": "karakter_kaptan_rasim", "boy_m": 1.76 }
+  ],
+  "shots": [
+    { "shot": 1, "ozne": "karakter_elif", "kamera_yonu_deg": 20,
+      "yerlesim": [ { "karakter_id": "karakter_elif", "x": 0, "y": 0, "bakis_deg": 0, "poz": "ayakta" } ] },
+    { "shot": 2, "ozne": "karakter_kaptan_rasim", "kamera_yonu_deg": 40,
+      "yerlesim": [ { "karakter_id": "karakter_kaptan_rasim", "x": -1.2, "y": -2.5, "bakis_deg": 30, "poz": "yuruyor" } ] },
+    { "shot": 3, "ozne": "karakter_kaptan_rasim", "kamera_yonu_deg": 60,
+      "yerlesim": [ { "karakter_id": "karakter_kaptan_rasim", "x": -1.0, "y": -1.5, "bakis_deg": 35, "poz": "ayakta" } ] },
+    { "shot": 4, "ozne": "karakter_elif", "kamera_yonu_deg": 230,
+      "yerlesim": [ { "karakter_id": "karakter_elif", "x": 0, "y": 0, "bakis_deg": 215, "poz": "isaret" } ] },
+    { "shot": 5, "ozne": "karakter_kaptan_rasim", "kamera_yonu_deg": 35, "omuz_karakter": "karakter_elif",
+      "yerlesim": [ { "karakter_id": "karakter_kaptan_rasim", "x": -1.0, "y": -1.5, "bakis_deg": 35, "poz": "ayakta" },
+                    { "karakter_id": "karakter_elif", "x": 0, "y": 0, "bakis_deg": 215, "poz": "ayakta" } ] },
+    { "shot": 6, "ozne": "karakter_kaptan_rasim", "kamera_yonu_deg": 60,
+      "yerlesim": [ { "karakter_id": "karakter_kaptan_rasim", "x": -1.0, "y": -1.5, "bakis_deg": 35, "poz": "ayakta" } ] },
+    { "shot": 7, "ozne": "karakter_elif", "kamera_yonu_deg": 230,
+      "yerlesim": [ { "karakter_id": "karakter_elif", "x": 0, "y": 0, "bakis_deg": 215, "poz": "ayakta" } ] },
+    { "shot": 8, "ozne": "karakter_kaptan_rasim", "kamera_yonu_deg": 120,
+      "yerlesim": [ { "karakter_id": "karakter_kaptan_rasim", "x": -0.5, "y": -0.8, "bakis_deg": 35, "poz": "isaret" },
+                    { "karakter_id": "karakter_elif", "x": 0, "y": 0, "bakis_deg": 215, "poz": "ayakta" } ] },
+    { "shot": 9, "ozne": "karakter_kaptan_rasim", "kamera_yonu_deg": 100,
+      "yerlesim": [ { "karakter_id": "karakter_kaptan_rasim", "x": -2.0, "y": -4.5, "bakis_deg": 190, "poz": "yuruyor" },
+                    { "karakter_id": "karakter_elif", "x": 0, "y": 0, "bakis_deg": 200, "poz": "ayakta" } ] }
+  ]
+}

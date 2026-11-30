@@ -1,0 +1,48 @@
+{
+  "kayitlar": [
+    {
+      "adim": "screenplay S01",
+      "hata": 0,
+      "uyari": 0,
+      "saglayici": "kimi",
+      "model": "kimi-k3.1-pro",
+      "sure_sn": 149.6,
+      "girdi_token": 4844,
+      "cikti_token": 5360,
+      "dusunme_token": 4383
+    },
+    {
+      "adim": "screenplay S04",
+      "hata": 0,
+      "uyari": 0,
+      "saglayici": "kimi",
+      "model": "kimi-k3.1-pro",
+      "sure_sn": 224.8,
+      "girdi_token": 4831,
+      "cikti_token": 7759,
+      "dusunme_token": 6811
+    },
+    {
+      "adim": "tür saptama",
+      "hata": 0,
+      "uyari": 0,
+      "saglayici": "kimi",
+      "model": "kimi-k3.1-pro",
+      "sure_sn": 99.9,
+      "girdi_token": 3805,
+      "cikti_token": 3431,
+      "dusunme_token": 2654
+    },
+    {
+      "adim": "shot list S04",
+      "hata": 0,
+      "uyari": 0,
+      "saglayici": "kimi",
+      "model": "kimi-k3.1-pro",
+      "sure_sn": 280.8,
+      "girdi_token": 2796,
+      "cikti_token": 9825,
+      "dusunme_token": 7543
+    }
+  ]
+}

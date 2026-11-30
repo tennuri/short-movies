@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -32,7 +33,12 @@ KISALTMA = {
 FIGUR_ORANI = {"EWS": 0.12, "WS": 0.3, "MWS": 0.5, "MS": 0.75, "MCU": 1.1, "CU": 1.6, "ECU": 2.4,
                "INS": 0.0, "OTS": 0.9, "POV": 0.0}
 NEGATIF = ("text, watermark, subtitles, logo, extra people, duplicate person, deformed hands, "
-           "extra fingers, blurry face, cartoon, illustration")
+           "extra fingers, blurry face, cartoon, illustration, toddler, chibi, oversized head, big eyes, 3d render, "
+           "cgi, anime, letters, captions, plastic skin, airbrushed skin, waxy face, smooth doll face, digital painting, "
+           "concept art, video game render, unreal engine, oversaturated, glossy beauty retouch")
+FOTO = ("Realism. Candid 35mm film photograph from a live-action movie set, shot on ARRI Alexa with a 50mm lens, "
+        "natural skin texture with visible pores and fine imperfections, real fabric texture, subtle film grain, "
+        "true-to-life motivated lighting, vertical 9:16, no on-screen text")
 CHROME_YOLLARI = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -61,27 +67,63 @@ def _bible_bul(bible: dict | None, anahtar: str, kimlik: str) -> dict | None:
 
 # ---------------------------------------------------------------- 1) prompt'lar
 
+# Sahneye özel mekân tarifi (proje.json "sahne_mekani": {"S01": "..."}); bible mekânı geniş olduğunda
+# (ör. bütün kulüp) karenin yanlış bölümde ya da dış mekânda çıkmasını önler. Watcher açılışta ayarlar.
+SAHNE_MEKANI: dict[str, str] = {}
+
+
+# Görüntü modeli (Qwen-Image) "close-up" gibi terimleri zayıf uyguluyor, karakter tarifiyle boydan çekiyor:
+# her ölçeğe açık kadraj cümlesi (In His Shadows b01, 2026-11-29).
+KADRAJ = {
+    "extreme wide shot": "extreme wide shot, the figures small in the frame, the whole space visible",
+    "wide shot": "wide shot showing the full body and the surrounding room",
+    "medium wide shot": "medium wide shot framed from the knees up",
+    "medium shot": "medium shot framed from the waist up",
+    "medium close-up": "medium close-up framed from the chest up, the face large in frame",
+    "close-up": "close-up of the face filling the frame, framed from the shoulders up",
+    "extreme close-up": "extreme close-up of a single detail of the face filling the entire frame",
+    "insert": "insert detail shot of the object filling the frame, no full person visible",
+    "over-the-shoulder": "over-the-shoulder shot, the near person's shoulder and back of the head blurred in the foreground",
+    "point of view": "point-of-view shot from the character's eyes",
+}
+
+
+YAKIN = {"medium shot", "medium close-up", "close-up", "extreme close-up", "insert", "over-the-shoulder"}
+ALT_BEDEN = re.compile(r"very tall and |very tall, |tall and ", re.I)
+
+
 def kare_promptu(sh: dict, bible: dict | None, uslup: str = "") -> tuple[dict, list[str]]:
     uyarilar = []
-    parcalar = []
-    if uslup:
-        parcalar.append(uslup)
-    parcalar.append(f"{sh['size']}, {sh['angle']}")
-    parcalar.append(sh["action"])
+    kisi = len(sh.get("characters", []))
+    sayi = {0: "", 1: ", exactly one person in the frame"}.get(kisi, f", exactly {kisi} people in the frame")
+    parcalar = [f"{KADRAJ.get(sh['size'], sh['size'])}, {sh['angle']}{sayi}", sh["action"]]
+    yakin = sh["size"] in YAKIN
+    ozel = SAHNE_MEKANI.get(sh.get("scene", ""))
+    if ozel:
+        # Yakın planda eşya listesi modeli boydan çekime itiyor: mekânın ilk cümlesi + flu arka plan
+        parcalar.append(f"Setting: {ozel.split(':')[0]}, the background softly out of focus" if yakin else f"Setting: {ozel}")
     for kid in sh.get("characters", []):
         c = _bible_bul(bible, "characters", kid)
         if c and c.get("visual"):
-            parcalar.append(f"{c.get('name', kid)}: {c['visual']}")
+            gorunus = c["visual"]
+            if yakin:  # belden aşağısı kadrajda yok: o cümleleri çıkar
+                gorunus = ALT_BEDEN.sub("", gorunus)
+                gorunus = re.sub(r",?\s*(black |dark )?(trousers|shoes|leather shoes|jeans|leggings|boots)[^,.;]*", "", gorunus)
+            parcalar.append(f"{c.get('name', kid)}: {gorunus}")
         else:
             uyarilar.append(f"shot {sh['shot']}: '{kid}' için bible'da görsel tarif yok; karakter tutarlılığı garanti değil")
     l = _bible_bul(bible, "locations", sh.get("location", ""))
-    if l and l.get("visual"):
+    if ozel:
+        pass
+    elif l and l.get("visual"):
         parcalar.append(f"Setting: {l['visual']}")
     elif sh.get("location"):
         uyarilar.append(f"shot {sh['shot']}: mekân '{sh['location']}' için bible'da görsel tarif yok")
     if sh.get("lighting"):
         parcalar.append(sh["lighting"])
-    parcalar.append("cinematic still frame, vertical 9:16, photorealistic, no on-screen text")
+    if uslup:  # üslup en sonda: sahne içeriğini bastırmasın; "fog" iç mekânda dış mekân çağırıyordu
+        parcalar.append(uslup.replace("fog", "haze"))
+    parcalar.append(FOTO)
     return {
         "sahne": sh.get("scene"),
         "shot": sh["shot"],

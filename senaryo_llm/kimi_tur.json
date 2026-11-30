@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "dizi_id": "sisli_liman",
+  "bolum_no": 1,
+  "sahneler": [
+    {
+      "sahne_id": "S01",
+      "tur_karisimi": {
+        "gizem": 0.65,
+        "gerilim": 0.35
+      },
+      "enerji": 0.22,
+      "tempo": "yavas",
+      "isik": "karanlik",
+      "kamera": "yavas_hareket",
+      "guven": 0.97,
+      "gerekce": "Motor sesi olmadan yanaşan gemi radar ve kayıtlarda yok; telsizin sürekli parazit vermesi, somut bir tehdit göstermeden tedirgin merakı ve gerilimi büyütüyor."
+    },
+    {
+      "sahne_id": "S02",
+      "tur_karisimi": {
+        "gizem": 0.55,
+        "drama": 0.25,
+        "gerilim": 0.2
+      },
+      "enerji": 0.12,
+      "tempo": "yavas",
+      "isik": "karanlik",
+      "kamera": "sabit",
+      "guven": 0.96,
+      "gerekce": "Rasim'in gemiye bakmadan “Görmemiş say” demesi ve giderken iskeleye kaçamak bakması, babacan diyaloğu bilgi sakladığı şüphesine dönüştürüyor."
+    },
+    {
+      "sahne_id": "S03",
+      "tur_karisimi": {
+        "gerilim": 0.6,
+        "gizem": 0.25,
+        "korku": 0.15
+      },
+      "enerji": 0.25,
+      "tempo": "yavas",
+      "isik": "karanlik",
+      "kamera": "yavas_hareket",
+      "guven": 0.97,
+      "gerekce": "Taze halat izi geminin gerçekliğini doğrularken, şehre uzanan ıslak ayak izleri ve cevapsız telsiz tehdidi karaya taşıyor; Elif'in elinde titreyen fener korkuyu belirginleştiriyor."
+    },
+    {
+      "sahne_id": "S04",
+      "tur_karisimi": {
+        "gizem": 0.5,
+        "korku": 0.3,
+        "gerilim": 0.2
+      },
+      "enerji": 0.22,
+      "tempo": "orta",
+      "isik": "sicak",
+      "kamera": "yavas_hareket",
+      "guven": 0.96,
+      "gerekce": "Geminin adının Elif'in kendi el yazısıyla on yıl önceye kaydedilmiş olması kişisel bir bilmece kuruyor; hatırlamadığını söyleyip donakalması ve lambanın vızıltısının kesilmesi dehşeti büyütüyor."
+    }
+  ]
+}

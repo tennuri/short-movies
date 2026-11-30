@@ -31,7 +31,7 @@ SISTEM = KLASOR / "shot_sistem_prompt.md"
 
 KONUSMA_HIZI = 2.3          # saniyede kelime
 SURE_TOLERANSI = 0.25
-AZAMI_PLAN_SN = 6.0
+AZAMI_PLAN_SN: float | None = None  # 2026-11-29: kullanıcı isteği, plan süresine üst sınır yok
 GENIS_KADRAJ = {"extreme wide shot", "wide shot", "medium wide shot"}
 KAMERA_TERIMI = re.compile(
     r"\b(close-up|closeup|wide shot|medium shot|zoom|pan|tilt|dolly|tracking shot|camera|frame|shot)\b", re.I
@@ -55,13 +55,56 @@ def _tur_sahnesi(tur_ayarlari: dict | None, sahne_id: str) -> dict | None:
 
 # ---------------------------------------------------------------- 1) prompt
 
+AKSIYON_PLAN = 2  # bir planın taşıyabileceği en çok aksiyon satırı
+
+
+def iskelet_duz(iskelet: list[dict], sahne: dict | None = None) -> list[dict]:
+    """s2s_oneri.json 'yapi' (beat -> çekimler) -> düz plan listesi: her plan satır aralığı + kamera alanları.
+    Plan başına tek replik kuralı: bir beat'teki diyalog satırı çekimden fazlaysa, beat'in son çekiminin kamerasıyla
+    ek plan açılır (kural katmanı; v5'in kamera kararı korunur)."""
+    diyalog = {x["satir_no"] for x in (sahne or {}).get("satirlar", []) if x["tip"] == "diyalog"}
+    aksiyon = {x["satir_no"] for x in (sahne or {}).get("satirlar", []) if x["tip"] == "aksiyon"}
+    planlar = []
+    for b in iskelet:
+        a, z = b["satirlar"]
+        # 2026-11-30: In His Shadows b01 — 4 aksiyon tek plana sıkışınca çığlık/kaçış gibi olaylar kayboldu
+        eksik = max(sum(1 for n in range(a, z + 1) if n in diyalog),
+                    -(-sum(1 for n in range(a, z + 1) if n in aksiyon) // AKSIYON_PLAN)) - len(b["cekimler"])
+        cekimler = b["cekimler"] + [dict(b["cekimler"][-1], kural="replik") for _ in range(max(eksik, 0))]
+        planlar += [dict(c, satirlar=b["satirlar"]) for c in cekimler]
+    return planlar
+
+
+def iskelet_metni(planlar: list[dict]) -> str:
+    satir = []
+    for i, c in enumerate(planlar, 1):
+        a, z = c["satirlar"]
+        kim = ", ".join(c["characters"]) or "kimse (nesne/mekân)"
+        satir.append(f"Plan {i}: satır {a}" + (f"–{z}" if z != a else "") +
+                     f" | size: {c['size']} | angle: {c['angle']} | movement: {c['movement']} | characters: {kim}")
+    return "\n".join(satir)
+
+
+def iskeleti_uygula(cevap: dict, planlar: list[dict]) -> dict:
+    """Kamera alanları v5'ten gelir; LLM değiştirmiş olsa bile iskelete geri yazılır."""
+    for sh, c in zip(cevap.get("shots", []), planlar):
+        sh["size"], sh["angle"], sh["movement"] = c["size"], c["angle"], c["movement"]
+        sh["characters"] = list(c["characters"])
+        d = sh.get("dialogue") or {}
+        if sh.get("lip_sync") and d.get("speaker") not in sh["characters"]:
+            sh["lip_sync"] = False  # konuşan v5 kadrajında değil: replik ekran dışından duyulur
+    return cevap
+
+
 def prompt_olustur(sahne: dict, tur_ayarlari: dict | None = None,
-                   azami_plan_sn: float = AZAMI_PLAN_SN) -> dict[str, str]:
+                   azami_plan_sn: float | None = AZAMI_PLAN_SN, kamera_onerisi: str | None = None,
+                   iskelet: list[dict] | None = None) -> dict[str, str]:
     sistem = _oku(SISTEM).replace("{{SEMA}}", _oku(SEMA).strip())
     b = sahne["baslik_satiri"]
     parcalar = [
         f"# Sahne {sahne['sahne_id']} — {b['ic_dis']} {b['mekan_id']}, {b['zaman']}",
-        f"Senaryodaki toplam süre: {sahne['toplam_sure_sn']} sn. azami_plan_sn: {azami_plan_sn}",
+        "Plan süreleri serbest: her plan, aksiyon ya da replik tamamlanana kadar sürer (sabit süre ya da toplam süre hedefi yok)."
+        + (f" azami_plan_sn: {azami_plan_sn}" if azami_plan_sn else ""),
     ]
     t = _tur_sahnesi(tur_ayarlari, sahne["sahne_id"])
     if t:
@@ -84,6 +127,25 @@ def prompt_olustur(sahne: dict, tur_ayarlari: dict | None = None,
             )
         else:
             parcalar.append(f"{no}. [geçiş] {s['gecis']}")
+    if iskelet:  # 2026-11-29 kullanıcı: çekim bölmeyi tamamen v5 yapar (sayı, sıra, satır grupları, kamera, kadraj)
+        parcalar += [
+            "", f"# Sabit plan iskeleti (script2shot v5) — tam {len(iskelet)} plan", "",
+            f"Plan sayısı, sırası, size/angle/movement ve characters AŞAĞIDAKİ GİBİDİR; değiştirme, plan ekleme ya da "
+            f"silme. `shots` dizisi tam {len(iskelet)} elemanlı olur ve sırası bu listeyle aynıdır. Sen yalnızca "
+            "action, lighting, audio, dialogue, voiceover, lip_sync, duration_s ve kaynak_satirlar alanlarını doldurursun. "
+            "kaynak_satirlar planın satır aralığından seçilir. Aynı satıra düşen ardışık planlar aynı anın farklı "
+            "açılarıdır: aksiyonu bu planlara sırayla paylaştır, her biri o anın bir parçasını göstersin. Her diyalog "
+            "satırı, o satırı kapsayan planlardan tam birinin dialogue alanına gider. Süre serbesttir.",
+            iskelet_metni(iskelet),
+        ]
+    elif kamera_onerisi:  # script2shot v5 (script2shot_kopru.py): film verisiyle eğitilmiş kamera planı
+        parcalar += [
+            "", "# Kamera önerisi (script2shot v5)", "",
+            "Gerçek film çekimleriyle eğitilmiş modelin bu sahne için önerdiği planlar. Bunu yalnızca boy/açı/hareket "
+            "ve kadrajdakiler için kullan; plan sayısını ondan alma. Film kesme hızındaki küçük planları anlamlı, "
+            "tamamlanmış anlara birleştir; diyalog ve şema kuralları önceliklidir.",
+            kamera_onerisi,
+        ]
     parcalar += [
         "",
         f"Bu sahneyi planlara böl. dizi_id \"{sahne['dizi_id']}\", bolum_no {sahne['bolum_no']}, "
@@ -94,7 +156,8 @@ def prompt_olustur(sahne: dict, tur_ayarlari: dict | None = None,
 
 # ---------------------------------------------------------------- 2) doğrula
 
-def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float = AZAMI_PLAN_SN) -> tuple[list[str], list[str]]:
+def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_PLAN_SN,
+                 iskelet: list[dict] | None = None) -> tuple[list[str], list[str]]:
     hatalar: list[str] = []
     uyarilar: list[str] = []
 
@@ -111,6 +174,8 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float = AZAMI_PLAN_SN)
             hatalar.append(f"{alan} sahne senaryosuyla eşleşmiyor")
 
     shots = cevap["shots"]
+    if iskelet and len(shots) != len(iskelet):
+        hatalar.append(f"plan sayısı {len(shots)}, v5 iskeleti {len(iskelet)} plan; tam {len(iskelet)} plan olmalı")
     satirlar = {s["satir_no"]: s for s in sahne["satirlar"]}
     icerik = {n for n, s in satirlar.items() if s["tip"] != "gecis"}
     diyaloglar = {n: s for n, s in satirlar.items() if s["tip"] == "diyalog"}
@@ -162,14 +227,14 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float = AZAMI_PLAN_SN)
         elif sh["lip_sync"]:
             hatalar.append(f"shot {no}: diyalog yok ama lip_sync açık")
 
-        if sh["duration_s"] > azami_plan_sn:
+        if azami_plan_sn and sh["duration_s"] > azami_plan_sn:
             uyarilar.append(f"shot {no}: {sh['duration_s']:g} sn, azami {azami_plan_sn:g} sn; bölünmeli")
         terim = KAMERA_TERIMI.search(sh["action"])
         if terim:
             uyarilar.append(f"shot {no}: action içinde kamera terimi '{terim.group(0)}'")
         for alan in ("action", "lighting", "audio"):
             if TURKCE_HARF.search(sh[alan]):
-                uyarilar.append(f"shot {no}: {alan} Türkçe görünüyor; video modeli için İngilizce olmalı")
+                hatalar.append(f"shot {no}: {alan} Türkçe yazılmış; video modeli için İngilizce yaz")
 
     for n in sorted(icerik - kapsanan):
         hatalar.append(f"senaryo satırı {n} hiçbir planda yok")
@@ -180,11 +245,7 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float = AZAMI_PLAN_SN)
         elif sayi > 1:
             hatalar.append(f"diyalog satırı {n} {sayi} planda tekrarlanıyor")
 
-    toplam = sum(sh["duration_s"] for sh in shots)
-    hedef = sahne["toplam_sure_sn"]
-    sapma = abs(toplam - hedef) / hedef
-    if sapma > SURE_TOLERANSI:
-        hatalar.append(f"plan süreleri toplamı {toplam:g} sn, senaryo {hedef:g} sn (sapma %{sapma * 100:.0f})")
+    # 2026-11-29: toplam süre hedefi kaldırıldı (kullanıcı: "ne kadar sürmesi gerekiyorsa o kadar sürsün")
 
     boyutlar = [sh["size"] for sh in shots]
     for i in range(len(boyutlar) - 2):
@@ -195,6 +256,10 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float = AZAMI_PLAN_SN)
 
 # ---------------------------------------------------------------- 3) video için hazırla
 
+# Proje başına video istemi eki (proje.json "video_prompt_eki", ör. "all characters fully clothed"); watcher ayarlar.
+VIDEO_PROMPT_EKI = ""
+
+
 def video_hazirla(cevap: dict, tur_ayarlari: dict | None = None) -> dict:
     """Her plana video_prompt ve sahne içi zaman çizelgesi ekler."""
     t = _tur_sahnesi(tur_ayarlari, cevap["sahne_id"])
@@ -204,7 +269,8 @@ def video_hazirla(cevap: dict, tur_ayarlari: dict | None = None) -> dict:
     shots = []
     for sh in cevap["shots"]:
         kamera = f"{sh['size']}, {sh['angle']}, {sh['movement']}"
-        parcalar = [p for p in (uslup, kamera, sh["action"], sh["lighting"], "vertical 9:16, no on-screen text") if p]
+        parcalar = [p for p in (uslup, kamera, sh["action"], sh["lighting"], VIDEO_PROMPT_EKI,
+                                "vertical 9:16, no on-screen text") if p]
         yeni = dict(sh)
         yeni["video_prompt"] = ". ".join(parcalar)
         yeni["start_s"] = round(zaman, 2)

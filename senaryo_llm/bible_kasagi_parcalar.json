@@ -1,0 +1,549 @@
+[
+  {
+    "parca_no": 1,
+    "ozet": "Ahır avlusunda oynayan anlatıcı ve kendisinden bir yaş küçük kardeşi Hasan, anneleri İstanbul’a gittiği için babalarının ihtiyar seyisi Dadaruh’un yanından ayrılmaz olur. Sabah erkenden ahıra koşan çocuklar, atları suya götürmekten, çıplak sırtlarına binmekten ve ahır işlerini yapmaktan zevk alır; Hasan yalnız binmeye korktuğu için Dadaruh onu önüne alır. En zevkli buldukları iş tımardır; Dadaruh kaşağıyla saat gibi uyumlu sesler çıkarırken anlatıcı da bunu yapmakta ısrar eder. Dadaruh onu Tosun’un sırtına koyup kaşağıyı verir, ancak çocuk aynı tıkırtıyı çıkaramaz ve atın kuyruğuna bakmak için eğilip uzansa da sağrısından kuyruğu göremez.",
+    "olaylar": [
+      {
+        "sira": 1,
+        "olay": "Anlatıcı ve Hasan ahırın avlusunda oynarken, aşağıda gümüş söğütlerin altında görünmeyen derenin hazin şırıltısını işitir. Evleri, iç çitin büyük kestane ağaçlarının arkasında kaybolmuş gibidir.",
+        "karakterler": [
+          "Anlatıcı",
+          "Hasan"
+        ],
+        "mekan": "Ahırın avlusu ve çevresi"
+      },
+      {
+        "sira": 2,
+        "olay": "Anneleri İstanbul’a gittiği için iki kardeş, babalarının ihtiyar seyisi Dadaruh’un yanından hiç ayrılmamaya başlar ve sabah erkenden ahıra koşar.",
+        "karakterler": [
+          "Anlatıcı",
+          "Hasan",
+          "Dadaruh",
+          "Anne"
+        ],
+        "mekan": "Ev ve ahır"
+      },
+      {
+        "sira": 3,
+        "olay": "Çocuklar Dadaruh’la birlikte atları suya götürür ve çıplak sırtlarına biner. Hasan korktuğu için yalnız binemez; Dadaruh onu kendi önüne alır.",
+        "karakterler": [
+          "Anlatıcı",
+          "Hasan",
+          "Dadaruh"
+        ],
+        "mekan": "Ahır ve atların suya götürüldüğü yer"
+      },
+      {
+        "sira": 4,
+        "olay": "Torbalara arpa koymak, yemliklere ot doldurmak ve gübreleri kaldırmak çocukların hoşuna gider. En zevkli buldukları tımar sırasında Dadaruh demir kaşağıyla saat gibi düzenli bir tıkırtı çıkarır; anlatıcı kendisi de yapmak için tutturur.",
+        "karakterler": [
+          "Anlatıcı",
+          "Hasan",
+          "Dadaruh"
+        ],
+        "mekan": "Ahır"
+      },
+      {
+        "sira": 5,
+        "olay": "Dadaruh anlatıcıyı Tosun’un sırtına koyar ve eline kaşağıyı verir. Anlatıcı aleti hayvanın üstüne sürter ama uyumlu tıkırtıyı çıkaramaz; Dadaruh’un kuyruğu sorması üzerine bakmak için eğilip uzanır, fakat atın sağrısından kuyruğu görünmez.",
+        "karakterler": [
+          "Anlatıcı",
+          "Dadaruh",
+          "Tosun"
+        ],
+        "mekan": "Ahır, Tosun’un sırtı"
+      }
+    ],
+    "karakterler": [
+      {
+        "ad": "Anlatıcı",
+        "gorunus": "Hasan’dan bir yaş büyük bir çocuktur; başka görünüş ayrıntısı verilmez.",
+        "kisilik": "Atları ve tımarı çok sever, kaşağıyı kullanmaya hevesli ve ısrarcıdır.",
+        "iliskiler": "Hasan’ın ağabeyi veya ablası olduğu cinsiyet belirtilmeden kardeşi olduğu anlaşılır; annesi İstanbul’dayken Hasan’la birlikte Dadaruh’un yanından ayrılmaz.",
+        "konusma_ornekleri": [
+          "Ben de yapacağım!",
+          "Sallıyor."
+        ]
+      },
+      {
+        "ad": "Hasan",
+        "gorunus": "Anlatıcıdan bir yaş küçüktür; başka görünüş ayrıntısı verilmez.",
+        "kisilik": "Ata binmekten korkar ve yalnız binemez.",
+        "iliskiler": "Anlatıcının kardeşidir; annesi İstanbul’dayken onunla birlikte Dadaruh’un yanında kalır, ata binerken Dadaruh’un önünde oturur.",
+        "konusma_ornekleri": []
+      },
+      {
+        "ad": "Dadaruh",
+        "gorunus": "İhtiyar bir adamdır; başka görünüş ayrıntısı verilmez.",
+        "kisilik": "Atların bakımını yapar, kaşağıyı saat gibi düzenli ve uyumlu bir tıkırtıyla kullanır; çocukların atlarla ve ahır işleriyle ilgilenmesine eşlik eder.",
+        "iliskiler": "Anlatıcı ve Hasan’ın babasının seyisidir. Anneleri yokken iki kardeş onun yanından ayrılmaz; Hasan’ı atın üstünde önüne alır, anlatıcıyı Tosun’un sırtına koyup kaşağıyı verir.",
+        "konusma_ornekleri": [
+          "Hadi yap!",
+          "Kuyruğunu sallıyor mu?",
+          "Hani bakayım?.."
+        ]
+      },
+      {
+        "ad": "Anne",
+        "gorunus": "Görünüşü anlatılmaz; parçada yalnızca anılır.",
+        "kisilik": "Kişiliğine dair ayrıntı verilmez.",
+        "iliskiler": "Anlatıcı ve Hasan’ın annesidir. İstanbul’a gittiği için çocuklar Dadaruh’un yanından ayrılmaz olur.",
+        "konusma_ornekleri": []
+      },
+      {
+        "ad": "Baba",
+        "gorunus": "Görünüşü anlatılmaz; parçada yalnızca anılır.",
+        "kisilik": "Kişiliğine dair ayrıntı verilmez.",
+        "iliskiler": "Anlatıcı ve Hasan’ın babasıdır; Dadaruh onun seyisidir.",
+        "konusma_ornekleri": []
+      },
+      {
+        "ad": "Tosun",
+        "gorunus": "Bir attır; sırtı, sağrısı ve kuyruğu anılır, başka görünüş ayrıntısı verilmez.",
+        "kisilik": "Kişiliğine dair ayrıntı verilmez; anlatıcı kaşağıyı kullanırken kuyruğunu sallar.",
+        "iliskiler": "Dadaruh, kaşağıyı denemesi için anlatıcıyı Tosun’un sırtına koyar.",
+        "konusma_ornekleri": []
+      }
+    ],
+    "mekanlar": [
+      {
+        "ad": "Ahır ve avlusu",
+        "tarif": "Çocukların oynadığı, sabah erkenden koşarak geldikleri; atların bakımının, tımarın ve ahır işlerinin yapıldığı yer."
+      },
+      {
+        "ad": "Gümüş söğütlerin altındaki dere",
+        "tarif": "Ahır avlusunun aşağısındadır, görünmez; hazin bir şırıltıyla işitilir."
+      },
+      {
+        "ad": "Ev",
+        "tarif": "İç çitin büyük kestane ağaçlarının arkasında kaybolmuş gibidir."
+      },
+      {
+        "ad": "Atların suya götürüldüğü yer",
+        "tarif": "Dadaruh’un çocuklarla birlikte atları götürdüğü yerdir; konumu ve görünüşü ayrıca tarif edilmez."
+      },
+      {
+        "ad": "İstanbul",
+        "tarif": "Annenin gittiği kent olarak anılır; başka ayrıntı verilmez."
+      }
+    ],
+    "zaman": "Belirli bir dönem, mevsim veya tarih verilmez. Anlatı, geçmişte tekrarlanan günleri betimler; çocuklar sabahleyin erkenden ahıra koşar.",
+    "dram_anlari": [
+      "Ahır avlusunda oynayan çocukların, gümüş söğütlerin altında görünmeyen derenin hazin şırıltısını işitmesi.",
+      "Annenin İstanbul’a gitmesiyle iki kardeşin ihtiyar seyis Dadaruh’un yanından ayrılmaz hâle gelmesi.",
+      "Dadaruh kaşağıyla saat gibi tıkırtılar çıkarırken anlatıcının \"Ben de yapacağım!\" diye tutturması.",
+      "Tosun’un sırtında aynı tıkırtıyı çıkaramayan anlatıcının, kuyruğu görmek için eğilip uzanmasına rağmen atın sağrısından onu görememesi."
+    ]
+  },
+  {
+    "parca_no": 2,
+    "ozet": "Tımar etmeyi çok isteyen küçük anlatıcıya Dadaruh, boyu at kadar olana kadar izin vermez. Bir gün ahırda yalnız kalınca Dadaruh'un odasındaki yeşil sandıkta, annesinin İstanbul'dan gönderdiği hediyeler arasından çıkan parlak kaşağıyı bulur ve atları tımar etmeye çalışır. Atlar rahat durmayınca önce kaşağının dişlerini duvara sürterek köreltmeye çalışır, sonra öfkeyle onu çeşmenin yalağında taşla ezip parçalar ve yalağa atar. Babası kırık kaşağıyı görünce Dadaruh'u çağırıp hesap sorar; Dadaruh bilmediğini söyler. Çok korkan anlatıcı, daha soru sorulmadan suçu Hasan'a atar ve onun kaşağıyı sandıktan alıp ezdiğini söyler; babası Hasan'ın çağrılmasını ister.",
+    "olaylar": [
+      {
+        "sira": 1,
+        "olay": "Anlatıcı her sabah ahıra gelir gelmez tımarı kendisinin yapmak istediğini söyler. Dadaruh, küçük olduğu için buna izin vermez ve boyu at kadar olduğunda yapabileceğini belirtir. Anlatıcının boyu atın karnına bile varmadığından ahır işleri arasında yalnızca tımarı becerememektedir.",
+        "karakterler": [
+          "Anlatıcı",
+          "Dadaruh"
+        ],
+        "mekan": "Ahır"
+      },
+      {
+        "sira": 2,
+        "olay": "Dadaruh tımar yaparken Tosun, anlatıcıya göre kaşağının düzenli tıkırtısından hoşlanıyormuş gibi kulaklarını kısar ve kuyruğunu kocaman bir püskül gibi sallar. Tımarın bitmesine yakın huysuzlanınca Dadaruh 'Höyt..' diyerek sağrısına bir tokat indirir, ardından öteki atları tımar etmeye başlar.",
+        "karakterler": [
+          "Anlatıcı",
+          "Dadaruh",
+          "Tosun"
+        ],
+        "mekan": "Ahır"
+      },
+      {
+        "sira": 3,
+        "olay": "Bir gün Hasan'la Dadaruh dere kenarına indiğinde anlatıcı ahırda yalnız kalır ve tımar etme isteğine kapılır. Kaşağıyı ahırda bulamayınca Dadaruh'un penceresiz küçük odasına girer; raflara ve eyerlerin arasına bakar, sonunda yatağın altındaki yeşil tahta sandığı açar. Annesinin bir hafta önce İstanbul'dan gönderdiği hediyeler arasından çıkan pırıl pırıl fakfon kaşağıyı bulunca sevincinden neredeyse haykıracak olur ve onu alıp Tosun'un yanına koşar.",
+        "karakterler": [
+          "Anlatıcı",
+          "Dadaruh",
+          "Hasan",
+          "Anne",
+          "Tosun"
+        ],
+        "mekan": "Ahır ve Dadaruh'un odası"
+      },
+      {
+        "sira": 4,
+        "olay": "Anlatıcı kaşağıyı Tosun'un karnına sürtmek ister fakat at rahat durmaz. Acıttığını düşünerek gümüş gibi parlayan kaşağının keskin ve sivri dişlerini duvarın taşlarına sürterek köreltmeye çalışır. Dişleri bozulduktan sonra yeniden dener, ancak atların hiçbiri durmaz.",
+        "karakterler": [
+          "Anlatıcı",
+          "Tosun"
+        ],
+        "mekan": "Ahır"
+      },
+      {
+        "sira": 5,
+        "olay": "Öfkelenen anlatıcı, on adım ilerideki çeşmeye koşar ve kaşağıyı yalağın taşına koyar. Yerden kaldırabileceği en ağır taşı bularak kaşağıyı hızlı darbelerle ezer, parçalar ve yalağın içine atar. Bu sırada, İstanbul'dan gelen bu güzel kaşağıyı Dadaruh'un kullanmaya kıyamamış olabileceğini düşünür.",
+        "karakterler": [
+          "Anlatıcı"
+        ],
+        "mekan": "Çeşme ve yalak"
+      },
+      {
+        "sira": 6,
+        "olay": "Her sabah dışarı çıkarken ahıra uğrayıp etrafa bakan baba, o gün çeşmeye bakarken yalaktaki kırılmış kaşağıyı görür ve Dadaruh'a 'Gel buraya!' diye haykırır. Anlatıcı yine ahırda yalnızdır; Hasan ise evde hizmetçileri Pervin'le kalmıştır. Anlatıcı büyük korku yaşar, Dadaruh ise kırılmış kaşağı ortaya çıkınca şaşırır ve bunu kimin yaptığını bilmediğini söyler.",
+        "karakterler": [
+          "Anlatıcı",
+          "Baba",
+          "Dadaruh",
+          "Hasan",
+          "Pervin"
+        ],
+        "mekan": "Ahır ile çeşme ve yalak"
+      },
+      {
+        "sira": 7,
+        "olay": "Babanın gözleri anlatıcıya dönünce çocuk, daha kendisine bir şey sorulmadan kaşağıyı Hasan'ın kırdığını söyler. Hasan'ın önceki gün Dadaruh uyurken odaya girip kaşağıyı sandıktan aldığını ve yalağın taşında ezdiğini iddia eder; Dadaruh'a haber vermemesinin nedenini de onun uyuması olarak açıklar. Baba, Hasan'ın çağrılmasını ister; parça Hasan çağrılmadan sona erer.",
+        "karakterler": [
+          "Anlatıcı",
+          "Baba",
+          "Dadaruh",
+          "Hasan"
+        ],
+        "mekan": "Ahır ile çeşme ve yalak"
+      }
+    ],
+    "karakterler": [
+      {
+        "ad": "Anlatıcı",
+        "gorunus": "Boyu atın karnına bile varmayan, Dadaruh tarafından tımar yapamayacak kadar küçük görülen bir çocuktur. Başka görünüş ayrıntısı verilmez.",
+        "kisilik": "Tımar etmeye çok istekli ve inatçıdır; kaşağıyı bulunca büyük sevinç duyar. Atlar durmayınca öfkelenip kaşağıyı parçalar, babası karşısında ise şiddetle korkar ve suçu Hasan'a atar.",
+        "iliskiler": "Dadaruh'tan sürekli tımar izni ister, Tosun'u ve öteki atları tımar etmeye çalışır. Babasından korkar; Hasan'ı kendi yaptığı işten sorumlu gösterir. Annesinin gönderdiği hediyelerden kaşağıyı alır.",
+        "konusma_ornekleri": [
+          "Dadaruh, tımarı ben yapacağım",
+          "Galiba acıtıyor?",
+          "Evet, dün Dadaruh uyurken odaya girdi. Sandıktan aldı. Sonra yalağın taşında ezdi."
+        ]
+      },
+      {
+        "ad": "Dadaruh",
+        "gorunus": "Görünüşüne dair ipucu verilmez. Ahırın köşesinde penceresiz küçük bir odası, yatağı ve yeşil tahta sandığı vardır.",
+        "kisilik": "Anlatıcının küçüklüğünü gerekçe göstererek tımar yapmasına izin vermez. Huysuzlanan Tosun'a tokatla karşılık verir; kırık kaşağı ortaya çıkınca şaşırır ve olayı bilmediğini söyler.",
+        "iliskiler": "Tosun'u ve öteki atları tımar eder. Hasan'la dere kenarına iner; anlatıcının babası tarafından kırık kaşağı konusunda sorgulanır.",
+        "konusma_ornekleri": [
+          "Yapamazsın.",
+          "Boyun at kadar olduğu vakit.",
+          "Bilmiyorum"
+        ]
+      },
+      {
+        "ad": "Tosun",
+        "gorunus": "Ahırdaki attır. Tımar sırasında kuyruğunu kocaman bir püskül gibi sallar; rengi ve başka bedensel özellikleri belirtilmez.",
+        "kisilik": "Anlatıcıya göre tımarın tıkırtısından hoşlanıyormuş gibi davranır, ancak tımarın bitmesine yakın huysuzlanır. Çocuk keskin kaşağıyla deneme yaptığında rahat durmaz.",
+        "iliskiler": "Dadaruh tarafından tımar edilir; anlatıcının ilk tımar denemesini yaptığı attır.",
+        "konusma_ornekleri": []
+      },
+      {
+        "ad": "Hasan",
+        "gorunus": "Görünüşüne dair ipucu verilmez.",
+        "kisilik": "Kişiliği hakkında ayrıntı verilmez; parçada doğrudan konuşmaz veya eylemde bulunmaz.",
+        "iliskiler": "Önce Dadaruh'la dere kenarına iner, daha sonra evde hizmetçi Pervin'le kalır. Anlatıcı, kendi parçaladığı kaşağı yüzünden onu suçlar; anlatıcıyla arasındaki akrabalık bağı belirtilmez.",
+        "konusma_ornekleri": []
+      },
+      {
+        "ad": "Baba",
+        "gorunus": "Anlatıcının babasıdır; görünüşüne dair ayrıntı verilmez.",
+        "kisilik": "Her sabah ahırı kontrol eder. Kırılmış kaşağıyı görünce öfkeyle Dadaruh'u çağırır, sorular sorar ve anlatıcının suçlaması üzerine Hasan'ın getirilmesini ister.",
+        "iliskiler": "Anlatıcının babasıdır; Dadaruh'a kırık kaşağın hesabını sorar ve gözlerini çocuğa çevirince onun suçlamasıyla karşılaşır.",
+        "konusma_ornekleri": [
+          "Gel buraya!",
+          "Niye Dadaruh'a haber vermedin?",
+          "Çağır şunu bakayım."
+        ]
+      },
+      {
+        "ad": "Pervin",
+        "gorunus": "Görünüşüne dair ipucu verilmez.",
+        "kisilik": "Kişiliğine dair ayrıntı verilmez.",
+        "iliskiler": "Evin hizmetçisidir; baba kırık kaşağıyı bulduğu sırada Hasan'la evde kalmıştır.",
+        "konusma_ornekleri": []
+      },
+      {
+        "ad": "Anne",
+        "gorunus": "Anlatıcının annesidir; görünüşüne dair ipucu verilmez ve olay sırasında ahırda bulunmaz.",
+        "kisilik": "Kişiliğine dair ayrıntı verilmez.",
+        "iliskiler": "Bir hafta önce İstanbul'dan hediyeler göndermiştir; anlatıcının bulduğu fakfon kaşağı bu hediyelerin arasından çıkmıştır.",
+        "konusma_ornekleri": []
+      }
+    ],
+    "mekanlar": [
+      {
+        "ad": "Ahır",
+        "tarif": "Tosun ve öteki atların tımar edildiği, anlatıcının her sabah geldiği yerdir. Köşesinde Dadaruh'un küçük odası bulunur; anlatıcının boyu buradaki atın karnına bile varmaz."
+      },
+      {
+        "ad": "Dadaruh'un odası",
+        "tarif": "Ahırın köşesindeki penceresiz küçük odadır. Raflar, eyerler, bir yatak ve yatağın altında yeşil tahtadan bir sandık vardır; kaşağı bu sandıkta bulunur."
+      },
+      {
+        "ad": "Dere kenarı",
+        "tarif": "Anlatıcı ahırda yalnız kaldığında Hasan ile Dadaruh'un indiği yerdir; başka tarif verilmez."
+      },
+      {
+        "ad": "Çeşme ve yalak",
+        "tarif": "Anlatıcının bulunduğu yerden on adım ileridedir. Kaşağı yalağın taşı üzerinde taşla parçalanır ve yalağın içine atılır; baba kırık kaşağıyı burada görür."
+      },
+      {
+        "ad": "Ev",
+        "tarif": "Hasan'ın hizmetçi Pervin'le kaldığı yerdir; başka ayrıntı verilmez."
+      },
+      {
+        "ad": "İstanbul",
+        "tarif": "Annenin bir hafta önce hediyeleri gönderdiği şehirdir; olay sahnesi burada geçmez."
+      }
+    ],
+    "zaman": "Kesin dönem ve mevsim belirtilmez. Ahır ziyaretleri ve tımar her sabah yapılan işlerdir; asıl olaylar anlatıcının bir gün ahırda yalnız kalmasıyla ve babasının o günkü ahır ziyaretiyle gerçekleşir. Kaşağının arasından çıktığı hediyeler bir hafta önce İstanbul'dan gönderilmiştir.",
+    "dram_anlari": [
+      "Yatağın altındaki yeşil sandık açılır; İstanbul'dan gelen fakfon kaşağı pırıl pırıl parlar ve çocuk sevincinden neredeyse haykırır.",
+      "Atlar durmayınca öfkelenen çocuk, Dadaruh'un kullanmaya kıyamamış olabileceğini düşündüğü kaşağıyı taşla ezip parçalar ve yalağın içine atar.",
+      "Baba yalaktaki kırık kaşağıyı görüp 'Gel buraya!' diye haykırır; anlatıcının nefesi kesilecek gibi olur ve büyük korkuya kapılır.",
+      "Babanın gözleri çocuğa dönünce çocuk suçu Hasan'a atar; baba 'Çağır şunu bakayım.' der ve parça, Hasan'ın nasıl karşılık vereceği gösterilmeden biter."
+    ]
+  },
+  {
+    "parca_no": 3,
+    "ozet": "Anlatıcı, kırdığı kaşağıyla ilgili sorguda babasının Hasan’ı suçlamasına sessiz kalır; Hasan suçsuz olduğunu ısrarla söylese de tokatlanır, ahıra girmesi yasaklanır ve babası tarafından uzun süre “yalancı” diye anılır. Anne geldikten sonra da Hasan affedilmez; anne, anlatıcının iftira atabileceğine ihtimal vermeyerek kaşağının kırılması için Dadaruh’tan şüphelenir. Ertesi yaz anneleri İstanbul’a gittiğinde Hasan aniden hastalanır ve doktor kuşpalazı teşhisi koyar. Pervin’in Hasan’ın öleceğini söylemesi ve anlatıcının rüyasına giren suçlamalar üzerine anlatıcı, kaşağıyı kendisinin kırdığını Pervin’e itiraf edip hemen babasına söylemek ister, ancak Pervin onu sabaha kadar bekletir. Şafakta vicdan azabından kurtulmak için kalkan anlatıcı, masum kardeşinin o gece öldüğünü öğrenir; çiftlik imamıyla Dadaruh’u sofada ağlarken ve babasının dışarı çıkmasını beklerken görür.",
+    "olaylar": [
+      {
+        "sira": 1,
+        "olay": "Anlatıcı çitin kapısından geçip gölgeli yoldan eve doğru koşar ve Hasan’ı çağırır. Olanlardan habersiz Hasan da koşarak onun arkasından gelir.",
+        "karakterler": [
+          "Anlatıcı",
+          "Hasan"
+        ],
+        "mekan": "Çiftlikte çit kapısı ile ev arasındaki gölgeli yol"
+      },
+      {
+        "sira": 2,
+        "olay": "Sert bakışları çocukları korkutan baba, yalan söylerse Hasan’ı döveceğini söyleyerek Dadaruh’un elindeki kaşağıyı neden kırdığını sorar. Hasan alete şaşkınlıkla bakar ve kırmadığını ısrarla söyler; babanın doğruyu söylerse darılmayacağını belirtmesine rağmen inkârını sürdürür.",
+        "karakterler": [
+          "Anlatıcı",
+          "Hasan",
+          "Baba",
+          "Dadaruh"
+        ],
+        "mekan": "Ahır ve çevresi"
+      },
+      {
+        "sira": 3,
+        "olay": "Baba öfkelenerek Hasan’ın üzerine yürür, ona “Utanmaz yalancı” diyerek tokat atar. Dadaruh’a Hasan’ı eve götürmesini, bir daha ahıra sokmamasını ve hep Pervin’le oturmasını emreder; Dadaruh ağlayan çocuğu kucağına alıp çit kapısına doğru yürür.",
+        "karakterler": [
+          "Hasan",
+          "Baba",
+          "Dadaruh",
+          "Anlatıcı"
+        ],
+        "mekan": "Ahır çevresi ve çit kapısına giden yol"
+      },
+      {
+        "sira": 4,
+        "olay": "Anlatıcı bundan sonra ahırda yalnız oynar; Hasan evde kapalı kalır ve anne geldikten sonra da affedilmez. Baba fırsat buldukça ona “O yalancı” der, Hasan ise tokadı hatırladıkça ağlayıp güçlükle susar. Anne, anlatıcının iftira atabileceğini düşünmez ve Dadaruh’un kaşağıyı atlara ezdirmiş olabileceğini söyler.",
+        "karakterler": [
+          "Anlatıcı",
+          "Hasan",
+          "Baba",
+          "Anne"
+        ],
+        "mekan": "Ahır ve ev"
+      },
+      {
+        "sira": 5,
+        "olay": "Ertesi yıl yazın anne yine İstanbul’a gider. Hasan’a ahır hâlâ yasaktır; geceleri yatakta anlatıcıya atların ne yaptığını ve tayların büyüyüp büyümediğini sorar.",
+        "karakterler": [
+          "Anlatıcı",
+          "Hasan",
+          "Anne"
+        ],
+        "mekan": "Ev ve gece yattıkları yer"
+      },
+      {
+        "sira": 6,
+        "olay": "Hasan birdenbire hastalanır. Kasabaya at gönderilerek doktor getirtilir ve doktor kuşpalazı teşhisi koyar. Çiftlikteki köylü kadınlar eve üşüşüp getirdikleri kuşları keserek Hasan’ın boynuna sarar; baba yatağın başucundan ayrılmaz, Dadaruh çok durgundur ve Pervin hüngür hüngür ağlar.",
+        "karakterler": [
+          "Hasan",
+          "Baba",
+          "Doktor",
+          "Çiftlikteki köylü kadınlar",
+          "Dadaruh",
+          "Pervin",
+          "Anlatıcı"
+        ],
+        "mekan": "Evde Hasan’ın yatağının bulunduğu yer"
+      },
+      {
+        "sira": 7,
+        "olay": "Anlatıcı, Pervin’e neden ağladığını sorar; Pervin kardeşinin iyi olmayacağını ve öleceğini söyler. Anlatıcı da ağlamaya başlar. Hasan hastalandığından beri Pervin’in yanında yatan anlatıcı o gece uyuyamaz; daldığında Hasan’ın hayalini karşısında ağlarken ve kendisini “İftiracı!” diye suçlarken görür.",
+        "karakterler": [
+          "Anlatıcı",
+          "Pervin",
+          "Hasan"
+        ],
+        "mekan": "Evde Pervin’in yanında yattıkları yer"
+      },
+      {
+        "sira": 8,
+        "olay": "Anlatıcı Pervin’i uyandırıp Hasan’ın yanına giderek babasına bir şey söyleyeceğini belirtir. Hıçkırıklar içinde geçen seneki kaşağıyı kendisinin kırdığını anlatır; babasına söylerse Hasan’ın da duyup belki onu affedeceğini düşünür. Pervin, babayla Hasan’ın uyuduğunu söyleyerek itirafı sabaha bırakmasını, sabah Hasan’ı öpüp ağlarsa onu affedeceğini söyler. Anlatıcı kabul etse de sabaha kadar gözlerini kapayamaz.",
+        "karakterler": [
+          "Anlatıcı",
+          "Pervin",
+          "Hasan",
+          "Baba"
+        ],
+        "mekan": "Evde Pervin’in yanında yattıkları yer"
+      },
+      {
+        "sira": 9,
+        "olay": "Hava ağarırken anlatıcı Pervin’i uyandırıp kalkar ve vicdan azabından kurtulmak için acele eder. Ancak Hasan o gece ölmüştür; anlatıcı ile Pervin, çiftlik imamıyla Dadaruh’u sofada ağlarken ve babanın dışarı çıkmasını beklerken görür.",
+        "karakterler": [
+          "Anlatıcı",
+          "Pervin",
+          "Hasan",
+          "Çiftlik imamı",
+          "Dadaruh",
+          "Baba"
+        ],
+        "mekan": "Ev ve sofa"
+      }
+    ],
+    "karakterler": [
+      {
+        "ad": "Anlatıcı",
+        "gorunus": "Adı, yaşı ve fiziksel görünüşü belirtilmez; ahırda oynayan ve çocukluk dönemindeki olayları anlatan bir çocuktur.",
+        "kisilik": "Kaşağı sorgusu sırasında gerçeği söylemeyerek Hasan’ın cezalandırılmasına sessiz kalır. Kardeşinin hastalığıyla birlikte yoğun suçluluk, korku ve vicdan azabı yaşar; itiraf edip affedilmeyi ister.",
+        "iliskiler": "Hasan’ın kardeşi, anne ve babanın çocuğudur. Hastalık sırasında Pervin’in yanında yatar, ona sır verir; Hasan’ın ölümünden önce ondan ve babasından af dilemeye çalışır.",
+        "konusma_ornekleri": [
+          "Ben Hasan'ın yanına gideceğim.",
+          "Kaşağıyı ben kırmıştım, onu söyleyeceğim.",
+          "Hayır, şimdi gideceğim."
+        ]
+      },
+      {
+        "ad": "Hasan",
+        "gorunus": "Sarı saçlıdır; Dadaruh tarafından kucağa alınabilecek yaşta bir çocuktur.",
+        "kisilik": "Olanlardan habersiz ve masumdur; kaşağıyı kırmadığını şaşkınlık ve ısrarla savunur. Yediği tokadı unutamayıp sık sık ağlar. Ahıra gidemese de atları ve tayları merak etmeyi sürdürür.",
+        "iliskiler": "Anlatıcının kardeşidir. Babası tarafından haksız yere yalancılıkla suçlanıp cezalandırılır; evde Pervin’le kalması istenir. Hastalığında babası başucundan ayrılmaz, köylü kadınlar ona yardım etmeye çalışır.",
+        "konusma_ornekleri": [
+          "Söylemem.",
+          "Ben kırmadım.",
+          "İftiracı! İftiracı!"
+        ]
+      },
+      {
+        "ad": "Baba",
+        "gorunus": "Fiziksel görünüşü betimlenmez; pek serttir ve bir bakışı çocuklara korku verir.",
+        "kisilik": "Doğruluğa önem verdiğini söylese de öfkesine kapılıp Hasan’ı tokatlar, onu yalancılıkla damgalar ve uzun süre affetmez. Hasan hastalandığında ise yatağın başucundan hiç ayrılmaz.",
+        "iliskiler": "Anlatıcı ile Hasan’ın babasıdır. Kaşağı olayında Dadaruh’a emir verir; hastalık gecesi Pervin’in söylediğine göre uyumaktadır, son sahnede imamla Dadaruh onun dışarı çıkmasını bekler.",
+        "konusma_ornekleri": [
+          "Eğer yalan söylersen seni döverim!",
+          "Doğru söyle, darılmayacağım. Yalan çok fenadır.",
+          "Götür bunu eve; sakın bunu bir daha buraya sokma. Hep Pervin'le otursun!"
+        ]
+      },
+      {
+        "ad": "Anne",
+        "gorunus": "Görünüşü betimlenmez.",
+        "kisilik": "Anlatıcıya büyük güven duyar ve onun iftira atabileceğine hiç ihtimal vermez. Kaşağının kırılmasına başka bir açıklama arayarak Dadaruh’tan şüphelenir.",
+        "iliskiler": "Anlatıcı ile Hasan’ın annesidir. İlk olaydan sonra gelmesine rağmen babanın Hasan’ı affetmesini sağlayamaz; ertesi yaz yine İstanbul’a gittiği için Hasan’ın hastalığı sırasında çiftlikte değildir.",
+        "konusma_ornekleri": [
+          "Aptal Dadaruh, atlara ezdirmiş olmasın?"
+        ]
+      },
+      {
+        "ad": "Dadaruh",
+        "gorunus": "Görünüşü ve yaşı belirtilmez.",
+        "kisilik": "Sorgu sırasında kaşağıyı elinde tutar; babanın emriyle ağlayan Hasan’ı kucağına alıp götürür. Hasan’ın hastalığında çok durgun, ölümünden sonra ise ağlayan biri olarak görünür.",
+        "iliskiler": "Çiftlikteki yetişkinlerden biridir ve babanın yanında bulunur. Anne, kaşağının kırılması konusunda ondan şüphelenir. Hasan’ın ölümünün ardından çiftlik imamıyla birlikte babayı bekler.",
+        "konusma_ornekleri": []
+      },
+      {
+        "ad": "Pervin",
+        "gorunus": "Yaşı ve fiziksel görünüşü belirtilmez.",
+        "kisilik": "Duygusal ve açık sözlüdür; Hasan’ın hastalığına hüngür hüngür ağlar ve öleceğini doğrudan söyler. Anlatıcıyı yatıştırmaya çalışarak babasına yapacağı itirafı sabaha bırakmasını ister.",
+        "iliskiler": "Babanın Hasan’ın yanında oturmasını istediği kişidir. Anlatıcı, Hasan hastalandığından beri onun yanında yatar ve kaşağı gerçeğini ilk olarak ona anlatır.",
+        "konusma_ornekleri": [
+          "Kardeşin ölecek!",
+          "Yarın söylersin.",
+          "Şimdi baban uyuyor, yarın sabah söylersin. Hasan da uyuyor. Onu öpersin, ağlarsın, seni affeder."
+        ]
+      },
+      {
+        "ad": "Doktor",
+        "gorunus": "Görünüşü ve yaşı belirtilmez.",
+        "kisilik": "Yalnızca Hasan’ı muayene edip teşhis koymasıyla yer alır.",
+        "iliskiler": "Hasan hastalanınca kasabaya at gönderilerek çiftliğe getirtilir.",
+        "konusma_ornekleri": [
+          "Kuşpalazı"
+        ]
+      },
+      {
+        "ad": "Çiftlikteki köylü kadınlar",
+        "gorunus": "Tek tek betimlenmezler; kalabalık hâlinde eve gelirler.",
+        "kisilik": "Hasan’ın hastalığında kendi bildikleri yöntemle yardım etmeye çalışırlar.",
+        "iliskiler": "Hasan hastalanınca eve üşüşür, getirdikleri birtakım kuşları kesip çocuğun boynuna sararlar.",
+        "konusma_ornekleri": []
+      },
+      {
+        "ad": "Çiftlik imamı",
+        "gorunus": "Görünüşü betimlenmez.",
+        "kisilik": "Son sahnede ağlarken görülür.",
+        "iliskiler": "Hasan’ın ölümünden sonra Dadaruh’la birlikte sofada bulunur ve babanın dışarı çıkmasını bekler.",
+        "konusma_ornekleri": []
+      }
+    ],
+    "mekanlar": [
+      {
+        "ad": "Çiftlik",
+        "tarif": "Ev, ahır, çit kapısı ve yollarıyla olayların ana mekânıdır. Atlar ve taylar ahır çevresinde bulunur; doktor buraya kasabadan getirtilir."
+      },
+      {
+        "ad": "Çit kapısı ve gölgeli yol",
+        "tarif": "Anlatıcı kapıdan geçip gölgeli yoldan eve doğru koşar. Dadaruh daha sonra ağlayan Hasan’ı kucağında çit kapısına doğru götürür."
+      },
+      {
+        "ad": "Ahır ve çevresi",
+        "tarif": "Babanın Hasan’ı kaşağı nedeniyle sorguladığı ve bir daha buraya girmesini yasakladığı yerdir. Hasan’ın uzaklaştırılmasından sonra anlatıcı burada hep yalnız oynar."
+      },
+      {
+        "ad": "Ev",
+        "tarif": "Hasan’ın ceza süresince kapalı kaldığı, hastalandığında bakıldığı ve ölümünün ardından son sahnenin geçtiği yerdir. Anlatıcı hastalık süresince burada Pervin’in yanında yatar."
+      },
+      {
+        "ad": "Hasan’ın yatağının bulunduğu yer",
+        "tarif": "Doktorun teşhis koyduğu, köylü kadınların kuşları Hasan’ın boynuna sardığı ve babanın başucundan ayrılmadığı hastalık mekânıdır."
+      },
+      {
+        "ad": "Pervin’in yanında yattıkları yer",
+        "tarif": "Anlatıcının uykusuz kaldığı, Hasan’ın hayalini gördüğü ve kaşağı gerçeğini Pervin’e hıçkırıklar içinde anlattığı yerdir."
+      },
+      {
+        "ad": "Sofa",
+        "tarif": "Hasan’ın ölümünün ardından çiftlik imamıyla Dadaruh’un ağlayarak babanın dışarı çıkmasını beklediği ev içi bölümdür."
+      },
+      {
+        "ad": "Kasaba",
+        "tarif": "Hasan hastalanınca at gönderilen ve doktorun getirildiği yerdir."
+      },
+      {
+        "ad": "İstanbul",
+        "tarif": "Annenin ilk olaydan sonraki yıl yaz mevsiminde yeniden gittiği şehirdir."
+      }
+    ],
+    "zaman": "Kaşağı olayı ile Hasan’ın cezalandırılması, hastalıktan bir yıl önce gerçekleşir. Hasan’ın hastalığı ertesi yıl yazın, annenin İstanbul’a gittiği dönemde başlar. Pervin’le konuşma, anlatıcının uykusuzluğu ve itiraf isteği gece boyunca sürer; Hasan aynı gece ölür, son sahne hava ağarırken gerçekleşir. Tarihsel dönem belirtilmez.",
+    "dram_anlari": [
+      "Babanın, masum olduğunu ısrarla söyleyen Hasan’ın yüzüne tokat indirip onu “Utanmaz yalancı” diye suçlaması ve ahırdan ömür boyu uzaklaştırırcasına evde kalmaya mahkûm etmesi.",
+      "Pervin’in hüngür hüngür ağlarken anlatıcının “İyi olacak” sözüne karşılık “Kardeşin ölecek!” demesi.",
+      "Uykusuz gecede Hasan’ın hayalinin anlatıcının karşısında ağlayarak “İftiracı! İftiracı!” diye suçlaması.",
+      "Anlatıcının derin hıçkırıklar içinde kaşağıyı kendisinin kırdığını Pervin’e itiraf etmesi ve hemen babasına söyleyerek Hasan’dan af dilemek istemesi.",
+      "Pervin’in itirafı sabaha ertelemesinin ardından anlatıcının şafakta kalkması ve Hasan’ın o gece öldüğünü öğrenerek affedilme ve gerçeği açıklama fırsatını sonsuza dek yitirmesi.",
+      "Sofada çiftlik imamıyla Dadaruh’un ağlayarak babanın dışarı çıkmasını beklemesi; babanın gerçeği ve oğlunun ölümünü nasıl karşılayacağının görülmeden sahnenin kesilmesi."
+    ]
+  }
+]
