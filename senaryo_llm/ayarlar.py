@@ -56,7 +56,7 @@ AYARLAR: list[Ayar] = [
     Ayar("gpu_saat_usd", 0.59, "GPU saat ücreti (RunPod A40 secure, 2026-11)"),
     Ayar("comfy_url", None, "ComfyUI adresi; COMFY_URL ortam değişkeni önce gelir"),
     # akış
-    Ayar("script2shot", False, "shot list'ten önce script2shot v5 aşaması (bNN.s2s)"),
+    Ayar("script2shot", True, "shot list'ten önce script2shot v5 aşaması (bNN.s2s); GPU pod'u gerektirir, kapatmak için false"),
     Ayar("s2s_iskelet", True, "çekim bölmeyi (sayı, sıra, kamera) tamamen v5 yapsın"),
     Ayar("previz", True, "her bölümde tüm sahnelerde Blender previz (2026-11-29 kullanıcı kararı)"),
     Ayar("shot_duzeltme_turu", 3, "shot list doğrulaması geçmezse LLM'e hata listesiyle en çok kaç düzeltme turu verilsin"),

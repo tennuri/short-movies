@@ -22,7 +22,7 @@ Python dışı araçlar:
 | `ffmpeg`, `ffprobe` | yerel, PATH'te | kurgu, son kurgu, 1. ve 2. jüri kareleri, ses ölçümü |
 | Blender 4.x | yerel, CPU yeterli | previz |
 | ComfyUI | GPU pod'u, adresi `COMFY_URL` | kare, video, müzik/SFX |
-| script2shot v5 | GPU pod'u, çıkarım araçları `script2shot/` (LoRA ağırlıkları repoda değil) | `bNN.s2s`, isteğe bağlı |
+| script2shot v5 | GPU pod'u, çıkarım araçları `script2shot/` (LoRA ağırlıkları repoda değil) | `bNN.s2s` (varsayılan açık, `"script2shot": false` ile kapanır) |
 | TRIBE v2 | GPU pod'u, `tribe_calistir.py` (numpy, pandas, tribev2) | 2. jüri, isteğe bağlı |
 
 Araç yolları makineye göre `senaryo_llm/yollar.py` bulur: önce ortam değişkeni, sonra PATH, sonra bilinen yerler

@@ -9,7 +9,7 @@ Proje klasörü:
     <proje>/eskalasyon.md     insanın bakması gerekenler
     <proje>/bible.json, <proje>/b01/...   aşama çıktıları
 
-İsteğe bağlı: proje.json'da "script2shot": true ise shot list LLM'inden önce b<NN>.s2s aşaması çalışır;
+Varsayılan açık (proje.json "script2shot": false ile kapanır): shot list LLM'inden önce b<NN>.s2s aşaması çalışır;
 eğitilmiş script2shot v5 modelinin kamera önerisi (GPU pod'unda, dışarıda) shot list istemine eklenir
 (script2shot_kopru.py). Aşama v5 çıktısı gelene kadar dis_bekliyor'da kalır; "cozuldu --atla" ile atlanır.
 
@@ -454,7 +454,7 @@ def asama_tur(w: Watcher, plan: dict, sahneler: dict, n: int) -> dict:
 
 
 def asama_s2s(w: Watcher, bible: dict, sahneler: dict, n: int) -> dict[str, str]:
-    """İsteğe bağlı (proje.json "script2shot": true): eğitilmiş shot list modeli v5'ten kamera önerisi.
+    """Varsayılan açık (proje.json "script2shot": false kapatır): eğitilmiş shot list modeli v5'ten kamera önerisi.
 
     Türkçe sahneler İngilizce Fountain'e çevrilir (LLM), v5 GPU pod'unda çalışır (dışarıda; çıktı gelene
     kadar aşama dis_bekliyor), sonuç shot list LLM'ine öneri olarak verilir. Bkz. script2shot_kopru.py."""
