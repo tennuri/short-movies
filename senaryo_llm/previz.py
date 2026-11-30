@@ -29,7 +29,6 @@ KLASOR = Path(__file__).parent
 SEMA = KLASOR / "previz_blocking.schema.json"
 BLOK_PROMPT = KLASOR / "previz_blocking_prompt.md"
 JURI_PROMPT = KLASOR / "previz_juri_prompt.md"
-BLENDER = Path(r"F:\Blender\blender.exe")
 ESIK = 7.0
 KONUM_SICRAMASI_M = 1.5
 
@@ -138,9 +137,9 @@ def blokla(sahne: dict, shots: dict, cikti: Path, saglayici: str = "deepseek",
 # ---------------------------------------------------------------- 2) Blender
 
 def kur(blocking_yolu: Path, shots_yolu: Path, cikti: Path, ornek: int = 16) -> dict:
-    if not BLENDER.exists():
-        raise RuntimeError(f"Blender bulunamadı: {BLENDER}")
-    komut = [str(BLENDER), "-b", "--factory-startup", "-P", str(KLASOR / "previz_blender.py"), "--",
+    from yollar import blender
+
+    komut = [str(blender()), "-b", "--factory-startup", "-P", str(KLASOR / "previz_blender.py"), "--",
              str(blocking_yolu.resolve()), str(shots_yolu.resolve()), str(cikti.resolve()), str(ornek)]
     s = subprocess.run(komut, capture_output=True, text=True, encoding="utf-8", errors="replace")
     (cikti / "blender_log.txt").write_text(s.stdout + "\n" + s.stderr, encoding="utf-8")

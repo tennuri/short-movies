@@ -22,7 +22,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-FONT = Path("C:/Windows/Fonts/arialbd.ttf")
 HEDEF_LUFS, HEDEF_TP = -14, -1.0
 BALONCUK_SURE = 2.5
 
@@ -195,7 +194,9 @@ def son_kurgu(video: Path, rapor: dict, bible: dict, cikti: Path, zamanlar: dict
             vf.append("subtitles=alt.srt:force_style='FontName=Arial,FontSize=13,Alignment=2,MarginV=70,Outline=1,Shadow=0'")
         yerlesen = []
         if baloncuklar:
-            shutil.copy(FONT, tmp / "font.ttf")
+            from yollar import baloncuk_fontu
+
+            shutil.copy(baloncuk_fontu(), tmp / "font.ttf")
             f, yerlesen = baloncuk_filtresi(baloncuklar, rapor, shots)
             if f:
                 vf.append(f)

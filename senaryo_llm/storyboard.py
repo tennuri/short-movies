@@ -39,10 +39,6 @@ NEGATIF = ("text, watermark, subtitles, logo, extra people, duplicate person, de
 FOTO = ("Realism. Candid 35mm film photograph from a live-action movie set, shot on ARRI Alexa with a 50mm lens, "
         "natural skin texture with visible pores and fine imperfections, real fabric texture, subtle film grain, "
         "true-to-life motivated lighting, vertical 9:16, no on-screen text")
-CHROME_YOLLARI = [
-    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-]
 
 
 def _oku(yol: Path) -> dict:
@@ -258,12 +254,14 @@ def pano_html(veri: dict, gorseller: Path | None, cikti: Path) -> tuple[str, int
 
 def png_yap(html_yolu: Path, png_yolu: Path, genislik: int = 1400, yukseklik: int = 2000) -> str | None:
     """PNG yazar; hata durumunda nedenini döndürür, başarıda None."""
-    tarayici = next((p for p in CHROME_YOLLARI if Path(p).exists()), None)
+    from yollar import tarayici as tarayici_bul
+
+    tarayici = tarayici_bul()
     if not tarayici:
-        return "Chrome/Edge bulunamadı"
+        return "Chrome/Edge bulunamadı (TARAYICI_YOLU ortam değişkenini ayarla)"
     png_yolu = png_yolu.resolve()  # göreli yol verilirse Chrome başka klasöre yazar
     png_yolu.unlink(missing_ok=True)
-    s = subprocess.run([tarayici, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
+    s = subprocess.run([str(tarayici), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
                         f"--window-size={genislik},{yukseklik}", f"--screenshot={png_yolu}",
                         html_yolu.resolve().as_uri()], capture_output=True, text=True, check=False)
     return None if png_yolu.exists() else f"Chrome PNG yazmadı (kod {s.returncode})"

@@ -20,10 +20,14 @@ Python dışı araçlar:
 | Araç | Nerede | Hangi aşama |
 | --- | --- | --- |
 | `ffmpeg`, `ffprobe` | yerel, PATH'te | kurgu, son kurgu, 1. ve 2. jüri kareleri, ses ölçümü |
-| Blender 4.x | yerel, CPU yeterli (yol şimdilik `previz.py` içinde) | previz |
+| Blender 4.x | yerel, CPU yeterli | previz |
 | ComfyUI | GPU pod'u, adresi `COMFY_URL` | kare, video, müzik/SFX |
 | script2shot v5 | ayrı GPU pod'u (`script2shot-proje`, repoda değil) | `bNN.s2s`, isteğe bağlı |
 | TRIBE v2 | GPU pod'u, `tribe_calistir.py` (numpy, pandas, tribev2) | 2. jüri, isteğe bağlı |
+
+Araç yolları makineye göre `senaryo_llm/yollar.py` bulur: önce ortam değişkeni, sonra PATH, sonra bilinen yerler
+(Windows, Linux, macOS). Gerekirse ayarla: `BLENDER_YOLU`, `BALONCUK_FONTU` (.ttf), `TARAYICI_YOLU` (storyboard PNG'si
+için Chrome/Edge), `COMFY_MODEL_KOK` (pod'da ComfyUI models klasörü).
 
 ComfyUI'de gereken modeller (`ComfyUI/models/` altında):
 
