@@ -97,3 +97,24 @@ def test_json_ayikla(metin):
 def test_json_ayikla_nesne_yok():
     with pytest.raises(ValueError):
         llm.json_ayikla("JSON yok")
+
+
+def test_juri1_degerlendir_llm_py_uzerinden(oku, tmp_path, monkeypatch):
+    """1. jüri tek yoldan (llm.sor_json) model çağırır; kareler ffmpeg ile çıkarılır."""
+    import subprocess
+
+    video = tmp_path / "klip.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=144x256:rate=24:duration=2",
+                    "-pix_fmt", "yuv420p", str(video)], check=True)
+    cagrilar = []
+
+    def sahte_sor_json(system, user, saglayici, gorseller=None, **kw):
+        cagrilar.append((saglayici, len(gorseller or [])))
+        return oku("cikti_juri1_shot15.json"), {"saglayici": saglayici, "model": "sahte", "sure_sn": 0.1}
+
+    monkeypatch.setattr(llm, "sor_json", sahte_sor_json)
+    shots = [{"shot": 15, "scene": "S01", "duration_s": 2, "action": "x", "characters": []}]
+    r = juri1.degerlendir(shots, {"characters": [], "locations": []}, video, kare_klasoru=tmp_path / "k",
+                          saglayici="deepseek")
+    assert cagrilar == [("deepseek", juri1.KARE_SAYISI)]
+    assert r["karar"] == "yeniden_uret" and r["model_bilgi"]["model"] == "sahte"

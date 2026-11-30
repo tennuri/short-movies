@@ -13,7 +13,7 @@ pip install -r requirements.txt          # jsonschema, openai
 ```
 
 LLM anahtarları yalnızca ortam değişkeninden okunur: `DEEPSEEK_API_KEY` (varsayılan), `MOONSHOT_API_KEY` (Kimi).
-1. jüriyi `--saglayici anthropic` ile çalıştırmak için ayrıca `pip install anthropic` ve `ANTHROPIC_API_KEY`.
+Bütün LLM çağrıları (1. jüri dahil) `llm.py` üzerinden gider; sağlayıcı `proje.json` "saglayici" alanından seçilir.
 
 Python dışı araçlar:
 
