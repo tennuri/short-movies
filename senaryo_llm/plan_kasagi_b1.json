@@ -96,7 +96,8 @@
         "kitap_parcalari.1",
         "bolum_1.ana_olaylar[0]",
         "dunya_kurallari[2]"
-      ]
+      ],
+      "sonraki_sahneye": "Bu sahnenin sonu sonraki sahneyi başlatır."
     },
     {
       "sahne_id": "S02",
@@ -109,7 +110,7 @@
         "karakter_hasan",
         "karakter_dadaruh"
       ],
-      "hikaye_cizgisi": "B",
+      "hikaye_cizgisi": "A",
       "ozet": "Kardeşler avluda koşup oynarken Dadaruh çevrelerindeki ahır işlerini sürdürür. Gümüş söğütlerin arkasındaki görünmez derenin hazin şırıltısı duyulur; çocuklar dönüp baktıklarında evleri kestane ağaçlarının gerisinde kaybolur. Art arda gelen kısa sabah görüntüleriyle, anneleri İstanbul’dayken her gün erkenden eve değil ahıra koştukları ve vakitlerini Dadaruh’un yanında geçirdikleri gösterilir.",
       "amac": "Çiftliğin mekânsal sınırlarını, annenin yokluğunu ve Dadaruh’un yanında kurulan gündelik düzeni tanıtır; çıkarılırsa kardeşlerin ahıra neden bu kadar bağlandığı, dere ile evin taşıdığı lirik hüzün ve Dadaruh’a duyulan yakınlığın zemini kaybolur.",
       "catisma": "Çocuklar oyunun ve ahırın güvenli dünyasında kalmak ister; görünmez derenin hazin sesi ile ağaçların ardında kaybolan ev, neşenin içine annelerinin yokluğunu ve uzaklık duygusunu sızdırır.",
@@ -123,7 +124,9 @@
         "kitap_parcalari.1",
         "bolum_1.ana_olaylar[1]",
         "bolum_1.ana_olaylar[2]"
-      ]
+      ],
+      "onceki_sahneden": "Önceki sahnenin sonucu: Dadaruh, Tosun’u demir kaşağıyla tımar ederken aletin düzenl",
+      "sonraki_sahneye": "Bu sahnenin sonu sonraki sahneyi başlatır."
     },
     {
       "sahne_id": "S03",
@@ -136,7 +139,7 @@
         "karakter_hasan",
         "karakter_dadaruh"
       ],
-      "hikaye_cizgisi": "B",
+      "hikaye_cizgisi": "A",
       "ozet": "Dadaruh atları suya götürürken çocuklar yalağın çevresinde koşuşturur ve hayvanları sulama işine sevinçle karışır. Dönüşte atların çıplak sırtlarına binilir; anlatıcı tek başına dengesini bulmaya çalışır. Hasan yalnız binmekten ürküp geri çekilir, ancak Dadaruh onu önüne oturtup kollarıyla çevirdiğinde gevşer ve yolun keyfine katılır.",
       "amac": "Kardeşlerin ata ve maceraya farklı biçimlerde yaklaştığını, Hasan’ın yalnız binme korkusunu ve Dadaruh’a duyduğu güveni kurar; çıkarılırsa Hasan’ın kişiliği ile iki kardeş arasındaki önemli fark eksik kalır.",
       "catisma": "Anlatıcı bağımsız binmeyi başarmak isterken Hasan aynı oyuna katılmak ile yalnız kalmaktan korkmak arasında kalır; Dadaruh’un koruması bu karşıtlığı çözer.",
@@ -149,7 +152,9 @@
         "kitap_parcalari.1",
         "bolum_1.ana_olaylar[3]",
         "karakter_hasan.role"
-      ]
+      ],
+      "onceki_sahneden": "Önceki sahnenin sonucu: Kardeşler avluda koşup oynarken Dadaruh çevrelerindeki ahır ",
+      "sonraki_sahneye": "Bu sahnenin sonu sonraki sahneyi başlatır."
     },
     {
       "sahne_id": "S04",
@@ -177,7 +182,9 @@
         "bolum_1.ana_olaylar[4]",
         "karakter_dadaruh.role",
         "karakter_tosun.role"
-      ]
+      ],
+      "onceki_sahneden": "Önceki sahnenin sonucu: Dadaruh atları suya götürürken çocuklar yalağın çevresinde k",
+      "sonraki_sahneye": "Bu sahnenin sonu sonraki sahneyi başlatır."
     },
     {
       "sahne_id": "S05",
@@ -206,11 +213,13 @@
         "bolum_1.ana_olaylar[5]",
         "bolum_1.bitis",
         "dunya_kurallari[2]"
-      ]
+      ],
+      "onceki_sahneden": "Önceki sahnenin sonucu: Anlatıcı arpa taşımayı, ot vermeyi ve gübre işlerini yarışa "
     }
   ],
   "bible_degisiklikleri": [],
   "acik_ipler": [
     "Anlatıcının başarısızlığa rağmen vazgeçmediği tımar arzusu, onu bir sonraki denemede ne yapmaya sürükleyecek?"
-  ]
+  ],
+  "olay_orgusu": "Dadaruh, Tosun’u demir kaşağıyla tımar ederken aletin düzenl Bu yüzden Kardeşler avluda koşup oynarken Dadaruh çevrelerindeki ahır  Bu yüzden Dadaruh atları suya götürürken çocuklar yalağın çevresinde k Bu yüzden Anlatıcı arpa taşımayı, ot vermeyi ve gübre işlerini yarışa  Bu yüzden Tosun’un sırtında oturan anlatıcı demir kaşağıyı atın üstüne"
 }

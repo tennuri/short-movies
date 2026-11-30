@@ -147,6 +147,7 @@ def screenplay_mesajlari(
         "BOLUM_BASLIGI": plan["bolum_basligi"],
         "FORMAT": plan["format"],
         "LOGLINE": plan["logline"],
+        "OLAY_ORGUSU": plan.get("olay_orgusu") or "(verilmedi)",
         "TUR_KARISIMI": ", ".join(f"{k} {v:.0%}" for k, v in plan["tur_karisimi"].items()),
         "SAHNE_SIRASI": f"{len(sahneler)} sahneden {sira + 1}.",
         "OZEL_AN": "\n".join(ozel),

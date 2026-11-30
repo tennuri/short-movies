@@ -69,6 +69,20 @@ def dogrula(
         if tekrar:
             hatalar.append(f"tekrarlanan {adi}: {', '.join(tekrar)}")
 
+    # 2b) Olay örgüsü: sahneler birbirinden bağımsız anlatılmaz (Murat: "sahneler birbirinden çok bağımsız")
+    if len(sahneler) > 1 and not (plan.get("olay_orgusu") or "").strip():
+        hatalar.append("olay_orgusu eksik: bölümün olay zincirini ('A olur, bu yüzden B, bu yüzden C') tek paragrafta yaz")
+    for i, s in enumerate(sahneler):
+        if i > 0 and not (s.get("onceki_sahneden") or "").strip():
+            hatalar.append(f"{s['sahne_id']}: onceki_sahneden boş; sahne önceki sahnenin hangi sonucundan doğuyor?")
+        if i < len(sahneler) - 1 and not (s.get("sonraki_sahneye") or "").strip():
+            hatalar.append(f"{s['sahne_id']}: sonraki_sahneye boş; bu sahnenin sonu sonrakini nasıl tetikliyor?")
+
+    ana_disi = [x["sahne_id"] for x in sahneler if x.get("hikaye_cizgisi") != "A"]
+    if len(sahneler) >= 2 and len(ana_disi) > len(sahneler) // 3:
+        hatalar.append(f"sahnelerin çoğu ana çizgi (A) dışında: {', '.join(ana_disi)}; her sahne A'yı bir adım ilerletmeli, "
+                       "B/C onun içine örülür (en çok sahnelerin üçte biri)")
+
     # 3) Hook / cliffhanger referansları
     for anahtar in ("hook", "cliffhanger"):
         sid = plan[anahtar]["sahne_id"]

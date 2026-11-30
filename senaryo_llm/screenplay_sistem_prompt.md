@@ -52,6 +52,12 @@ Sahne planda verilen süre kadar dolu olmalı; bu süre sahnenin içeriğine gö
 - Aksiyon: eylemin ekranda gerçekçi süresi (genelde 1-5 sn).
 - `toplam_sure_sn` = geçiş dışındaki satırların süre toplamı. Bu toplam, plandaki sahnenin `tahmini_sure_sn` değerinden en fazla %25 sapabilir. Süre yetmiyorsa replik kısalt; sahneyi uzatma.
 
+# Sahneler arası bağ
+
+- Plandaki `onceki_sahneden` alanı bu sahnenin neden başladığını söyler: sahnenin ilk 2-3 satırı o sonucu görünür kılar (bir nesne, bir yara, bir söz, bir yalan, bir bakış). Aynı nesne ve aynı kişiler önceki sahneden taşınır.
+- Plandaki `sonraki_sahneye` alanı sahnenin son satırlarında somut bir iz bırakır: sonraki sahnede sonuç doğuracak bir eylem, söz ya da nesne.
+- Bu sahnede bir şey kurulduysa (bir yasak, bir söz, bir nesne) sonraki sahnelerde karşılığı olur; karşılığı olmayan kurulum yazma.
+
 # Anlatıcı (izleyici bağlamı yalnızca ses ve görüntüden alır)
 
 - Kitap birinci ağızdan ya da bir anlatıcıyla anlatılıyorsa (planda ya da bible'da rolü "anlatıcı" olan karakter sahnede varsa) her sahneye 1-2 KISA anlatıcı satırı koy: `tip: diyalog`, o karakterin `karakter_id`'si, `ses_kaynagi: "ic_ses"`, en çok 15 kelime, geçmiş ya da bilgi cümlesi ("Annem İstanbul'a gideli üç ay olmuştu.").

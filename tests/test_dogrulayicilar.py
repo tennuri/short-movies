@@ -194,3 +194,17 @@ def test_replik_planinda_genis_kadraj_yakinlasir():
                         "lip_sync": True, "dialogue": {"speaker": "a", "line": "x", "ton": ""}, "kaynak_satirlar": []}]}
     plan = [{"size": "wide shot", "angle": "eye level", "movement": "static", "characters": ["a"]}]
     assert shot_list.iskeleti_uygula(cevap, plan)["shots"][0]["size"] == "medium close-up"
+
+
+def test_plan_sahneler_arasi_baglanti_zorunlu():
+    import json
+    from pathlib import Path
+
+    import dogrula
+
+    plan = json.loads((Path(dogrula.__file__).parent / "ornek_bolum_plani.json").read_text(encoding="utf-8"))
+    assert not any("olay_orgusu" in h or "onceki_sahneden" in h for h in dogrula.dogrula(plan)[0])
+    plan["olay_orgusu"] = ""
+    plan["sahneler"][1]["onceki_sahneden"] = ""
+    hatalar = dogrula.dogrula(plan)[0]
+    assert any("olay_orgusu eksik" in h for h in hatalar) and any("onceki_sahneden boş" in h for h in hatalar)
