@@ -73,6 +73,21 @@ def blok_mesajlari(sahne: dict, shots: dict, geri_bildirim: list[str] | None = N
     return {"system": sistem, "user": "\n".join(satirlar)}
 
 
+def onar_blocking(bl: dict, shots: dict) -> dict:
+    """LLM'e gitmeden düzeltilebilen tutarlılık hataları: over-the-shoulder planında omuz_karakter yerleşimde yoksa,
+    özne dışındaki ilk yerleşik karakter omuz olur (Kaşağı v3 S01 shot 15: ikinci tur 587 sn sürüp bu yüzden reddedildi)."""
+    plan = {s["shot"]: s for s in shots.get("shots", [])}
+    for b in bl.get("shots", []):
+        if plan.get(b.get("shot"), {}).get("size") != "over-the-shoulder":
+            continue
+        yer = [y["karakter_id"] for y in b.get("yerlesim", [])]
+        if b.get("omuz_karakter") not in yer:
+            adaylar = [k for k in yer if k != b.get("ozne")] or yer
+            if adaylar:
+                b["omuz_karakter"] = adaylar[0]
+    return bl
+
+
 def dogrula_blocking(bl: dict, shots: dict) -> tuple[list[str], list[str]]:
     hatalar = [f"şema: {'/'.join(map(str, e.path)) or '(kök)'}: {e.message}"
                for e in jsonschema.Draft202012Validator(json.loads(_oku(SEMA))).iter_errors(bl)]
@@ -117,12 +132,12 @@ def blokla(sahne: dict, shots: dict, cikti: Path, saglayici: str = "deepseek",
 
     m = blok_mesajlari(sahne, shots, geri_bildirim, onceki)
     bl, bilgi = sor_json(m["system"], m["user"], saglayici)
-    hatalar, uyarilar = dogrula_blocking(bl, shots)
+    hatalar, uyarilar = dogrula_blocking(onar_blocking(bl, shots), shots)
     if hatalar:  # bir düzeltme turu
         m = blok_mesajlari(sahne, shots, (geri_bildirim or []) + hatalar, bl)
         bl, bilgi2 = sor_json(m["system"], m["user"], saglayici)
         bilgi["sure_sn"] += bilgi2["sure_sn"]
-        hatalar, uyarilar = dogrula_blocking(bl, shots)
+        hatalar, uyarilar = dogrula_blocking(onar_blocking(bl, shots), shots)
     _yaz(cikti / "blocking.json", bl)
     print(f"[blocking] {bilgi['sure_sn']} sn | {len(hatalar)} hata, {len(uyarilar)} uyarı")
     for x in hatalar:

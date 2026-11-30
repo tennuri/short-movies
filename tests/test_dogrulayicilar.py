@@ -218,3 +218,11 @@ def test_iskelet_sahnede_olmayan_karakteri_dusurur():
     cevap = {"shots": [{"size": "x", "angle": "x", "movement": "x", "characters": [], "lip_sync": False,
                         "dialogue": None, "kaynak_satirlar": [1]}]}
     assert shot_list.iskeleti_uygula(cevap, [dict(cam, characters=["a", "b"])], sahne)["shots"][0]["characters"] == ["a"]
+
+
+def test_previz_omuz_karakteri_onarilir():
+    import previz
+
+    shots = {"shots": [{"shot": 1, "size": "over-the-shoulder"}]}
+    bl = {"shots": [{"shot": 1, "ozne": "a", "omuz_karakter": "x", "yerlesim": [{"karakter_id": "a"}, {"karakter_id": "b"}]}]}
+    assert previz.onar_blocking(bl, shots)["shots"][0]["omuz_karakter"] == "b"
