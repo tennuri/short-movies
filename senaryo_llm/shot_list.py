@@ -39,6 +39,11 @@ KAMERA_TERIMI = re.compile(
 TURKCE_HARF = re.compile(r"[çğıöşüÇĞİÖŞÜ]")
 # Kadraj dışı olaya atıf: "At the scream, ...", "After she runs ..." (shot_sistem_prompt kural 5). Olay önce kendi planında görünmeli.
 KADRAJ_DISI_ATIF = re.compile(r"^\s*(at the|after|following|upon|in response to|as soon as|once)\b", re.I)
+# Belirsiz özne: olayın kaynağı görünmüyor ve kimin olduğu söylenmiyor (In His Shadows: "a voice comes from above him",
+# "a woman's hand slides into the light", "follows something moving"). Karakter adıyla anılmalı, kadrajda görünmeli.
+BELIRSIZ_OZNE = re.compile(
+    r"\b(a voice|someone|somebody|something (?:moving|approaching|stirring)|an? (?:woman|man|person|figure)'s (?:hand|voice|arm|silhouette))\b",
+    re.I)
 
 
 def _oku(yol: Path) -> str:
@@ -273,6 +278,10 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_P
         if beklenen and sh["duration_s"] > max(6.0, 2 * beklenen + 2):  # Kaşağı: aynı an plan boyunca uzatılıyordu
             hatalar.append(f"shot {no}: {sh['duration_s']:g} sn, kaynak satırların tahmini süresi {beklenen:g} sn; "
                            "an gereğinden uzatılmış, süreyi kısalt (jüri uzayan anları reddediyor)")
+        belirsiz = BELIRSIZ_OZNE.search(sh["action"])
+        if belirsiz:
+            hatalar.append(f"shot {no}: action'da belirsiz özne '{belirsiz.group(0)}'; kişiyi adıyla an ve characters'a ekle "
+                           "(kadrajda görünmeyen kaynak yok)")
         if KADRAJ_DISI_ATIF.match(sh["action"]):
             hatalar.append(f"shot {no}: action kadraj dışı bir olaya atıfla başlıyor ('{sh['action'][:40]}'); "
                            "o olayı önce kendi planında göster")

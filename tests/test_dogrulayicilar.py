@@ -155,3 +155,10 @@ def test_iskelet_ayni_kameralı_ardisik_cekimleri_indirir():
     sahne["satirlar"] += [{"satir_no": n, "tip": "aksiyon"} for n in (3, 4, 5, 6)]
     planlar = shot_list.iskelet_duz([{"satirlar": [1, 6], "cekimler": [dict(kamera)] * 5}], sahne)
     assert len(planlar) == 3                      # 6 aksiyon ≥ 3 plan; fazlası inmez gerekenin altına
+
+
+def test_shot_action_belirsiz_ozne_hata(oku):
+    cevap = oku("cikti_shot_S02.json")
+    cevap["shots"][1]["action"] = "A woman's hand slides into the edge of the light."
+    hatalar, _ = shot_list.dogrula_shot(cevap, oku("ornek_sahne_S02.json"))
+    assert any("belirsiz özne" in h for h in hatalar)
