@@ -31,6 +31,18 @@ NEGATIF = ("text, letters, words, subtitles, captions, writing, watermark, logo,
            "childish, toddler, chibi, oversized head, 3d render, cgi, anime, deformed hands, ugly")
 
 
+# Tek LTX klibinin azami süresi (sn). Plan daha uzunsa klip bu süreyle üretilir, kurgu son kareyi dondurarak
+# planı doldurur; kayıtta "kirpildi" yazar. 12 sn: gözlenen en uzun başarılı klip (Zoraki b01, 2026-11-27).
+# Watcher proje.json "azami_klip_sn" alanından ayarlar; None = sınır yok.
+AZAMI_KLIP_SN: float | None = 12
+
+
+def klip_suresi(sh: dict) -> int:
+    """LTX süresi tam saniye (kare = süre x 24 + 1); kurgu.py fazlasını kırpar."""
+    s = max(2, math.ceil(sh["duration_s"]))
+    return min(s, math.floor(AZAMI_KLIP_SN)) if AZAMI_KLIP_SN else s
+
+
 # Proje dili (watcher proje.json "dil" alanından ayarlar). "en": replik İngilizce, tırnak içinde, LTX sesi üretir.
 DIL = "tr"
 # LTX 2.5 prompt skill'i (github.com/benjiyaya/LTX-2.5-Agent-Prompt-Skill, MIT; yerelde ltx_skill/):
@@ -168,8 +180,7 @@ def is_olustur(sablon: dict, adres: dict, sh: dict, prompt: str, gorsel_adi: str
         wf[k]["inputs"]["text"] = NEGATIF
     wf[adres["gorsel"]]["inputs"]["image"] = gorsel_adi
     wf[adres["t2v"]]["inputs"]["value"] = not i2v
-    # LTX süresi tam saniye (kare = süre x 24 + 1); kurgu.py fazlasını kırpar.
-    wf[adres["sure"]]["inputs"]["value"] = max(2, math.ceil(sh["duration_s"]))
+    wf[adres["sure"]]["inputs"]["value"] = klip_suresi(sh)
     for i, k in enumerate(adres["seed"]):
         wf[k]["inputs"]["noise_seed"] = seed + i
     wf[adres["kayit"]]["inputs"]["filename_prefix"] = f"{on_ek}/shot_{sh['shot']:02d}"
@@ -200,7 +211,10 @@ def uret(veri: dict, bible: dict, cikti: Path, kareler: Path | None = None, comf
         kare = kareler / f"shot_{n:02d}.png" if kareler else None
         i2v = bool(kare and kare.exists())
         prompt = hazir.get(str(n)) or video_promptu(sh, bible)
-        kayit = {"kip": "i2v" if i2v else "t2v", "sure_s": max(2, math.ceil(sh["duration_s"])), "prompt": prompt}
+        kayit = {"kip": "i2v" if i2v else "t2v", "sure_s": klip_suresi(sh), "prompt": prompt}
+        if kayit["sure_s"] < sh["duration_s"]:
+            kayit["kirpildi"] = f"plan {sh['duration_s']:g} sn, klip {kayit['sure_s']} sn (azami_klip_sn); kurgu son kareyi dondurur"
+            print(f"[video] UYARI shot {n}: {kayit['kirpildi']}", flush=True)
         t = time.time()
         if dry_run:
             wf = is_olustur(sablon, adres, sh, prompt, kare.name if i2v else "yer_tutucu.png", i2v, seed + n, on_ek)

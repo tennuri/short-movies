@@ -118,3 +118,29 @@ def test_juri1_degerlendir_llm_py_uzerinden(oku, tmp_path, monkeypatch):
                           saglayici="deepseek")
     assert cagrilar == [("deepseek", juri1.KARE_SAYISI)]
     assert r["karar"] == "yeniden_uret" and r["model_bilgi"]["model"] == "sahte"
+
+
+def test_klip_suresi_azami(monkeypatch):
+    import video_uret
+
+    monkeypatch.setattr(video_uret, "AZAMI_KLIP_SN", 12)
+    assert video_uret.klip_suresi({"duration_s": 1.2}) == 2
+    assert video_uret.klip_suresi({"duration_s": 7.3}) == 8
+    assert video_uret.klip_suresi({"duration_s": 20}) == 12
+    monkeypatch.setattr(video_uret, "AZAMI_KLIP_SN", None)
+    assert video_uret.klip_suresi({"duration_s": 20}) == 20
+
+
+def test_kisa_klip_plan_suresine_uzatilir(tmp_path):
+    """Klip plandan 5 sn'den fazla kısaysa görüntü erken bitiyordu (tpad stop_duration=5)."""
+    import subprocess
+
+    import kurgu
+
+    klip, cikti = tmp_path / "k.mp4", tmp_path / "o.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=144x256:rate=24:duration=2",
+                    "-pix_fmt", "yuv420p", str(klip)], check=True)
+    kurgu.klip_parcasi(klip, 10.0, cikti)
+    sureler = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=duration", "-of", "csv=p=0",
+                              str(cikti)], capture_output=True, text=True, check=True).stdout.split()
+    assert all(abs(float(s) - 10.0) < 0.1 for s in sureler)

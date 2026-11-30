@@ -76,10 +76,11 @@ def kaynak_bul(s: dict, klipler: Path | None, kareler: Path | None, previz: Path
 # ---------------------------------------------------------------- parça üretimi
 
 def klip_parcasi(kaynak: Path, t: float, cikti: Path, bas: float = 0.0) -> None:
-    # Klip kısa kalırsa son kare dondurulur, ses sessizlikle uzatılır. bas: kurgu kararıyla kırpılan başlangıç.
+    # Klip kısa kalırsa son kare dondurulur, ses sessizlikle uzatılır (tpad plan süresi kadar, -t keser; eskiden 5 sn
+    # sonra görüntü bitiyor, ses sürüyordu). bas: kurgu kararıyla kırpılan başlangıç.
     ss = ["-ss", f"{bas:.3f}"] if bas > 0 else []
     vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS},setsar=1,"
-          f"tpad=stop_mode=clone:stop_duration=5")
+          f"tpad=stop_mode=clone:stop_duration={t:.3f}")
     if ses_var_mi(kaynak):
         ff([*ss, "-i", str(kaynak), "-t", f"{t:.3f}", "-vf", vf, "-af", "apad", *ENC, str(cikti)])
     else:

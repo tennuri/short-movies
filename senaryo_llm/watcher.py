@@ -188,6 +188,8 @@ class Watcher:
                               "instruction in this prompt that asks for Turkish. JSON keys and enum values stay "
                               "exactly as the schema defines them.")
         video_uret.DIL = self.ayar.get("dil", "tr")
+        if "azami_klip_sn" in self.ayar:
+            video_uret.AZAMI_KLIP_SN = self.ayar["azami_klip_sn"]
         import kare_uret
         kare_uret.KARE_MODELI = self.ayar.get("kare_modeli") or "ltx"
         ek = self.ayar.get("negatif_ek")
@@ -536,6 +538,10 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
         ilkler = [dict(x, ad=re.sub(r"\s*\(.*?\)", "", x["ad"]).strip()) for x in ilkler
                   if x["karakter_id"] not in etiketsiz]
         yaz(k / "isim_baloncuklari.json", ilkler)  # 9 · Ses ve grafik aşaması okuyacak
+        import video_uret
+        uzun = [s["shot"] for s in bolum["shots"] if video_uret.klip_suresi(s) < s["duration_s"]]
+        if uzun:  # GPU'dan önce görünsün: bu planların klibi kısa kalacak, kurgu son kareyi donduracak
+            w.olay("uzun_plan", shots=uzun, azami_klip_sn=video_uret.AZAMI_KLIP_SN)
         return {"plan": len(bolum["shots"]), "sure_s": bolum["shots"][-1]["end_s"], "ilk_gorunum": len(ilkler)}
 
     w.calistir(f"b{n:02d}.birlestir", birlestir)
@@ -603,6 +609,9 @@ def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool) -> list[int]:
             t = time.time()
             r = video_uret.uret(bolum, oku(w.proje / "bible.json"), klipler, k / "kareler", url, numaralar=eksik)
             w.gpu_kaydi(time.time() - t, f"video klipleri ({len(eksik)})")
+            kirpilan = {n: x["kirpildi"] for n, x in r["klipler"].items() if x.get("kirpildi")}
+            if kirpilan:
+                w.olay("klip_kirpildi", shots=kirpilan)
             eksik = [s["shot"] for s in bolum["shots"] if kaynak_bul(s, klipler, None, None)[0] != "klip"]
             if eksik:
                 w.olay("video_eksik", shots=eksik,
