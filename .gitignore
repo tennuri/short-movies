@@ -9,6 +9,7 @@ juri1_test_sonuclar.jsonl
 .ruff_cache/
 
 # Yerel çalışma: repoya girmez (telif, boyut)
+.watcher.kilit
 senaryo_llm/kitaplar/
 senaryo_llm/diziler/
 senaryo_llm/animatik/

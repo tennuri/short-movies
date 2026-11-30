@@ -63,3 +63,28 @@ def test_cli_yeni_onay_durum(tmp_path, capsys):
     assert watcher.main(["onay", str(p), "baslangic"]) == 0
     assert watcher.main(["durum", str(p)]) == 0
     assert "baslangic_onayi" in capsys.readouterr().out
+
+
+def test_yarida_kalan_asama_yeniden_baslar(w):
+    """Süreç ölünce aşama "calisiyor"da kalıyordu; elle `cozuldu` gerekiyordu (In His Shadows b01.video)."""
+    w.ayarla("b01.video", "calisiyor")
+    assert w.kilit_al()  # kilit bizde: "calisiyor" bir önceki süreçten kalmıştır
+    assert w.yarida_kalanlari_sifirla() == ["b01.video"]
+    assert w.asama("b01.video")["durum"] == "yeniden"
+    w.kilit_birak()
+
+
+def test_ikinci_watcher_baslamaz(w):
+    import kilit
+
+    assert w.kilit_al()
+    assert not kilit.Kilit(w.proje / ".watcher.kilit").al()  # aynı süreçte ikinci tutucu da reddedilir
+    assert kilit.Kilit.canli_mi(w.proje / ".watcher.kilit")
+    w.kilit_birak()
+    assert not kilit.Kilit.canli_mi(w.proje / ".watcher.kilit")
+
+
+def test_durum_yanlis_yolda_proje_kurmaz(tmp_path, capsys):
+    assert watcher.main(["durum", str(tmp_path / "yok")]) == 2
+    assert not (tmp_path / "yok").exists()
+    assert "proje.json yok" in capsys.readouterr().out

@@ -38,6 +38,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import ayarlar
+from kilit import Kilit
 
 KLASOR = Path(__file__).parent
 DURUMLAR = ("bekliyor", "calisiyor", "tamam", "hata", "dis_bekliyor", "insan_bekliyor", "atlandi", "yeniden")
@@ -147,6 +148,26 @@ class Watcher:
 
         sarili._watcher = True
         llm.sor = sarili
+
+    # ---------------------------------------------------------------- kesintiye dayanıklılık
+    def kilit_al(self) -> bool:
+        """Aynı projede ikinci watcher başlamasın. Dosya kilidi süreç ölünce düştüğü için kilit alınabiliyorsa
+        önceki koşu bitmiş ya da yarıda kalmıştır."""
+        self._kilit = Kilit(self.proje / ".watcher.kilit")
+        return self._kilit.al()
+
+    def kilit_birak(self) -> None:
+        if getattr(self, "_kilit", None):
+            self._kilit.birak()
+
+    def yarida_kalanlari_sifirla(self) -> list[str]:
+        """Kilit bizdeyken "calisiyor" görünen her aşama önceki süreçten kalmıştır: "yeniden" yapılır, elle
+        `cozuldu` gerekmez (In His Shadows b01.video, 2026-11-30)."""
+        kalan = [ad for ad, a in self.durum["asamalar"].items() if a["durum"] == "calisiyor"]
+        for ad in kalan:
+            self.ayarla(ad, "yeniden", neden="önceki koşu yarıda kalmıştı (süreç yok), baştan başlıyor")
+            self.olay("yarida_kalan", asama=ad)
+        return kalan
 
     # ---------------------------------------------------------------- eskalasyon
     def eskale(self, neden: str, baglam: dict | None = None) -> None:
@@ -261,8 +282,11 @@ class Watcher:
                     + (f" / bütçe {self.ayar['butce_usd']} $" if self.ayar["butce_usd"] is not None else "")]
         simge = {"tamam": "✓", "hata": "✗", "dis_bekliyor": "…", "insan_bekliyor": "!", "calisiyor": "▶",
                  "atlandi": "-", "bekliyor": " ", "yeniden": "↻"}
+        canli = Kilit.canli_mi(self.proje / ".watcher.kilit")
         for ad, a in self.durum["asamalar"].items():
             ek = a.get("neden") or ""
+            if a["durum"] == "calisiyor" and not canli:
+                a = {**a, "neden": "süreç yok, yarıda kalmış (calistir yeniden başlatır)"}
             satirlar.append(f"  [{simge.get(a['durum'], '?')}] {ad:28s} {a['durum']:15s} deneme {a.get('deneme', 0)}"
                             + (f"  {a.get('sure_sn')} sn" if a.get("sure_sn") else "") + (f"  — {ek[:90]}" if ek else ""))
         ilkler = [f"{k['ad']} (b{k['ilk_gorunum']['bolum']} shot {k['ilk_gorunum']['shot']})"
@@ -486,13 +510,15 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
 
                 cevap, _ = sor_json(m["system"], m["user"], w.ayar["saglayici"])
                 hatalar, _ = shot_list.dogrula_shot(sabitle(cevap), sahneler[sid], iskelet=iskelet)
-                if hatalar:
+                for _tur in range(int(w.ayar.get("shot_duzeltme_turu", 3))):  # tek tur yetmiyordu (In His Shadows S02)
+                    if not hatalar:
+                        break
                     cevap, _ = sor_json(m["system"], m["user"] + "\n\nÖnceki cevabın hataları (düzelt):\n- "
                                         + "\n- ".join(hatalar) + "\n\nÖnceki cevap:\n" + json.dumps(cevap, ensure_ascii=False),
                                         w.ayar["saglayici"])
                     hatalar, _ = shot_list.dogrula_shot(sabitle(cevap), sahneler[sid], iskelet=iskelet)
-                    if hatalar:
-                        w.eskale(f"{sid} shot listesi doğrulamadan geçmedi", {"hatalar": hatalar})
+                if hatalar:
+                    w.eskale(f"{sid} shot listesi doğrulamadan geçmedi", {"hatalar": hatalar})
                 yaz(hedef, shot_list.video_hazirla(cevap, tur))
             return {"plan": len(oku(hedef)["shots"])}
 
@@ -778,6 +804,12 @@ def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri:
         print("Başlangıç onayı yok: önce `watcher.py onay <proje> baslangic` (kitap ve lisans insan kontrolünden geçmeli).")
         w.ayarla("baslangic_onayi", "insan_bekliyor", neden="kitap + lisans onayı bekleniyor")
         return 3
+    if not w.kilit_al():
+        print(f"Başka bir watcher bu projede çalışıyor ({w.proje / '.watcher.kilit'}); ikinci süreç başlatılmadı.")
+        return 6
+    kalan = w.yarida_kalanlari_sifirla()
+    if kalan:
+        print(f"Yarıda kalan aşamalar yeniden başlatılıyor: {', '.join(kalan)}")
     w.llm_baglan()
     yanlis = ayarlar.bilinmeyen(w.proje_ayar)
     if yanlis:  # yanlış yazılmış anahtar sessizce etkisiz kalmasın
@@ -824,6 +856,7 @@ def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri:
         return 5
     finally:
         w.kaydet()
+        w.kilit_birak()
 
 
 # ================================================================ CLI
@@ -873,6 +906,9 @@ def main(argv=None) -> int:
         w.ayarla("baslangic_onayi", "insan_bekliyor", neden="kitap + lisans onayı bekleniyor")
         print(f"Proje kuruldu: {a.proje}. Lisansı kontrol edip: python watcher.py onay {a.proje} baslangic")
         return 0
+    if not (a.proje / "proje.json").exists():  # "durum in_his_shadows" gibi yanlış yol sessizce boş proje kurmasın
+        print(f"{a.proje} bir proje klasörü değil (proje.json yok); proje adı değil yolu verin, ör. diziler/<ad>")
+        return 2
     w = Watcher(a.proje)
     if a.komut == "onay":
         ad = "baslangic_onayi" if a.ne == "baslangic" else f"b{a.bolum:02d}.son_onayi"

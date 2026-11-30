@@ -59,6 +59,7 @@ AYARLAR: list[Ayar] = [
     Ayar("script2shot", False, "shot list'ten önce script2shot v5 aşaması (bNN.s2s)"),
     Ayar("s2s_iskelet", True, "çekim bölmeyi (sayı, sıra, kamera) tamamen v5 yapsın"),
     Ayar("previz", True, "her bölümde tüm sahnelerde Blender previz (2026-11-29 kullanıcı kararı)"),
+    Ayar("shot_duzeltme_turu", 3, "shot list doğrulaması geçmezse LLM'e hata listesiyle en çok kaç düzeltme turu verilsin"),
     Ayar("juri2_azami_ret", 2, "2. jüri bu kadar ret sonra insana devreder"),
     # içerik ve dil
     Ayar("icerik_kurallari", None, "her LLM sistem istemine eklenen bağlayıcı içerik kuralları",

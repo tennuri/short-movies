@@ -56,8 +56,9 @@ python watcher.py cozuldu diziler/kasagi b01.juri2     # insana devredilen aşam
 Proje ayarlarının tam listesi, varsayılanları ve açıklamaları `senaryo_llm/ayarlar.py`'de; proje.json'da
 bilinmeyen (yanlış yazılmış) bir anahtar olursa `calistir` uyarır.
 
-Çıkış kodları: 0 bitti, 3 başlangıç onayı yok, 4 insana devredildi (`eskalasyon.md`), 5 dış kaynak bekleniyor
-(GPU pod'u, script2shot çıktısı).
+Çıkış kodları: 0 bitti, 2 proje klasörü değil, 3 başlangıç onayı yok, 4 insana devredildi (`eskalasyon.md`), 5 dış kaynak bekleniyor
+(GPU pod'u, script2shot çıktısı), 6 aynı projede başka bir watcher çalışıyor.
+Süreç yarıda ölürse (bilgisayar kapandı) "calisiyor" kalan aşama bir sonraki `calistir`'da kendiliğinden yeniden başlar.
 
 ## Testler
 
