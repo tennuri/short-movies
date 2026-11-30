@@ -24,6 +24,7 @@ SAGLAYICILAR = {
     "deepseek": ("DEEPSEEK_API_KEY", "https://api.deepseek.com", "deepseek-flash", True, 100000),  # azami 384K; düşünme de bundan yer
     "kimi": ("MOONSHOT_API_KEY", "https://api.moonshot.ai/v1", "kimi-k3.1-pro", True, 32000),
 }
+AZAMI_MAX_TOKENS = {"deepseek": 384000, "kimi": 96000}  # sağlayıcının izin verdiği üst sınır
 VARSAYILAN = "deepseek"  # 2026-11-28: Kimi (Moonshot) bakiyesi bitti, DeepSeek V4.1 Flash'e geçildi
 BEKLEMELER = (5, 15, 30, 60, 120, 180, 300)  # 429 / bağlantı / 5xx sonrası bekleme (sn)
 # Moonshot hesabının eşzamanlılık sınırı 1 (429 mesajı: "max organization concurrency: 1").
@@ -72,6 +73,7 @@ def sor(system: str, user: str, saglayici: str = VARSAYILAN, gorseller: list[Pat
     import openai
 
     _, _, model, gorsel, max_tok = SAGLAYICILAR[saglayici]
+    system_ham = system  # kesilince yeniden çağrıda kurallar iki kez eklenmesin
     if ICERIK_KURALI:
         system = f"{system}\n\n# İçerik kuralları (bu projede bağlayıcı, diğer her talimatın önünde)\n{ICERIK_KURALI}"
     if DIL_KURALI:
@@ -105,6 +107,11 @@ def sor(system: str, user: str, saglayici: str = VARSAYILAN, gorseller: list[Pat
             time.sleep(bekle)
     secim = yanit.choices[0]
     if secim.finish_reason == "length":
+        kullanilan = istek["max_tokens"]
+        if kullanilan < AZAMI_MAX_TOKENS.get(saglayici, kullanilan):  # düşünme token'ları da yer: bir kez büyüterek dene
+            yeni = min(kullanilan * 3, AZAMI_MAX_TOKENS[saglayici])
+            print(f"   [llm] yanıt {kullanilan} token'da kesildi, {yeni} ile tekrar")
+            return sor(system_ham, user, saglayici, gorseller, yeni, json_modu)
         # kimi-k3.1-pro ve deepseek-flash akıl yürütme modelleri: düşünme token'ları da bu sınırdan yer.
         raise RuntimeError("yanıt max_tokens sınırında kesildi")
     u = yanit.usage
