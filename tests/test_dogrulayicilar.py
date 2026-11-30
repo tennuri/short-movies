@@ -138,3 +138,20 @@ def test_onceki_sahnenin_son_plani_prompta_girer(oku):
     onceki = {"scene": "S01", "location": "L1", "action": "He holds the file.", "characters": ["karakter_elif"]}
     m = shot_list.prompt_olustur(oku("ornek_sahne_S02.json"), onceki_plan=onceki)
     assert "Önceki sahnenin son planı" in m["user"] and "He holds the file." in m["user"]
+
+
+def test_shot_sure_kaynak_satir_suresinden_cok_uzatilamaz(oku):
+    cevap = oku("cikti_shot_S02.json")
+    cevap["shots"][1]["duration_s"] = 14  # tahmini 2 sn
+    hatalar, _ = shot_list.dogrula_shot(cevap, oku("ornek_sahne_S02.json"))
+    assert any("gereğinden uzatılmış" in h for h in hatalar)
+
+
+def test_iskelet_ayni_kameralı_ardisik_cekimleri_indirir():
+    kamera = {"size": "Medium", "angle": "Eye level", "movement": "Static", "characters": ["a"]}
+    sahne = {"satirlar": [{"satir_no": 1, "tip": "aksiyon"}, {"satir_no": 2, "tip": "aksiyon"}]}
+    planlar = shot_list.iskelet_duz([{"satirlar": [1, 2], "cekimler": [dict(kamera), dict(kamera), dict(kamera)]}], sahne)
+    assert len(planlar) == 1                      # 2 aksiyon satırı bir plana sığar, kopyalar gereksiz
+    sahne["satirlar"] += [{"satir_no": n, "tip": "aksiyon"} for n in (3, 4, 5, 6)]
+    planlar = shot_list.iskelet_duz([{"satirlar": [1, 6], "cekimler": [dict(kamera)] * 5}], sahne)
+    assert len(planlar) == 3                      # 6 aksiyon ≥ 3 plan; fazlası inmez gerekenin altına

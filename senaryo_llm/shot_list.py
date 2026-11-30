@@ -70,9 +70,21 @@ def iskelet_duz(iskelet: list[dict], sahne: dict | None = None) -> list[dict]:
     for b in iskelet:
         a, z = b["satirlar"]
         # 2026-11-30: In His Shadows b01 — 4 aksiyon tek plana sıkışınca çığlık/kaçış gibi olaylar kayboldu
-        eksik = max(sum(1 for n in range(a, z + 1) if n in diyalog),
-                    -(-sum(1 for n in range(a, z + 1) if n in aksiyon) // AKSIYON_PLAN)) - len(b["cekimler"])
-        cekimler = b["cekimler"] + [dict(b["cekimler"][-1], kural="replik") for _ in range(max(eksik, 0))]
+        gerek = max(sum(1 for n in range(a, z + 1) if n in diyalog),
+                    -(-sum(1 for n in range(a, z + 1) if n in aksiyon) // AKSIYON_PLAN))
+        # Kaşağı b01: v5 aynı kamerayla ardışık planlar öneriyor, tek an küçük varyasyonlarla uzuyor ("17 sn aynı
+        # bekleyiş"). Kamera ve kadrajı birebir aynı ardışık çekimler, satır kapasitesi izin verdiği kadar tek plana iner.
+        sade: list[dict] = []
+        fazla = len(b["cekimler"]) - gerek
+        for c in b["cekimler"]:
+            onceki = sade[-1] if sade else None
+            if (fazla > 0 and onceki and
+                    all(onceki[k] == c[k] for k in ("size", "angle", "movement", "characters"))):
+                fazla -= 1
+                continue
+            sade.append(c)
+        eksik = gerek - len(sade)
+        cekimler = sade + [dict(sade[-1], kural="replik") for _ in range(max(eksik, 0))]
         planlar += [dict(c, satirlar=b["satirlar"]) for c in cekimler]
     return planlar
 
@@ -257,6 +269,10 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_P
         aksiyon_sayisi = sum(1 for n in sh["kaynak_satirlar"] if satirlar.get(n, {}).get("tip") == "aksiyon")
         if aksiyon_sayisi > AKSIYON_PLAN:  # 2026-11-30 In His Shadows b01: 4 aksiyon tek plana sıkışınca olaylar kayboldu
             hatalar.append(f"shot {no}: {aksiyon_sayisi} aksiyon satırı tek planda, en çok {AKSIYON_PLAN}; planı böl")
+        beklenen = sum(satirlar[n].get("tahmini_sure_sn") or 0 for n in sh["kaynak_satirlar"] if n in satirlar)
+        if beklenen and sh["duration_s"] > max(6.0, 2 * beklenen + 2):  # Kaşağı: aynı an plan boyunca uzatılıyordu
+            hatalar.append(f"shot {no}: {sh['duration_s']:g} sn, kaynak satırların tahmini süresi {beklenen:g} sn; "
+                           "an gereğinden uzatılmış, süreyi kısalt (jüri uzayan anları reddediyor)")
         if KADRAJ_DISI_ATIF.match(sh["action"]):
             hatalar.append(f"shot {no}: action kadraj dışı bir olaya atıfla başlıyor ('{sh['action'][:40]}'); "
                            "o olayı önce kendi planında göster")
