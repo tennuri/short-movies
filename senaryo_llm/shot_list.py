@@ -67,6 +67,11 @@ PLAN_BASINA_SATIR = 2  # bir kaynak satır en çok bu kadar plana bölünür (v5
 AKSIYON_PLAN = 2  # bir planın taşıyabileceği en çok aksiyon satırı
 
 
+def sahne_karakterleri(sahne: dict | None) -> set[str]:
+    return {k for s in (sahne or {}).get("satirlar", []) for k in s.get("karakter_idler", [])} | {
+        s["karakter_id"] for s in (sahne or {}).get("satirlar", []) if s.get("tip") == "diyalog"}
+
+
 def iskelet_duz(iskelet: list[dict], sahne: dict | None = None) -> list[dict]:
     """s2s_oneri.json 'yapi' (beat -> çekimler) -> düz plan listesi: her plan satır aralığı + kamera alanları.
     Plan başına tek replik kuralı: bir beat'teki diyalog satırı çekimden fazlaysa, beat'in son çekiminin kamerasıyla
@@ -97,6 +102,10 @@ def iskelet_duz(iskelet: list[dict], sahne: dict | None = None) -> list[dict]:
         eksik = gerek - len(sade)
         cekimler = sade + [dict(sade[-1], kural="replik") for _ in range(max(eksik, 0))]
         planlar += [dict(c, satirlar=b["satirlar"]) for c in cekimler]
+    if sahne:  # v5 sahnede olmayan karakter önerebiliyor (Kaşağı v3 S02: Dadaruh odada değil); iskeletten düşer
+        var = sahne_karakterleri(sahne)
+        for p in planlar:
+            p["characters"] = [k for k in p["characters"] if k in var]
     return planlar
 
 
@@ -130,7 +139,9 @@ def iskeleti_uygula(cevap: dict, planlar: list[dict], sahne: dict | None = None)
     kaynak satırlarında görünen ama v5 kadrajında olmayan karakterler eklenir."""
     for sh, c in zip(cevap.get("shots", []), planlar):
         sh["size"], sh["angle"], sh["movement"] = c["size"], c["angle"], c["movement"]
-        sh["characters"] = list(dict.fromkeys(list(c["characters"]) + satir_karakterleri(sh, sahne)))
+        var = sahne_karakterleri(sahne) if sahne else None
+        v5 = [k for k in c["characters"] if var is None or k in var]
+        sh["characters"] = list(dict.fromkeys(v5 + satir_karakterleri(sh, sahne)))
         d = sh.get("dialogue") or {}
         if sh.get("lip_sync") and sh["size"] in GENIS_KADRAJ:
             sh["size"] = "medium close-up"  # konuşan yüz okunmalı: v5'in geniş kadrajı replik planında yakınlaştırılır

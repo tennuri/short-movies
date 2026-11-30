@@ -208,3 +208,13 @@ def test_plan_sahneler_arasi_baglanti_zorunlu():
     plan["sahneler"][1]["onceki_sahneden"] = ""
     hatalar = dogrula.dogrula(plan)[0]
     assert any("olay_orgusu eksik" in h for h in hatalar) and any("onceki_sahneden boş" in h for h in hatalar)
+
+
+def test_iskelet_sahnede_olmayan_karakteri_dusurur():
+    sahne = {"satirlar": [{"satir_no": 1, "tip": "aksiyon", "karakter_idler": ["a"], "metin": "x"}]}
+    cam = {"size": "medium shot", "angle": "eye level", "movement": "static"}
+    iskelet = [{"satirlar": [1, 1], "cekimler": [dict(cam, characters=["a", "b"])]}]
+    assert shot_list.iskelet_duz(iskelet, sahne)[0]["characters"] == ["a"]
+    cevap = {"shots": [{"size": "x", "angle": "x", "movement": "x", "characters": [], "lip_sync": False,
+                        "dialogue": None, "kaynak_satirlar": [1]}]}
+    assert shot_list.iskeleti_uygula(cevap, [dict(cam, characters=["a", "b"])], sahne)["shots"][0]["characters"] == ["a"]
