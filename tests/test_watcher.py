@@ -1,0 +1,65 @@
+"""Watcher durum makinesi: geçici proje klasöründe, LLM ve GPU yok."""
+import json
+
+import pytest
+
+import watcher
+
+
+@pytest.fixture
+def w(tmp_path):
+    (tmp_path / "proje.json").write_text(json.dumps({"dizi_id": "test", "butce_usd": 1.0}), encoding="utf-8")
+    return watcher.Watcher(tmp_path)
+
+
+def test_basarili_asama_bir_kez_calisir(w):
+    sayac = []
+    assert w.calistir("a", lambda: sayac.append(1) or {"ok": 1}) == {"ok": 1}
+    assert w.calistir("a", lambda: sayac.append(1) or {"ok": 2}) == {"ok": 1}  # idempotent
+    assert sayac == [1] and w.asama("a")["durum"] == "tamam"
+
+
+def test_hata_yeniden_denenir_sonra_eskale(w):
+    def bozuk():
+        raise RuntimeError("bozuk")
+
+    with pytest.raises(watcher.Eskalasyon):
+        w.calistir("a", bozuk, yeniden_dene=1)
+    assert w.asama("a")["durum"] == "insan_bekliyor" and w.asama("a")["deneme"] == 2
+    assert "bozuk" in (w.proje / "eskalasyon.md").read_text(encoding="utf-8")
+    with pytest.raises(watcher.Eskalasyon):  # insan çözene kadar çalışmaz
+        w.calistir("a", lambda: 1)
+
+
+def test_dis_bekliyor(w):
+    def bekle():
+        raise watcher.DisBekliyor("GPU yok")
+
+    with pytest.raises(watcher.DisBekliyor):
+        w.calistir("a", bekle)
+    assert w.asama("a")["durum"] == "dis_bekliyor"
+
+
+def test_butce_asimi_eskale(w):
+    w.ayar["gpu_saat_usd"] = 3600.0  # saniyesi 1 $
+    with pytest.raises(watcher.Eskalasyon):
+        w.gpu_kaydi(2.0, "test")
+
+
+def test_durum_dosyalari_yazilir(w):
+    w.calistir("a", lambda: 1)
+    durum = json.loads((w.proje / "durum.json").read_text(encoding="utf-8"))
+    assert durum["asamalar"]["a"]["durum"] == "tamam"
+    olaylar = [json.loads(s) for s in (w.proje / "olaylar.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [o["tur"] for o in olaylar] == ["basla", "bitti"]
+
+
+def test_cli_yeni_onay_durum(tmp_path, capsys):
+    kitap = tmp_path / "kitap.txt"
+    kitap.write_text("metin", encoding="utf-8")
+    p = tmp_path / "proje"
+    assert watcher.main(["yeni", str(p), "--dizi-id", "t", "--kitap", str(kitap), "--eser", "E", "--yazar", "Y",
+                         "--lisans", "Kamu malı"]) == 0
+    assert watcher.main(["onay", str(p), "baslangic"]) == 0
+    assert watcher.main(["durum", str(p)]) == 0
+    assert "baslangic_onayi" in capsys.readouterr().out

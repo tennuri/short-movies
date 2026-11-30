@@ -5,3 +5,5 @@ ring_kareler/
 *_ring*
 juri1_sonuclar.jsonl
 juri1_test_sonuclar.jsonl
+.pytest_cache/
+.ruff_cache/
