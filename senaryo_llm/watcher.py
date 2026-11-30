@@ -823,6 +823,8 @@ def asama_ses(w: Watcher, bolum: dict, video: Path, n: int) -> None:
         if w.ayar.get("tts", True):  # yerel Piper, CPU; GPU gerekmez
             import seslendirme
 
+            if w.ayar.get("tts_python"):
+                os.environ["PIPER_PYTHON"] = str(w.ayar["tts_python"])
             tts = seslendirme.uret(seslendirme.satirlari_cikar(rapor, bolum["shots"], oku(w.proje / "bible.json")),
                                    k / "ses", w.ayar.get("tts_sesleri") or {},
                                    Path(w.ayar["tts_model_klasoru"]) if w.ayar.get("tts_model_klasoru") else None)

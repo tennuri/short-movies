@@ -71,13 +71,21 @@ def ses_sec(satir: dict, sesler: dict) -> dict:
     return v
 
 
+def piper_python() -> str:
+    """Piper ayrı bir venv'de kurulu olabilir (Windows: Python 3.13 venv); PIPER_PYTHON ya da proje.json tts_python."""
+    return os.environ.get("PIPER_PYTHON") or sys.executable
+
+
 def piper_calisir() -> bool:
-    r = subprocess.run([sys.executable, "-c", "import piper"], capture_output=True)
+    try:
+        r = subprocess.run([piper_python(), "-c", "import piper"], capture_output=True)
+    except OSError:
+        return False
     return r.returncode == 0
 
 
 def sentezle(metin: str, model: Path, cikti: Path) -> None:
-    r = subprocess.run([sys.executable, "-m", "piper", "--model", str(model), "--output_file", str(cikti)],
+    r = subprocess.run([piper_python(), "-m", "piper", "--model", str(model), "--output_file", str(cikti)],
                        input=metin, capture_output=True, text=True, encoding="utf-8")
     if r.returncode or not cikti.exists():
         raise RuntimeError(f"piper: {r.stderr.strip()[-300:]}")

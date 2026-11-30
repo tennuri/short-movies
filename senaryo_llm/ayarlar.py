@@ -66,6 +66,7 @@ AYARLAR: list[Ayar] = [
     Ayar("tts", True, "replik ve anlatıcı satırları yerel Piper TTS ile seslendirilsin (ses aşaması); kurulu değilse uyarı verip geçer"),
     Ayar("tts_sesleri", {}, "karakter_id | anlatici | cocuk | varsayilan -> {model: 'tr_TR-fahrettin-medium', perde: 1.0}"),
     Ayar("tts_model_klasoru", None, "Piper .onnx modellerinin klasörü (PIPER_MODELLERI ortam değişkeni de olur)"),
+    Ayar("tts_python", None, "Piper'ın kurulu olduğu Python (ayrı venv ise); PIPER_PYTHON ortam değişkeni de olur"),
     # içerik ve dil
     Ayar("icerik_kurallari", None, "her LLM sistem istemine eklenen bağlayıcı içerik kuralları",
          ("llm.ICERIK_KURALI",), lambda v, _: {"llm.ICERIK_KURALI": v or None}),
