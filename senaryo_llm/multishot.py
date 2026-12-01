@@ -1,0 +1,122 @@
+"""Multishot prompt'lar: ardışık 3-4 planı tek bir 8-12 sn'lik LTX üretimine (T2V) toplar.
+
+Neden: "Zoraki Evlilik" (v5 → elle yazılmış multishot prompt → T2V, 10-12 sn klip) kasagi_v3'ün tek plan / tek kare / I2V
+hattından belirgin daha iyi çıktı. LTX birkaç çekimi tek üretimde yaptığında yüz, set ve ışık klip içinde kendiliğinden
+tutarlı kalıyor ve kesmeler doğal oluyor. Bu modül plan listesinden aynı biçimde prompt üretir:
+
+    <ölçek/kamera/ışık cümlesi>: <karakter kısa tarifi> <eylem>. A hard cut transitions to <ölçek/kamera>: <eylem>. ...
+    Audio: <ortam sesi>.
+
+Karakter tarifi ilk geçtiği yerde kısa ve doğal verilir, sonra adıyla anılır (eylem metni zaten ad kullanıyor).
+Replik metni prompt'a girmez (seslendirme.py Türkçe TTS ile basar); konuşan kişi "speaks" ile işaretlenir.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+AZAMI_GRUP_SN = 12.0
+ASGARI_GRUP_SN = 6.0
+AZAMI_PLAN_GRUPTA = 4
+KISA_TARIF_KELIME = 22
+
+
+def gruplar(shots: list[dict], azami_sn: float = AZAMI_GRUP_SN, azami_plan: int = AZAMI_PLAN_GRUPTA) -> list[list[dict]]:
+    """Aynı sahnedeki ardışık planlar toplam süre azami_sn'yi aşmayacak biçimde gruplanır."""
+    cikis: list[list[dict]] = []
+    simdiki: list[dict] = []
+    toplam = 0.0
+    for s in shots:
+        d = float(s["duration_s"])
+        yeni_grup = simdiki and (s.get("scene") != simdiki[-1].get("scene") or toplam + d > azami_sn
+                                 or len(simdiki) >= azami_plan)
+        if yeni_grup:
+            cikis.append(simdiki)
+            simdiki, toplam = [], 0.0
+        simdiki.append(s)
+        toplam += d
+    if simdiki:
+        cikis.append(simdiki)
+    return cikis
+
+
+def kisa_tarif(visual: str, kelime: int = KISA_TARIF_KELIME) -> str:
+    """Bible'daki uzun görünüş tarifinin ilk cümlesinden kısa, doğal bir tarif (kıyafet envanteri atılır)."""
+    ilk = re.split(r"(?<=[.;])\s", visual.strip())[0].rstrip(".;")
+    ilk = re.split(r",\s*(?:wearing|dressed|in an?|with (?:his|her|their) (?:hands|knees))\b", ilk, maxsplit=1, flags=re.I)[0]
+    ilk = ilk[0].lower() + ilk[1:] if ilk else ilk
+    return " ".join(ilk.split()[:kelime]).rstrip(",")
+
+
+def _olcek(sh: dict) -> str:
+    kamera = sh["movement"] if sh["movement"] != "static" else "static"
+    return f"{sh['size']} at {sh['angle']}, {kamera}"
+
+
+def _eylem(sh: dict) -> str:
+    e = sh["action"].strip().rstrip(".")
+    d = sh.get("dialogue") or {}
+    if d.get("line") and sh.get("lip_sync"):
+        e += f"; {d.get('speaker_ad', 'the speaker')} speaks, lips moving clearly"
+    return e
+
+
+def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None) -> str:
+    kar = {c["id"]: c for c in bible.get("characters", [])}
+    tanitildi: set[str] = set()
+    parcalar = []
+    for i, sh in enumerate(grup):
+        ad = {k: kar[k]["name"] for k in sh.get("characters", []) if k in kar}
+        d = sh.get("dialogue")
+        if d:
+            sh = dict(sh, dialogue=dict(d, speaker_ad=ad.get(d["speaker"], d["speaker"])))
+        tarifler = []
+        for k in sh.get("characters", []):
+            if k in kar and k not in tanitildi:
+                tanitildi.add(k)
+                tarifler.append(f"{kar[k]['name']} is {kisa_tarif(kar[k]['visual'])}")
+        on = (". ".join(tarifler) + ". ") if tarifler else ""
+        giris = _olcek(sh)
+        if i == 0:
+            isik = sh.get("lighting", "").strip().rstrip(".")
+            mekan = f" in {mekan_ozeti}" if mekan_ozeti else ""
+            parcalar.append(f"{giris.capitalize()}, {isik}{mekan}: {on}{_eylem(sh)}")
+        else:
+            parcalar.append(f"A hard cut transitions to a {giris}: {on}{_eylem(sh)}")
+    sesler = "; ".join(dict.fromkeys(s.get("audio", "").strip().rstrip(".") for s in grup if s.get("audio")))
+    metin = ". ".join(p.rstrip(".") for p in parcalar) + "."
+    if sesler:
+        metin += f" Audio: {sesler}."
+    return metin
+
+
+def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None) -> list[dict]:
+    cikis = []
+    for i, g in enumerate(gruplar(bolum["shots"]), 1):
+        cikis.append({"grup": i, "shots": [s["shot"] for s in g], "scene": g[0].get("scene"),
+                      "sure_s": round(sum(float(s["duration_s"]) for s in g), 1),
+                      "prompt": prompt_olustur(g, bible, mekan_ozeti)})
+    return cikis
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Plan listesinden multishot LTX prompt'ları üret")
+    ap.add_argument("shots", type=Path, help="bolum_shots.json")
+    ap.add_argument("--bible", type=Path, required=True)
+    ap.add_argument("--ilk", type=int, help="yalnızca ilk N plan (deneme)")
+    ap.add_argument("--cikti", type=Path, required=True)
+    a = ap.parse_args(argv)
+    bolum = json.loads(a.shots.read_text(encoding="utf-8"))
+    if a.ilk:
+        bolum = dict(bolum, shots=bolum["shots"][:a.ilk])
+    sonuc = olustur(bolum, json.loads(a.bible.read_text(encoding="utf-8")))
+    a.cikti.write_text(json.dumps(sonuc, ensure_ascii=False, indent=2), encoding="utf-8")
+    for g in sonuc:
+        print(f"grup {g['grup']}: planlar {g['shots']} ({g['sure_s']} sn)\n  {g['prompt']}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
