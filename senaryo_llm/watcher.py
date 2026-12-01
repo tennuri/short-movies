@@ -648,6 +648,37 @@ def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool, sinir: int | No
     return eksik
 
 
+def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik: bool, sinir: int | None = None) -> int:
+    """Multishot T2V: ardışık planlar tek klipte (grup_NN.mp4). Dönen: eksik grup sayısı."""
+    import multishot
+
+    k = bolum_klasoru(w, n)
+    klipler = k / "klipler"
+    gruplar = multishot.olustur(bolum, bible)
+    url = os.environ.get("COMFY_URL") or w.ayar.get("comfy_url")
+
+    def eksik_gruplar():
+        return [g["grup"] for g in gruplar if not (klipler / f"grup_{g['grup']:02d}.mp4").exists()]
+
+    def is_():
+        eksik = eksik_gruplar()
+        if eksik and url:
+            import video_uret
+
+            t = time.time()
+            b = w.ayar.get("multishot_boyut")
+            video_uret.uret_multishot(bolum, bible, klipler, url, azami_grup=sinir,
+                                      boyut=tuple(b) if b else None)
+            w.gpu_kaydi(time.time() - t, f"multishot klipleri ({len(eksik)} grup)")
+            eksik = eksik_gruplar()
+        if eksik and not animatik and not sinir:
+            raise DisBekliyor(f"{len(eksik)} multishot grubu için klip yok ({klipler}): {eksik}")
+        return {"grup": len(gruplar), "eksik": eksik}
+
+    w.calistir(f"b{n:02d}.video", is_, yeniden_dene=0)
+    return len(eksik_gruplar())
+
+
 def asama_juri1(w: Watcher, bolum: dict, bible: dict, tur: dict, n: int) -> dict[int, str]:
     """Yeniden üretilmesi gereken {shot: jüri notu}; boşsa tüm klipler geçti."""
     import juri1
@@ -838,6 +869,15 @@ def asama_ses(w: Watcher, bolum: dict, video: Path, n: int) -> None:
     w.calistir(ad, is_)
 
 
+def klip_sesi_seviyesi(w: Watcher, k: Path) -> float:
+    """Klibin kendi sesi: Türkçe seslendirme (TTS) varsa LTX'in uydurma konuşması tamamen kapatılır (ayar klip_sesi ile
+    değiştirilir); yoksa 1.0."""
+    ayar = w.ayar.get("klip_sesi")
+    if ayar is not None:
+        return float(ayar)
+    return 0.0 if (oku(k / "tts_plani.json") or {}).get("konusma") else 1.0
+
+
 def asama_son_kurgu(w: Watcher, bolum: dict, video: Path, n: int) -> Path:
     import son_kurgu as sk
 
@@ -852,7 +892,7 @@ def asama_son_kurgu(w: Watcher, bolum: dict, video: Path, n: int) -> Path:
         r = sk.son_kurgu(video, oku(video.with_name(video.stem + "_kurgu.json")), oku(w.proje / "bible.json"), son,
                          sk.sahne_zamanlari(k), video.with_suffix(".srt"), oku(k / "isim_baloncuklari.json"),
                          oku(k / "muzik_plani.json"), k / "ses", bolum["shots"],
-                         (oku(k / "tts_plani.json") or {}).get("konusma"))
+                         (oku(k / "tts_plani.json") or {}).get("konusma"), klip_sesi_seviyesi(w, k))
         return {"baloncuk": len(r["baloncuklar"]), "muzik": r["muzik_girisi"], "sfx": r["sfx"], "uyari": len(r["uyarilar"])}
 
     w.calistir(ad, is_)
@@ -892,22 +932,31 @@ def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri:
             previz_sahneleri = sorted(sahneler)
         if previz_sahneleri:
             asama_previz(w, sahneler, n, previz_sahneleri)
-        try:
-            asama_kare(w, bolum, bible, tur, n)
-        except DisBekliyor:
-            if not animatik:
-                raise
+        multishot_modu = w.ayar.get("video_modu", "multishot") == "multishot"
+        if not multishot_modu:  # multishot T2V tek kare gerektirmez
+            try:
+                asama_kare(w, bolum, bible, tur, n)
+            except DisBekliyor:
+                if not animatik:
+                    raise
         if dur == "kare":
             print(f"Bölüm {n}: kare aşamasında durduruldu (--dur kare)")
             return 0
-        if dur == "video":  # deneme: ilk N klibi üret ve dur (kurgu/jüri/ses yok)
-            asama_video(w, bolum, n, True, klip_sinir)
+        if dur == "video":  # deneme: ilk N klibi (multishot: N grup) üret ve dur (kurgu/jüri/ses yok)
+            if multishot_modu:
+                asama_video_multishot(w, bolum, bible, n, True, klip_sinir)
+            else:
+                asama_video(w, bolum, n, True, klip_sinir)
             print(f"Bölüm {n}: ilk {klip_sinir or 'tüm'} klip üretildi, durduruldu (--dur video)")
             return 0
         import juri1 as juri1_modulu
 
-        for tur_no in range(1, juri1_modulu.AZAMI_DENEME + 1):
-            asama_video(w, bolum, n, animatik)
+        if multishot_modu:  # 1. jüri plan başına klip bekler; multishot'ta tek üretim, jüri 2 değerlendirir
+            asama_video_multishot(w, bolum, bible, n, animatik)
+            juri1 = False
+        for tur_no in range(1, 1 if multishot_modu else juri1_modulu.AZAMI_DENEME + 1):
+            if not multishot_modu:
+                asama_video(w, bolum, n, animatik)
             yeniden = asama_juri1(w, bolum, bible, tur, n) if juri1 else {}
             if not yeniden:
                 break

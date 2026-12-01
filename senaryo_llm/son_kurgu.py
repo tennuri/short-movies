@@ -137,7 +137,7 @@ KLIP_SESI_KONUSMADA = 0.12  # seslendirme varken klibin kendi (uydurma) konuşma
 
 
 def ses_filtresi(muzik: dict | None, ses_klasoru: Path | None, giris_sayisi: int,
-                 konusma: list[dict] | None = None) -> tuple[list[str], str, list[str]]:
+                 konusma: list[dict] | None = None, klip_sesi: float = 1.0) -> tuple[list[str], str, list[str]]:
     """(-i ile eklenecek dosyalar, filter_complex ses kısmı, uyarılar). Giriş 0: video (klip sesi).
     konusma: seslendirme.uret()["konusma"] (dosya, bas_s, son_s); ses_klasoru içinde aranır."""
     girisler, zincir, uyarilar = [], [], []
@@ -182,7 +182,9 @@ def ses_filtresi(muzik: dict | None, ses_klasoru: Path | None, giris_sayisi: int
                           f"volume={float(s.get('seviye_db', -6)):.1f}dB,adelay={int(s['bas_s'] * 1000)}:all=1[s{len(sfx_etiketleri)}]")
             sfx_etiketleri.append(f"[s{len(sfx_etiketleri)}]")
     klip = "[0:a]aformat=sample_rates=48000:channel_layouts=stereo"
-    if pencereler:  # klibin kendi konuşması seslendirme sırasında kısılır
+    if klip_sesi < 0.999:  # LTX klip sesinde uydurma konuşma üretiyor (Kaşağı v3: "tamamen farklı şeyler diyor"); ortam sesi SFX'ten gelir
+        klip += f",volume={klip_sesi:.3f}"
+    elif pencereler:  # klibin kendi konuşması seslendirme sırasında kısılır
         klip += f",volume='1-{1 - KLIP_SESI_KONUSMADA:.2f}*min(1,{'+'.join(pencereler)})':eval=frame"
     zincir.append(f"{klip},asplit=2[taban][yan]")
     son = ["[taban]"]
@@ -211,7 +213,7 @@ def ses_filtresi(muzik: dict | None, ses_klasoru: Path | None, giris_sayisi: int
 def son_kurgu(video: Path, rapor: dict, bible: dict, cikti: Path, zamanlar: dict[str, str] | None = None,
               srt: Path | None = None, baloncuklar: list[dict] | None = None, muzik: dict | None = None,
               ses_klasoru: Path | None = None, shots: list[dict] | None = None,
-              konusma: list[dict] | None = None) -> dict:
+              konusma: list[dict] | None = None, klip_sesi: float = 1.0) -> dict:
     cikti = cikti.resolve()
     tmp = Path(tempfile.mkdtemp())
     try:
@@ -228,7 +230,7 @@ def son_kurgu(video: Path, rapor: dict, bible: dict, cikti: Path, zamanlar: dict
             if f:
                 vf.append(f)
         # ffmpeg cwd=tmp çalışıyor: göreli ses yolları orada bulunmaz, mutlak yap
-        girisler, af, uyarilar = ses_filtresi(muzik, ses_klasoru.resolve() if ses_klasoru else None, 1, konusma)
+        girisler, af, uyarilar = ses_filtresi(muzik, ses_klasoru.resolve() if ses_klasoru else None, 1, konusma, klip_sesi)
         filtre = f"[0:v]{','.join(x for x in vf if x)}[vout];{af}"
         (tmp / "filtre.txt").write_text(filtre, encoding="utf-8")
         komut = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(video.resolve())]

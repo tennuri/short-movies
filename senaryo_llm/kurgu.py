@@ -53,8 +53,51 @@ def sure(s: dict) -> float:
 
 # ---------------------------------------------------------------- kaynak bulma
 
+def klip_suresi_s(yol: Path) -> float:
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(yol)],
+                       capture_output=True, text=True)
+    return float(r.stdout.strip() or 0)
+
+
+def multishot_uygula(shots: list[dict], klipler: Path | None) -> list[dict]:
+    """klipler/multishot.json varsa grup klibi (grup_NN.mp4) kapsadığı planlara bölünür: planların süreleri klibin gerçek
+    süresine ölçeklenir ve her plan klibin ardışık dilimini alır (kesintisiz akış; plan sayısı, altyazı ve seslendirme
+    zamanları plan bazında kalır)."""
+    kayit_yolu = klipler / "multishot.json" if klipler else None
+    if not kayit_yolu or not kayit_yolu.exists():
+        return shots
+    kayit = json.loads(kayit_yolu.read_text(encoding="utf-8"))
+    harita: dict[int, dict] = {}
+    for g in kayit.get("gruplar", {}).values():
+        yol = klipler / f"grup_{int(g['grup']):02d}.mp4"
+        if not yol.exists():
+            continue
+        plan = {s["shot"]: s for s in shots}
+        uyeler = [plan[n] for n in g["shots"] if n in plan]
+        if not uyeler:
+            continue
+        toplam = sum(sure(s) for s in uyeler)
+        oran = min(klip_suresi_s(yol), toplam * 1.5) / toplam if toplam else 1.0
+        bas = 0.0
+        for s in uyeler:
+            d = round(sure(s) * oran, 3)
+            harita[s["shot"]] = {"duration_s": d, "klip_bas_s": round(bas, 3), "_klip": str(yol)}
+            bas += d
+    cikis = []
+    for s in shots:
+        s = dict(s)
+        if s["shot"] in harita:
+            s.pop("start_s", None)
+            s.pop("end_s", None)
+            s.update(harita[s["shot"]])
+        cikis.append(s)
+    return cikis
+
+
 def kaynak_bul(s: dict, klipler: Path | None, kareler: Path | None, previz: Path | None) -> tuple[str, Path | None]:
     n = s["shot"]
+    if s.get("_klip") and Path(s["_klip"]).exists():
+        return "klip", Path(s["_klip"])
     if klipler and klipler.exists():
         adaylar = list(klipler.glob(f"shot_{n:02d}_*.mp4")) + list(klipler.glob(f"shot_{n:02d}.mp4"))
         if adaylar:
@@ -149,7 +192,7 @@ def kontrol(shots: list[dict]) -> list[str]:
 
 def kurgula(veri: dict, cikti: Path, klipler: Path | None = None, kareler: Path | None = None,
             previz: Path | None = None, gom: bool = False, yakinlas: bool = True) -> dict:
-    shots = veri["shots"]
+    shots = multishot_uygula(veri["shots"], klipler)
     cikti = cikti.resolve()
     tmp = Path(tempfile.mkdtemp())
     rapor = {"cikti": cikti.name, "uyarilar": kontrol(shots), "shots": []}

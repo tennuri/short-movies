@@ -98,9 +98,10 @@ def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None
             parcalar.append(f"{giris.capitalize()}, {isik}{mekan}: {on}{_eylem(sh)}")
         else:
             parcalar.append(f"A hard cut transitions to a {giris}: {on}{_eylem(sh)}")
-    parcalar_ses = [p.strip() for s in grup for p in re.split(r"[,;]", s.get("audio", "")) if p.strip()]
+    parcalar_ses = [p.strip() for s in grup for p in re.split(r"[,;]", s.get("audio", "")) if p.strip()
+                    and not re.search(r"\b(voice|voices|speech|speaks?|speaking|says?|talk\w*|whisper\w*|murmur\w*|shout\w*|call\w*|cry|cries|crying|laugh\w*|sing\w*)\b", p, re.I)]
     sesler = ", ".join(list(dict.fromkeys(parcalar_ses))[:AZAMI_SES])
-    metin = ". ".join(p.rstrip(".") for p in parcalar) + "."
+    metin = "Vertical 9:16 portrait framing. " + ". ".join(p.rstrip(".") for p in parcalar) + "."
     if sesler:
         metin += f" Audio: {sesler}."
     return metin

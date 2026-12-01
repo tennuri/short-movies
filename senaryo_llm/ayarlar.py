@@ -66,6 +66,9 @@ AYARLAR: list[Ayar] = [
     Ayar("tts", True, "replik ve anlatıcı satırları yerel Piper TTS ile seslendirilsin (ses aşaması); kurulu değilse uyarı verip geçer"),
     Ayar("tts_sesleri", {}, "karakter_id | anlatici | cocuk | varsayilan -> {model: 'tr_TR-fahrettin-medium', perde: 1.0}"),
     Ayar("tts_model_klasoru", None, "Piper .onnx modellerinin klasörü (PIPER_MODELLERI ortam değişkeni de olur)"),
+    Ayar("video_modu", "multishot", "multishot: ardışık 3-4 plan tek T2V klibi (kare aşaması yok, dikey 704x1280); tek: plan başına kare + I2V klip"),
+    Ayar("multishot_boyut", None, "multishot klip boyutu [genişlik, yükseklik]; None: 704x1280 (9:16 dikey)"),
+    Ayar("klip_sesi", None, "klibin kendi sesi (0-1); None: seslendirme varsa 0 (LTX uydurma konuşma üretiyor), yoksa 1"),
     Ayar("tts_python", None, "Piper'ın kurulu olduğu Python (ayrı venv ise); PIPER_PYTHON ortam değişkeni de olur"),
     # içerik ve dil
     Ayar("icerik_kurallari", None, "her LLM sistem istemine eklenen bağlayıcı içerik kuralları",

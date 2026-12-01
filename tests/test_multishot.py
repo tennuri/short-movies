@@ -1,3 +1,4 @@
+import json
 import multishot
 
 
@@ -40,3 +41,31 @@ def test_uzun_prompt_grubu_boler(monkeypatch):
 def test_turkce_ad_ingilizce_olur():
     bible = {"characters": [{"id": "k1", "name": "Anlatıcı", "visual": "An eight-year-old child with dark hair, wearing a vest."}]}
     assert "the child is an eight-year-old child with dark hair" in multishot.prompt_olustur([_sh(1, 3)], bible)
+
+
+def test_kurgu_multishot_klibi_planlara_bolunur(tmp_path):
+    import json
+    import subprocess
+
+    import kurgu
+
+    klipler = tmp_path / "klipler"
+    klipler.mkdir()
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=64x64:d=10:r=24",
+                    str(klipler / "grup_01.mp4")], check=True)
+    (klipler / "multishot.json").write_text(json.dumps({"gruplar": {"1": {"grup": 1, "shots": [1, 2]}}}), encoding="utf-8")
+    shots = [_sh(1, 4), _sh(2, 6), _sh(3, 3)]
+    s = kurgu.multishot_uygula(shots, klipler)
+    assert abs(s[0]["duration_s"] - 4) < 0.05 and abs(s[1]["klip_bas_s"] - 4) < 0.05 and "_klip" not in s[2]
+    assert kurgu.kaynak_bul(s[1], klipler, None, None)[0] == "klip"
+
+
+def test_uret_multishot_dry_run(tmp_path):
+    import video_uret
+
+    shots = {"dizi_id": "d", "ep": 1, "shots": [_sh(1, 4), _sh(2, 4)]}
+    r = video_uret.uret_multishot(shots, BIBLE, tmp_path, dry_run=True)
+    wf = json.loads((tmp_path / "grup_01_workflow.json").read_text(encoding="utf-8"))
+    assert r["gruplar"]["1"]["durum"] == "dry-run" and r["gruplar"]["1"]["boyut"] == [704, 1280]
+    assert any(n["inputs"].get("value") == 1280 for n in wf.values())
+    assert "Vertical 9:16" in r["gruplar"]["1"]["prompt"] and r["gruplar"]["1"]["prompt"].count("Vertical 9:16") == 1

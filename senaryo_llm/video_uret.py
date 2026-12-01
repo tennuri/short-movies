@@ -28,7 +28,7 @@ from kare_uret import SABLON, Comfy, _tek, _tip, lora_ekle, yer_tutucu
 KLASOR = Path(__file__).parent
 # LTX tırnak içindeki repliği bazen görüntüye yazı olarak basıyor (Kaşağı b01 shot 7): yazıyı negatife koy.
 NEGATIF = ("text, letters, words, subtitles, captions, writing, watermark, logo, pc game, video game, cartoon, "
-           "childish, toddler, chibi, oversized head, 3d render, cgi, anime, deformed hands, ugly")
+           "speech, talking voices, narration, childish, toddler, chibi, oversized head, 3d render, cgi, anime, deformed hands, ugly")
 
 
 # Tek LTX klibinin azami süresi (sn). Plan daha uzunsa klip bu süreyle üretilir, kurgu son kareyi dondurarak
@@ -164,6 +164,8 @@ def sablonu_hazirla(wf: dict) -> dict:
         "gorsel": _tek(wf, "LoadImage"),
         "t2v": _tek(wf, "PrimitiveBoolean", "Switch to Text to Video?"),
         "sure": _tek(wf, "PrimitiveInt", "Duration"),
+        "genislik": _tek(wf, "PrimitiveInt", "Width"),
+        "yukseklik": _tek(wf, "PrimitiveInt", "Height"),
         "seed": _tip(wf, "RandomNoise"),
         "kayit": _tek(wf, "SaveVideo"),
         "unet": _tek(wf, "UNETLoader"),
@@ -188,6 +190,72 @@ def is_olustur(sablon: dict, adres: dict, sh: dict, prompt: str, gorsel_adi: str
     wf[adres["kayit"]]["inputs"]["filename_prefix"] = f"{on_ek}/shot_{sh['shot']:02d}"
     lora_ekle(wf, adres["unet"], [l if isinstance(l, dict) else {"dosya": l} for l in sh.get("lora", [])])
     return wf
+
+
+MULTISHOT_BOYUT = (704, 1280)  # genişlik, yükseklik: 9:16 dikey reels (yatay denemede (1280, 704) kullanıldı)
+MULTISHOT_SURE = (6, 12)       # grup klibinin süre aralığı (sn)
+
+
+def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None = None, seed: int = 2025,
+                   sablon_yolu: Path = SABLON, azami_grup: int | None = None, dry_run: bool = False,
+                   ustune_yaz: bool = False, boyut: tuple[int, int] | None = None) -> dict:
+    """Ardışık 3-4 planı tek T2V klibine toplar (multishot.py): yüz, set ve ışık klip içinde kendiliğinden tutarlı kalır
+    ve kesmeler doğal olur. Klipler grup_NN.mp4; kayıt klipler/multishot.json. kurgu.py bu kaydı okur."""
+    import multishot
+
+    sablon = json.loads(sablon_yolu.read_text(encoding="utf-8"))
+    adres = sablonu_hazirla(sablon)
+    cikti.mkdir(parents=True, exist_ok=True)
+    comfy = None if dry_run else Comfy(comfy_url or os.environ.get("COMFY_URL", "http://127.0.0.1:8188"))
+    on_ek = f"{veri.get('dizi_id', 'dizi')}_b{int(veri.get('ep', 0)):02d}"
+    kayit_yolu = cikti / "multishot.json"
+    kayit = json.loads(kayit_yolu.read_text(encoding="utf-8")) if kayit_yolu.exists() else {"gruplar": {}}
+    gr = multishot.olustur(veri, bible)
+    gr = gr[:azami_grup] if azami_grup else gr
+    genislik, yukseklik = boyut or MULTISHOT_BOYUT
+    toplam = 0.0
+    for g in gr:
+        hedef = cikti / f"grup_{g['grup']:02d}.mp4"
+        if hedef.exists() and not ustune_yaz:
+            continue
+        sure = max(MULTISHOT_SURE[0], min(MULTISHOT_SURE[1], round(g["sure_s"])))
+        wf = copy.deepcopy(sablon)
+        wf[adres["prompt"]]["inputs"]["value"] = g["prompt"]
+        for k in adres["negatif"]:
+            wf[k]["inputs"]["text"] = NEGATIF
+        wf[adres["t2v"]]["inputs"]["value"] = True
+        wf[adres["sure"]]["inputs"]["value"] = sure
+        wf[adres["genislik"]]["inputs"]["value"] = genislik
+        wf[adres["yukseklik"]]["inputs"]["value"] = yukseklik
+        for i, k in enumerate(adres["seed"]):
+            wf[k]["inputs"]["noise_seed"] = seed + g["grup"] * 10 + i
+        wf[adres["kayit"]]["inputs"]["filename_prefix"] = f"{on_ek}/grup_{g['grup']:02d}"
+        k0 = dict(g, klip_sure_s=sure, boyut=[genislik, yukseklik])
+        t = time.time()
+        if dry_run:
+            (cikti / f"grup_{g['grup']:02d}_workflow.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1),
+                                                                        encoding="utf-8")
+            k0["durum"] = "dry-run"
+        else:
+            try:
+                ad = comfy.yukle(yer_tutucu(cikti))
+                wf[adres["gorsel"]]["inputs"]["image"] = ad
+                dosyalar = comfy.calistir(wf, bekleme=1800)
+                videolar = [d for d in dosyalar if d["filename"].lower().endswith((".mp4", ".webm", ".mov"))] or dosyalar
+                if not videolar:
+                    raise RuntimeError("ComfyUI video döndürmedi")
+                comfy.indir(videolar[0], hedef)
+                k0["durum"] = "tamam"
+            except Exception as e:
+                k0["durum"] = f"hata: {type(e).__name__}: {e}"
+        k0["gpu_sn"] = round(time.time() - t, 1)
+        toplam += k0["gpu_sn"]
+        kayit["gruplar"][str(g["grup"])] = k0
+        kayit_yolu.write_text(json.dumps(kayit, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"[multishot] grup {g['grup']} planlar {g['shots']} {sure} sn: {k0['durum']} ({k0['gpu_sn']} sn)", flush=True)
+    kayit["son_calisma_gpu_sn"] = round(toplam, 1)
+    kayit_yolu.write_text(json.dumps(kayit, ensure_ascii=False, indent=2), encoding="utf-8")
+    return kayit
 
 
 def uret(veri: dict, bible: dict, cikti: Path, kareler: Path | None = None, comfy_url: str | None = None,
