@@ -145,8 +145,8 @@ def test_tek_planlik_gruplar_birlesir():
     assert [[x["shot"] for x in g] for g in cikis] == [[1, 2, 3], [4]]
 
 
-def test_devam_yalniz_ayni_olcek_ve_aci():
-    a = {"size": "medium shot", "angle": "eye-level", "dialogue": None}
-    assert multishot.devam_uyar(a, dict(a))
-    assert not multishot.devam_uyar(a, dict(a, size="close-up"))
-    assert not multishot.devam_uyar(a, dict(a, angle="low angle"))
+def test_devam_ortak_karakterle():
+    a = {"characters": ["boy", "dad"]}
+    assert multishot.devam_uyar(a, {"characters": ["dad"]})
+    assert not multishot.devam_uyar(a, {"characters": ["hasan"]})
+    assert multishot.devam_uyar({}, {})

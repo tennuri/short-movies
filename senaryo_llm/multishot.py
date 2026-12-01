@@ -88,9 +88,11 @@ def _gorunum(sh: dict) -> tuple[str, str]:
 
 
 def devam_uyar(son_plan: dict, ilk_plan: dict) -> bool:
-    """Önceki grubun son karesi, ancak yeni grubun ilk planı aynı ölçek ve açıdaysa ilk kare olur: aksi halde model
-    ilk kareye kilitlenip klip içinde kesit yapmaz; uymayan gruplar T2V başlar (yerleşimi sahne düzeni taşır)."""
-    return _gorunum(son_plan) == _gorunum(ilk_plan)
+    """Önceki grubun son karesi, aynı sahnede ve aynı karakterler görünüyorsa (en az biri ortaksa) ilk kare olur.
+    Ölçek/açı eşitliği aranmaz (çok katıydı: 9 gruptan 1'i uydu); donukluğu ilk karenin düşük gücü (multishot_devam_gucu)
+    azaltır."""
+    son, ilk = set(son_plan.get("characters", [])), set(ilk_plan.get("characters", []))
+    return bool(son & ilk) or not (son or ilk)
 
 
 def kisa_tarif(visual: str, kelime: int = KISA_TARIF_KELIME) -> str:
