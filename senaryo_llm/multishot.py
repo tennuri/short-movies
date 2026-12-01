@@ -21,6 +21,8 @@ AZAMI_GRUP_SN = 12.0
 ASGARI_GRUP_SN = 6.0
 AZAMI_PLAN_GRUPTA = 4
 KISA_TARIF_KELIME = 22
+AZAMI_SES = 5
+AZAMI_PROMPT_KELIME = 170
 
 
 def gruplar(shots: list[dict], azami_sn: float = AZAMI_GRUP_SN, azami_plan: int = AZAMI_PLAN_GRUPTA) -> list[list[dict]]:
@@ -47,7 +49,18 @@ def kisa_tarif(visual: str, kelime: int = KISA_TARIF_KELIME) -> str:
     ilk = re.split(r"(?<=[.;])\s", visual.strip())[0].rstrip(".;")
     ilk = re.split(r",\s*(?:wearing|dressed|in an?|with (?:his|her|their) (?:hands|knees))\b", ilk, maxsplit=1, flags=re.I)[0]
     ilk = ilk[0].lower() + ilk[1:] if ilk else ilk
-    return " ".join(ilk.split()[:kelime]).rstrip(",")
+    kelimeler = ilk.split()
+    if len(kelimeler) <= kelime:
+        return " ".join(kelimeler).rstrip(",")
+    kes = " ".join(kelimeler[:kelime])
+    if "," in kes:  # cümle ortasında kesme: son virgülde bırak
+        kes = kes.rsplit(",", 1)[0]
+    return kes.rstrip(",")
+
+
+def _ad(karakter: dict) -> str:
+    """Prompt İngilizce: Türkçe harfli adlar ('Anlatıcı') yerine kısa genel tanım."""
+    return karakter["name"] if karakter["name"].isascii() else "the child"
 
 
 def _olcek(sh: dict) -> str:
@@ -68,7 +81,7 @@ def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None
     tanitildi: set[str] = set()
     parcalar = []
     for i, sh in enumerate(grup):
-        ad = {k: kar[k]["name"] for k in sh.get("characters", []) if k in kar}
+        ad = {k: _ad(kar[k]) for k in sh.get("characters", []) if k in kar}
         d = sh.get("dialogue")
         if d:
             sh = dict(sh, dialogue=dict(d, speaker_ad=ad.get(d["speaker"], d["speaker"])))
@@ -76,7 +89,7 @@ def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None
         for k in sh.get("characters", []):
             if k in kar and k not in tanitildi:
                 tanitildi.add(k)
-                tarifler.append(f"{kar[k]['name']} is {kisa_tarif(kar[k]['visual'])}")
+                tarifler.append(f"{_ad(kar[k])} is {kisa_tarif(kar[k]['visual'])}")
         on = (". ".join(tarifler) + ". ") if tarifler else ""
         giris = _olcek(sh)
         if i == 0:
@@ -85,7 +98,8 @@ def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None
             parcalar.append(f"{giris.capitalize()}, {isik}{mekan}: {on}{_eylem(sh)}")
         else:
             parcalar.append(f"A hard cut transitions to a {giris}: {on}{_eylem(sh)}")
-    sesler = "; ".join(dict.fromkeys(s.get("audio", "").strip().rstrip(".") for s in grup if s.get("audio")))
+    parcalar_ses = [p.strip() for s in grup for p in re.split(r"[,;]", s.get("audio", "")) if p.strip()]
+    sesler = ", ".join(list(dict.fromkeys(parcalar_ses))[:AZAMI_SES])
     metin = ". ".join(p.rstrip(".") for p in parcalar) + "."
     if sesler:
         metin += f" Audio: {sesler}."
@@ -94,7 +108,16 @@ def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None
 
 def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None) -> list[dict]:
     cikis = []
-    for i, g in enumerate(gruplar(bolum["shots"]), 1):
+    gr: list[list[dict]] = []
+    for g in gruplar(bolum["shots"]):  # prompt çok uzarsa grup, sınıra sığan en uzun öneklere bölünür
+        parca: list[dict] = []
+        for sh in g:
+            if parca and len(prompt_olustur(parca + [sh], bible, mekan_ozeti).split()) > AZAMI_PROMPT_KELIME:
+                gr.append(parca)
+                parca = []
+            parca.append(sh)
+        gr.append(parca)
+    for i, g in enumerate(gr, 1):
         cikis.append({"grup": i, "shots": [s["shot"] for s in g], "scene": g[0].get("scene"),
                       "sure_s": round(sum(float(s["duration_s"]) for s in g), 1),
                       "prompt": prompt_olustur(g, bible, mekan_ozeti)})
