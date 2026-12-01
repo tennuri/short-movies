@@ -231,7 +231,6 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
             continue
         sure = max(MULTISHOT_SURE[0], min(MULTISHOT_SURE[1], round(g["sure_s"])))
         wf = copy.deepcopy(sablon)
-        wf[adres["prompt"]]["inputs"]["value"] = g["prompt"]
         for k in adres["negatif"]:
             wf[k]["inputs"]["text"] = NEGATIF
         # Aynı sahnenin önceki grubu varsa son karesi ilk kare olur (I2V): karakter yeri, mesafe ve nesneler taşınır
@@ -239,6 +238,9 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
         onceki_klip = cikti / f"grup_{onceki['grup']:02d}.mp4" if onceki else None
         devam = bool(devam_kare and onceki and onceki["scene"] == g["scene"] and onceki_klip.exists()
                      and not dry_run)
+        if devam:
+            g = dict(g, prompt=multishot.devam_prompt(g["prompt"]))
+        wf[adres["prompt"]]["inputs"]["value"] = g["prompt"]
         wf[adres["t2v"]]["inputs"]["value"] = not devam
         wf[adres["sure"]]["inputs"]["value"] = sure
         wf[adres["genislik"]]["inputs"]["value"] = genislik

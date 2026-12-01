@@ -81,6 +81,20 @@ def _tekleri_birlestir(cikis: list[list[dict]], azami_sn: float, azami_plan: int
     return cikis
 
 
+DEVAM_NOTU = ("The clip opens on the supplied first frame: hold it for about one second at most, then hard cut "
+              "inside this clip. Every following shot uses a clearly different camera angle, distance and framing "
+              "from the one before it; the camera never stays on the same composition for the whole clip.")
+
+
+def devam_prompt(prompt: str) -> str:
+    """Önceki grubun son karesinden başlayan (I2V) klipte model ilk kareyi tüm klip boyunca tutma eğiliminde:
+    ilk kareyi kısa tutup klip içinde kesmeye ve her plana farklı açı vermeye zorlar."""
+    baslik = "Vertical 9:16 portrait framing."
+    if prompt.startswith(baslik):
+        return f"{baslik} {DEVAM_NOTU}{prompt[len(baslik):]}"
+    return f"{DEVAM_NOTU} {prompt}"
+
+
 def kisa_tarif(visual: str, kelime: int = KISA_TARIF_KELIME) -> str:
     """Bible'daki uzun görünüş tarifinin ilk cümlesinden kısa, doğal bir tarif (kıyafet envanteri atılır)."""
     ilk = re.split(r"(?<=[.;])\s", visual.strip())[0].rstrip(".;")
