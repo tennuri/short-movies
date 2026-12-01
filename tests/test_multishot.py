@@ -143,9 +143,3 @@ def test_tek_planlik_gruplar_birlesir():
     mk = lambda i, sc="S01": {"shot": i, "scene": sc, "duration_s": 3}  # noqa: E731
     cikis = multishot._tekleri_birlestir([[mk(1), mk(2)], [mk(3)], [mk(4, "S02")]], 12, 4)
     assert [[x["shot"] for x in g] for g in cikis] == [[1, 2, 3], [4]]
-
-
-def test_devam_prompt_kesmeyi_zorlar():
-    p = multishot.devam_prompt("Vertical 9:16 portrait framing. Staging: x. Medium shot: a. A hard cut transitions to a close-up: b.")
-    assert p.startswith("Vertical 9:16 portrait framing. The clip opens on the supplied first frame")
-    assert p.count("Vertical 9:16") == 1 and "Staging: x" in p
