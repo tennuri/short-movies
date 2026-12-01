@@ -81,6 +81,18 @@ def _tekleri_birlestir(cikis: list[list[dict]], azami_sn: float, azami_plan: int
     return cikis
 
 
+def _gorunum(sh: dict) -> tuple[str, str]:
+    """Planın (ölçek, açı) çifti; konuşmada geniş planlar prompt'ta orta plana yükseltildiği için aynı kuralla."""
+    size = "medium shot" if sh.get("dialogue") and sh["size"] in GENIS else sh["size"]
+    return size, sh["angle"]
+
+
+def devam_uyar(son_plan: dict, ilk_plan: dict) -> bool:
+    """Önceki grubun son karesi, ancak yeni grubun ilk planı aynı ölçek ve açıdaysa ilk kare olur: aksi halde model
+    ilk kareye kilitlenip klip içinde kesit yapmaz; uymayan gruplar T2V başlar (yerleşimi sahne düzeni taşır)."""
+    return _gorunum(son_plan) == _gorunum(ilk_plan)
+
+
 def kisa_tarif(visual: str, kelime: int = KISA_TARIF_KELIME) -> str:
     """Bible'daki uzun görünüş tarifinin ilk cümlesinden kısa, doğal bir tarif (kıyafet envanteri atılır)."""
     ilk = re.split(r"(?<=[.;])\s", visual.strip())[0].rstrip(".;")
@@ -190,6 +202,7 @@ def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None, ceviri: di
         gr.append(parca)
     for i, g in enumerate(gr, 1):
         cikis.append({"grup": i, "shots": [s["shot"] for s in g], "scene": g[0].get("scene"),
+                      "ilk_plan": g[0], "son_plan": g[-1],
                       "sure_s": round(sum(float(s["duration_s"]) for s in g), 1),
                       "prompt": prompt_olustur(g, bible, mekan_ozeti, ceviri, duzen)})
     return cikis

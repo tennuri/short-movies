@@ -238,7 +238,7 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
         onceki = gr[g["grup"] - 2] if g["grup"] >= 2 else None
         onceki_klip = cikti / f"grup_{onceki['grup']:02d}.mp4" if onceki else None
         devam = bool(devam_kare and onceki and onceki["scene"] == g["scene"] and onceki_klip.exists()
-                     and not dry_run)
+                     and multishot.devam_uyar(onceki["son_plan"], g["ilk_plan"]) and not dry_run)
         wf[adres["t2v"]]["inputs"]["value"] = not devam
         wf[adres["sure"]]["inputs"]["value"] = sure
         wf[adres["genislik"]]["inputs"]["value"] = genislik
@@ -246,7 +246,7 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
         for i, k in enumerate(adres["seed"]):
             wf[k]["inputs"]["noise_seed"] = seed + g["grup"] * 10 + i
         wf[adres["kayit"]]["inputs"]["filename_prefix"] = f"{on_ek}/grup_{g['grup']:02d}"
-        k0 = dict(g, klip_sure_s=sure, boyut=[genislik, yukseklik], kip="i2v-devam" if devam else "t2v")
+        k0 = dict({k: v for k, v in g.items() if k not in ("ilk_plan", "son_plan")}, klip_sure_s=sure, boyut=[genislik, yukseklik], kip="i2v-devam" if devam else "t2v")
         t = time.time()
         if dry_run:
             (cikti / f"grup_{g['grup']:02d}_workflow.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1),
