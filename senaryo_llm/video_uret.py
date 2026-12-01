@@ -210,7 +210,7 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
                    sablon_yolu: Path = SABLON, azami_grup: int | None = None, dry_run: bool = False,
                    ustune_yaz: bool = False, boyut: tuple[int, int] | None = None,
                    ceviri: dict[str, str] | None = None, duzen: dict[str, str] | None = None,
-                   devam_kare: bool = True, devam_gucu: float = 0.55) -> dict:
+                   devam_kare: bool = True, devam_gucu: float = 0.80) -> dict:
     """Ardışık 3-4 planı tek T2V klibine toplar (multishot.py): yüz, set ve ışık klip içinde kendiliğinden tutarlı kalır
     ve kesmeler doğal olur. Klipler grup_NN.mp4; kayıt klipler/multishot.json. kurgu.py bu kaydı okur."""
     import multishot

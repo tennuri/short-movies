@@ -682,7 +682,7 @@ def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik
             video_uret.uret_multishot(bolum, bible, klipler, url, azami_grup=sinir,
                                       boyut=tuple(b) if b else None, ceviri=ceviri, duzen=duzen,
                                       devam_kare=w.ayar.get("multishot_devam_kare", True),
-                                      devam_gucu=float(w.ayar.get("multishot_devam_gucu", 0.55)))
+                                      devam_gucu=float(w.ayar.get("multishot_devam_gucu", 0.80)))
             w.gpu_kaydi(time.time() - t, f"multishot klipleri ({len(eksik)} grup)")
             eksik = eksik_gruplar()
         if eksik and not animatik and not sinir:
