@@ -664,8 +664,8 @@ def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik
         import sahne_duzeni
 
         sahneler = {sid: oku(k / f"sahne_{sid}.json") for sid in sorted({s["scene"] for s in bolum["shots"]})}
-        duzen = sahne_duzeni.uret({a: b for a, b in sahneler.items() if b}, bible, k / "sahne_duzeni.json",
-                                  w.ayar["saglayici"])
+        duzen = sahne_duzeni.uret_gruplar(bolum, {a: b for a, b in sahneler.items() if b}, bible,
+                                          k / "sahne_duzeni_grup.json", w.ayar["saglayici"])
     gruplar = multishot.olustur(bolum, bible, None, ceviri, duzen)
     url = os.environ.get("COMFY_URL") or w.ayar.get("comfy_url")
 

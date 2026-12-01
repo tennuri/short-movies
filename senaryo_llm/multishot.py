@@ -25,6 +25,19 @@ AZAMI_SES = 5
 AZAMI_PROMPT_KELIME = 250
 
 
+def duzen_bul(duzen: dict[str, str] | None, sahne: str, shot: int) -> str | None:
+    """Grubun sahne düzeni: 'S01#13' gibi plan anahtarlarından bu plana kadarki en yakın (grup başı) kayıt; yoksa
+    sahne geneli ('S01'). Durum sahne içinde değişir (çocuk ata biner, kaşağı el değiştirir): düzen grup başına tutulur."""
+    if not duzen:
+        return None
+    en_iyi = None
+    for k, v in duzen.items():
+        ad, _, no = k.partition("#")
+        if ad == sahne and no.isdigit() and int(no) <= shot and (en_iyi is None or int(no) > en_iyi[0]):
+            en_iyi = (int(no), v)
+    return en_iyi[1] if en_iyi else duzen.get(sahne)
+
+
 def gruplar(shots: list[dict], azami_sn: float = AZAMI_GRUP_SN, azami_plan: int = AZAMI_PLAN_GRUPTA) -> list[list[dict]]:
     """Aynı sahnedeki ardışık planlar toplam süre azami_sn'yi aşmayacak biçimde gruplanır."""
     cikis: list[list[dict]] = []
@@ -166,7 +179,7 @@ def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None
     parcalar_ses = [p.strip() for s in grup for p in re.split(r"[,;]", s.get("audio", "")) if p.strip()
                     and not re.search(r"\b(voice|voices|speech|speaks?|speaking|says?|talk\w*|whisper\w*|murmur\w*|shout\w*|call\w*|cry|cries|crying|laugh\w*|sing\w*)\b", p, re.I)]
     sesler = ", ".join(list(dict.fromkeys(parcalar_ses))[:AZAMI_SES])
-    sabit = (duzen or {}).get(grup[0].get("scene") or "")
+    sabit = duzen_bul(duzen, grup[0].get("scene") or "", grup[0]["shot"])
     baslik = "Vertical 9:16 portrait framing." + (f" Staging, constant in every shot: {sabit.rstrip('.')}." if sabit else "")
     metin = baslik + " " + ". ".join(p.rstrip(".") for p in parcalar) + "."
     if sesler:

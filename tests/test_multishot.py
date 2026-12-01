@@ -154,3 +154,12 @@ def test_devam_ortak_karakterle():
 
 def test_uc_nokta_replikte_korunur():
     assert 'says in English "Let me see..."' in multishot.duzelt('x says in English "Let me see...". Next.', [])
+
+
+def test_duzen_bul_en_yakin_onceki_grup():
+    d = {"S01": "genel", "S01#1": "bir", "S01#13": "uc", "S02#1": "iki"}
+    assert multishot.duzen_bul(d, "S01", 1) == "bir"
+    assert multishot.duzen_bul(d, "S01", 12) == "bir"
+    assert multishot.duzen_bul(d, "S01", 14) == "uc"
+    assert multishot.duzen_bul({"S01": "genel"}, "S01", 5) == "genel"
+    assert multishot.duzen_bul(None, "S01", 1) is None

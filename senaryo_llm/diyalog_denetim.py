@@ -127,7 +127,10 @@ def eylem_yeniden(bolum: dict, sahneler: dict[str, dict], bible: dict, hedefler:
             elif x.get("tip") == "aksiyon":
                 metin.append(f"- (action) {x['metin']}")
         d = sh.get("dialogue") or {}
-        kullanici = (f"Shot {sh['shot']} ({sh['size']} at {sh['angle']}, {sh['movement']}). Characters in frame: "
+        oncekiler = [x for x in bolum["shots"] if x.get("scene") == sh["scene"] and x["shot"] < sh["shot"]][-3:]
+        gecmis = "".join(f"\n- shot {x['shot']}: {x['action']}" for x in oncekiler)
+        kullanici = (f"Earlier shots of this scene (who is where, who holds which prop, carry that state forward):{gecmis}\n"
+                     f"Shot {sh['shot']} ({sh['size']} at {sh['angle']}, {sh['movement']}). Characters in frame: "
                      f"{', '.join(ad.get(k, k) for k in sh['characters'])}. Speaker: {ad.get(d.get('speaker'), d.get('speaker'))}.\n"
                      f"Script lines:\n" + "\n".join(metin) + f"\nOld action (may name the wrong speaker): {sh['action']}")
         cevap, _ = sor_json(EYLEM_SISTEM, kullanici, saglayici)
