@@ -41,6 +41,7 @@ Sahne planda verilen süre kadar dolu olmalı; bu süre sahnenin içeriğine gö
 - Alt metin: karakterler duygularını adıyla söylemez. "Korkuyorum" yerine korkunun davranışı ya da kaçamak bir cevap.
 - Bilgi yığma yok. Karakterler birbirlerinin zaten bildiği şeyi izleyiciye anlatmak için söylemez.
 - Kısa replik: tercihen 15 kelimenin altında. Uzun bir konuşma gerekiyorsa araya aksiyon ya da karşı replik koy.
+- Konuşan atamasını kaynak metindeki sıraya göre yap: soruyu soran ile cevabı veren farklı kişidir; kaynakta kimin söylediği belliyse (ya da sıra karşılıklıysa) repliği ona ver. Bir repliği öteki karaktere verme; hiç emin değilsen kaynaktaki karşılıklı sırayı koru.
 - Doğal, bugünün Türkçesi. Çeviri kokan kalıplardan kaçın ("Bunu yapamazsın, adamım", "Ne demek istiyorsun?" gibi). Hitap ve isimleri gereksiz tekrarlama.
 - `ton`: 1-3 kelime, ses sanatçısına verilecek yönlendirme gibi ("sakin, babacan", "fısıltıyla, telaşlı").
 - `yonerge`: yalnızca replikle eşzamanlı, görünür bir eylem varsa ("omzuna vurarak"). Her repliğe koyma.

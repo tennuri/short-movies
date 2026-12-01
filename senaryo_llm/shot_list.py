@@ -147,6 +147,13 @@ def iskeleti_uygula(cevap: dict, planlar: list[dict], sahne: dict | None = None)
             sh["size"] = "medium close-up"  # konuşan yüz okunmalı: v5'in geniş kadrajı replik planında yakınlaştırılır
         if sh.get("lip_sync") and d.get("speaker") not in sh["characters"]:
             sh["lip_sync"] = False  # konuşan v5 kadrajında değil: replik ekran dışından duyulur
+        elif d.get("line") and d.get("speaker") in sh["characters"] and sahne:
+            # Konuşan kadrajdaysa ve replik 'ekranda' ise ses ekran dışından gelmez (prompt "a voice off-screen" der ve
+            # kadrajdaki kişiyle çelişir): lip_sync açılır. İç ses / telefon / ekran dışı satırlar olduğu gibi kalır.
+            kaynak = {x["satir_no"]: x for x in sahne.get("satirlar", [])}
+            if any(kaynak.get(n, {}).get("tip") == "diyalog" and kaynak[n].get("replik", "").strip() == d["line"].strip()
+                   and kaynak[n].get("ses_kaynagi", "ekranda") == "ekranda" for n in sh.get("kaynak_satirlar", [])):
+                sh["lip_sync"] = True
     return cevap
 
 

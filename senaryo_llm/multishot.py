@@ -187,7 +187,9 @@ def duzelt(metin: str, karakterler: list[dict]) -> str:
     if any(not k["name"].isascii() for k in karakterler):
         metin = re.sub(r"\b([Tt])he narrator\b", lambda m: f"{m.group(1)}he child", metin)
     metin = metin.replace("kaşağı", "curry comb").replace("Kaşağı", "Curry comb")
-    return re.sub(r"[,.]\s*[,.]", ".", metin).replace(" .", ".")
+    # ".," ve ".." düzeltmesi yalnız tırnak dışında: replikteki "..." (duraksama) bozulmasın
+    parcalar = re.split(r'("[^"]*")', metin)
+    return "".join(p if p.startswith('"') else re.sub(r"[,.]\s*[,.]", ".", p).replace(" .", ".") for p in parcalar)
 
 
 def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None, ceviri: dict[str, str] | None = None,

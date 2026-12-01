@@ -57,7 +57,7 @@ def denetle(bolum: dict, sahneler: dict[str, dict], bible: dict, ceviri: dict[st
             if not d or not (ceviri or {}).get((d.get("line") or "").strip()):
                 continue
             en = ceviri[d["line"].strip()]
-            if en not in g["prompt"]:
+            if en not in g["prompt"] and en.rstrip(".") not in g["prompt"]:
                 bulgu.append(f"grup {g['grup']}: shot {sh['shot']} repliği prompt'ta yok")
                 continue
             onc = g["prompt"].split(en)[0][-80:]
@@ -67,14 +67,70 @@ def denetle(bolum: dict, sahneler: dict[str, dict], bible: dict, ceviri: dict[st
     return bulgu
 
 
+def duzelt(bolum: dict, sahneler: dict[str, dict], konusan: dict[tuple[str, int], str]) -> list[str]:
+    """Konuşan düzeltmesi + ekranda konuşanın kadraja eklenmesi ve lip_sync'in açılması. bolum ve sahneler yerinde
+    değişir. konusan: (sahne_id, satir_no) -> doğru karakter_id."""
+    yapilan: list[str] = []
+    for (sid, no), kim in konusan.items():
+        for x in sahneler.get(sid, {}).get("satirlar", []):
+            if x["satir_no"] == no and x.get("karakter_id") != kim:
+                yapilan.append(f"{sid} satır {no}: {x.get('karakter_id')} → {kim}")
+                x["karakter_id"] = kim
+    for sh in bolum["shots"]:
+        sahne = sahneler.get(sh.get("scene"), {})
+        satir = {x["satir_no"]: x for x in sahne.get("satirlar", [])}
+        d = sh.get("dialogue")
+        if not d:
+            continue
+        for n in sh.get("kaynak_satirlar", []):
+            x = satir.get(n)
+            if not x or x.get("tip") != "diyalog" or x.get("replik", "").strip() != (d.get("line") or "").strip():
+                continue
+            no = f"{sh['scene']}#{sh['shot']}"
+            if d.get("speaker") != x["karakter_id"]:
+                yapilan.append(f"{no}: konuşan {d.get('speaker')} → {x['karakter_id']}")
+                d["speaker"] = x["karakter_id"]
+            if x.get("ses_kaynagi", "ekranda") == "ekranda":
+                if x["karakter_id"] not in sh["characters"]:
+                    sh["characters"].append(x["karakter_id"])
+                    yapilan.append(f"{no}: konuşan {x['karakter_id']} kadraja eklendi")
+                if not sh.get("lip_sync"):
+                    sh["lip_sync"] = True
+                    yapilan.append(f"{no}: lip_sync açıldı")
+    return yapilan
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Replik/konuşan/kadraj denetimi (salt okunur)")
     ap.add_argument("klasor", type=Path, help="bölüm klasörü (bolum_shots.json, sahne_SXX.json, replik_en.json içeren)")
     ap.add_argument("--bible", type=Path, required=True)
+    ap.add_argument("--duzelt", action="store_true", help="düzeltmeleri bolum_shots.json, shots_SXX.json ve sahne_SXX.json'a yaz")
+    ap.add_argument("--konusan", action="append", default=[], metavar="S01:15=karakter_id",
+                    help="senaryodaki satırın doğru konuşanı (birden çok kez verilebilir)")
     a = ap.parse_args(argv)
     oku = lambda p: json.loads(p.read_text(encoding="utf-8"))  # noqa: E731
     bolum = oku(a.klasor / "bolum_shots.json")
     sahneler = {p.stem.removeprefix("sahne_"): oku(p) for p in sorted(a.klasor.glob("sahne_S*.json"))}
+    if a.duzelt:
+        konusan = {}
+        for k in a.konusan:
+            yer, kim = k.split("=")
+            sid, no = yer.split(":")
+            konusan[(sid, int(no))] = kim
+        yapilan = duzelt(bolum, sahneler, konusan)
+        for y in yapilan:
+            print("DUZELTILDI", y)
+        for sid, sahne in sahneler.items():
+            (a.klasor / f"sahne_{sid}.json").write_text(json.dumps(sahne, ensure_ascii=False, indent=2), encoding="utf-8")
+        (a.klasor / "bolum_shots.json").write_text(json.dumps(bolum, ensure_ascii=False, indent=2), encoding="utf-8")
+        for p in sorted(a.klasor.glob("shots_S*.json")):  # sahne bazlı dosyalar asıl kaynaktır; birleştirme onları okur
+            blok = oku(p)
+            kim = {sh["shot"]: sh for sh in bolum["shots"] if sh.get("scene") == p.stem.removeprefix("shots_")}
+            for sh in blok.get("shots", []):
+                if sh["shot"] in kim:
+                    sh.update({k: kim[sh["shot"]][k] for k in ("dialogue", "characters", "lip_sync") if k in kim[sh["shot"]]})
+            p.write_text(json.dumps(blok, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"{len(yapilan)} düzeltme yazıldı")
     en = a.klasor / "replik_en.json"
     bulgu = denetle(bolum, sahneler, oku(a.bible), oku(en) if en.exists() else None)
     for b in bulgu:

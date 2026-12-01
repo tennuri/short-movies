@@ -150,3 +150,7 @@ def test_devam_ortak_karakterle():
     assert multishot.devam_uyar(a, {"characters": ["dad"]})
     assert not multishot.devam_uyar(a, {"characters": ["hasan"]})
     assert multishot.devam_uyar({}, {})
+
+
+def test_uc_nokta_replikte_korunur():
+    assert 'says in English "Let me see..."' in multishot.duzelt('x says in English "Let me see...". Next.', [])
