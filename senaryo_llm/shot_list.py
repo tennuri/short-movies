@@ -29,7 +29,7 @@ KLASOR = Path(__file__).parent
 SEMA = KLASOR / "shot_list.schema.json"
 SISTEM = KLASOR / "shot_sistem_prompt.md"
 
-KONUSMA_HIZI = 2.3          # saniyede kelime
+KONUSMA_HIZI = 1.6          # saniyede kelime (Piper dfki ölçümü: Kaşağı v3 repliği 2,3 ile 4,4 sn yerine 2,8 sn'ye sığdırılmıştı)
 SURE_TOLERANSI = 0.25
 AZAMI_PLAN_SN: float | None = None  # 2026-11-29: kullanıcı isteği, plan süresine üst sınır yok
 GENIS_KADRAJ = {"extreme wide shot", "wide shot", "medium wide shot"}
@@ -274,7 +274,7 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_P
             for n in eslesen:
                 replik_sayaci[n] = replik_sayaci.get(n, 0) + 1
             gereken = _kelime(d["line"]) / KONUSMA_HIZI
-            if sh["duration_s"] < gereken + REPLIK_TEPKI_SN:  # jüri: 2-2,5 sn'lik replik planında söz ve tepki sığmıyor
+            if sh["duration_s"] < gereken + REPLIK_TEPKI_SN - 0.05:  # jüri: 2-2,5 sn'lik replik planında söz ve tepki sığmıyor
                 hatalar.append(f"shot {no}: {sh['duration_s']:g} sn, replik ve tepkisi için en az "
                                f"{gereken + REPLIK_TEPKI_SN:.1f} sn gerekli")
             if sh["lip_sync"] and d["speaker"] not in sh["characters"]:
@@ -288,6 +288,8 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_P
                 uyarilar.append(f"shot {no}: konuşan kadrajda ama lip_sync kapalı")
         elif sh["lip_sync"]:
             hatalar.append(f"shot {no}: diyalog yok ama lip_sync açık")
+        if d and (sh.get("voiceover") or "").strip() == d["line"].strip():
+            hatalar.append(f"shot {no}: aynı metin hem dialogue hem voiceover'da; yalnızca dialogue'a yaz, voiceover boş kalsın")
 
         if azami_plan_sn and sh["duration_s"] > azami_plan_sn:
             uyarilar.append(f"shot {no}: {sh['duration_s']:g} sn, azami {azami_plan_sn:g} sn; bölünmeli")

@@ -20,6 +20,7 @@ from pathlib import Path
 PAYI_BAS_S = 0.15          # replik, planın başladığı andan bu kadar sonra başlar
 AZAMI_HIZLANDIRMA = 1.30   # sığmayan replik en çok bu kadar hızlandırılır
 TASMA_S = 0.6              # hızlandırma da yetmezse bir sonraki plana en çok bu kadar taşar
+KONUSMA_UZUNLUGU = 0.85  # Piper length_scale (<1 daha hızlı); dfki varsayılanı kısa planlara fazla yavaş
 COCUK_YAS = 14
 COCUK_PERDE = 1.28
 SAMPLE = 22050
@@ -51,7 +52,7 @@ def satirlari_cikar(rapor: dict, shots: list[dict], bible: dict) -> list[dict]:
             cikis.append({"id": f"tts_{no}_d", "tur": "replik", "konusan": d.get("speaker"), "ad": ad.get(d.get("speaker")),
                           "yas": yas.get(d.get("speaker")), "ton": d.get("ton", ""), "metin": d["line"].strip(),
                           "bas_s": r["bas_s"], "son_s": r["son_s"]})
-        if (s.get("voiceover") or "").strip():
+        if (s.get("voiceover") or "").strip() and s["voiceover"].strip() != (d.get("line") or "").strip():
             cikis.append({"id": f"tts_{no}_a", "tur": "anlatici", "konusan": "anlatici", "ad": "Anlatıcı", "yas": None,
                           "ton": "", "metin": s["voiceover"].strip(), "bas_s": r["bas_s"], "son_s": r["son_s"]})
     return cikis
@@ -85,7 +86,8 @@ def piper_calisir() -> bool:
 
 
 def sentezle(metin: str, model: Path, cikti: Path) -> None:
-    r = subprocess.run([piper_python(), "-m", "piper", "--model", str(model), "--output_file", str(cikti)],
+    r = subprocess.run([piper_python(), "-m", "piper", "--model", str(model), "--output_file", str(cikti),
+                        "--length_scale", str(KONUSMA_UZUNLUGU)],
                        input=metin, capture_output=True, text=True, encoding="utf-8")
     if r.returncode or not cikti.exists():
         raise RuntimeError(f"piper: {r.stderr.strip()[-300:]}")
@@ -115,6 +117,7 @@ def uret(satirlar: list[dict], klasor: Path, sesler: dict | None = None, model_k
         return {"konusma": [], "eksik": [s["id"] for s in satirlar],
                 "uyarilar": ["piper-tts kurulu değil (pip install piper-tts): replikler seslendirilmedi"]}
     tmp = Path(tempfile.mkdtemp())
+    bitis_planda: dict[float, float] = {}
     try:
         for s in satirlar:
             hedef = klasor / f"{s['id']}.wav"
@@ -141,7 +144,8 @@ def uret(satirlar: list[dict], klasor: Path, sesler: dict | None = None, model_k
             sn = sure_s(hedef)
             if sn > sigan + TASMA_S:
                 uyarilar.append(f"{s['id']}: {sn:.1f} sn, plana {sigan:.1f} sn sığıyor (shot list'te süre kısa)")
-            bas = s["bas_s"] + PAYI_BAS_S
+            bas = max(s["bas_s"] + PAYI_BAS_S, bitis_planda.get(s["bas_s"], 0) + 0.2)  # aynı plandaki satırlar sırayla
+            bitis_planda[s["bas_s"]] = bas + sn
             sonuc.append({"id": s["id"], "tur": s["tur"], "konusan": s["konusan"], "dosya": hedef.name,
                           "bas_s": round(bas, 3), "son_s": round(bas + sn, 3), "hiz": round(hiz, 2), "metin": s["metin"]})
     finally:
