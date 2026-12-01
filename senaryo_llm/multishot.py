@@ -180,7 +180,7 @@ def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None
                     and not re.search(r"\b(voice|voices|speech|speaks?|speaking|says?|talk\w*|whisper\w*|murmur\w*|shout\w*|call\w*|cry|cries|crying|laugh\w*|sing\w*)\b", p, re.I)]
     sesler = ", ".join(list(dict.fromkeys(parcalar_ses))[:AZAMI_SES])
     sabit = duzen_bul(duzen, grup[0].get("scene") or "", grup[0]["shot"])
-    baslik = "Vertical 9:16 portrait framing." + (f" Staging, constant in every shot: {sabit.rstrip('.')}." if sabit else "")
+    baslik = "Vertical 9:16 portrait framing." + (f" Staging at the start of this clip: {sabit.rstrip('.')}." if sabit else "")
     metin = baslik + " " + ". ".join(p.rstrip(".") for p in parcalar) + "."
     if sesler:
         metin += f" Audio: {sesler}."

@@ -116,7 +116,7 @@ def test_konusma_dizisi_gruplar_arasinda_bolunmez():
 
 def test_sahne_duzeni_prompta_girer():
     p = multishot.prompt_olustur([_sh(1, 4)], BIBLE, None, None, {"S01": "Ali stands two paces in front of the door."})
-    assert "Staging, constant in every shot: Ali stands two paces in front of the door." in p
+    assert "Staging at the start of this clip: Ali stands two paces in front of the door." in p
 
 
 def test_konusmada_cok_genis_plan_yakinlasir():

@@ -55,15 +55,17 @@ def uret(sahneler: dict[str, dict], bible: dict, yol: Path, saglayici: str = "de
 
 
 GRUP_SISTEM = (
-    "You are a film blocking supervisor. Describe the physical layout AS IT IS DURING the given group of shots "
-    "(single English paragraph, max 55 words): where each character stands, sits or rides relative to the set, the "
+    "You are a film blocking supervisor. Describe ONLY the physical layout at the START of the given group of shots "
+    "(single English paragraph, max 45 words): where each character stands, sits or rides relative to the set, the "
     "distance between characters in steps or metres and how they face each other, where key props are and WHO HOLDS "
     "THEM, and which side of the frame each character stays on (keep the 180-degree line). Positions and props "
-    "CHANGE during a scene (a child is lifted onto a horse, a tool changes hands): track the script lines in order "
-    "up to and including this group, and describe the state at the START of this group, mentioning a change only if it "
-    "happens inside the group. Stay consistent with the previous layout unless a script line changes it. Use only "
-    "characters, props and places in the script lines. Present tense, concrete, no camera moves, no emotions. English "
-    "only (non-English names: the narrator = 'the boy'). Return JSON {\"duzen\": \"<paragraph>\"}.")
+    "change during a scene (a child is lifted onto a horse, a tool changes hands): track the earlier script lines in "
+    "order to know the state when this group begins. The group's own events are given for context only: NEVER "
+    "describe, mention or hint at what happens during the group (no 'then', 'later', 'jumps', 'lifts'); only the "
+    "starting state. If the group's own events show someone already in a position (e.g. already on the horse), use "
+    "that as the starting state only when earlier lines do not contradict it. Use only characters, props and "
+    "places in the script lines. Present tense, concrete, no camera moves, no emotions. English only (non-English "
+    "names: the narrator = 'the boy'). Return JSON {\"duzen\": \"<paragraph>\"}.")
 
 
 def uret_gruplar(bolum: dict, sahneler: dict[str, dict], bible: dict, yol: Path, saglayici: str = "deepseek") -> dict[str, str]:
@@ -83,24 +85,29 @@ def uret_gruplar(bolum: dict, sahneler: dict[str, dict], bible: dict, yol: Path,
         if not sahne:
             continue
         if anahtar not in onbellek:
-            son = g[-1]["shot"]
+            ilk = g[0]["shot"]
             satirlar = {x["satir_no"]: x for x in sahne["satirlar"]}
-            kullanilan: list[int] = []
+            grup_satir = [n for sh in g for n in sh.get("kaynak_satirlar", [])]
+            gecmis: list[int] = []
             for sh in bolum["shots"]:
-                if sh.get("scene") == sid and sh["shot"] <= son:
-                    kullanilan += [n for n in sh.get("kaynak_satirlar", []) if n not in kullanilan]
-            metin = []
-            for n in sorted(kullanilan):
-                x = satirlar.get(n, {})
-                if x.get("tip") == "aksiyon":
-                    metin.append(f"- (action) {x['metin']}")
-                elif x.get("tip") == "diyalog":
-                    metin.append(f"- {ad.get(x['karakter_id'], x['karakter_id'])}: \"{x['replik']}\"")
-            ilk_satirlar = {n for sh in g for n in sh.get("kaynak_satirlar", [])}
+                if sh.get("scene") == sid and sh["shot"] < ilk:
+                    gecmis += [n for n in sh.get("kaynak_satirlar", []) if n not in gecmis and n not in grup_satir]
+
+            def satir_metni(nolar: list[int]) -> str:
+                m = []
+                for n in sorted(set(nolar)):
+                    x = satirlar.get(n, {})
+                    if x.get("tip") == "aksiyon":
+                        m.append(f"- (action) {x['metin']}")
+                    elif x.get("tip") == "diyalog":
+                        m.append(f"- {ad.get(x['karakter_id'], x['karakter_id'])}: \"{x['replik']}\"")
+                return "\n".join(m)
+
             kullanici = (f"Scene {sid}. Location: {mekan.get(sahne['baslik_satiri']['mekan_id'], '')}\n"
                          f"Characters: {', '.join(ad.get(k, k) for k in sorted({c for sh in g for c in sh['characters']}))}\n"
-                         f"Script lines so far (this group covers lines {sorted(ilk_satirlar)}):\n" + "\n".join(metin)
-                         + (f"\nPrevious layout: {onceki[sid]}" if sid in onceki else ""))
+                         f"EARLIER script lines (state tracking):\n{satir_metni(gecmis) or '- (scene start)'}\n"
+                         f"THIS GROUP's events (context only, do not describe):\n{satir_metni(grup_satir)}"
+                         + (f"\nPrevious group's starting layout: {onceki[sid]}" if sid in onceki else ""))
             cevap, _ = sor_json(GRUP_SISTEM, kullanici, saglayici)
             duzen = (cevap.get("duzen") or "").strip().replace('"', "'")
             for tr, en in (("kaşağı", "curry comb"), ("Kaşağı", "Curry comb"), ("Anlatıcı", "the boy"), ("Babam", "the father")):
