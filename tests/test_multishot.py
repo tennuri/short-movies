@@ -133,3 +133,13 @@ def test_devam_karesi_son_kareyi_cikarir(tmp_path):
     klip = tmp_path / "g.mp4"
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=64x64:d=2:r=24", str(klip)], check=True)
     assert video_uret.son_kare(klip, tmp_path / "k.png").stat().st_size > 0
+
+
+def test_tek_planlik_gruplar_birlesir():
+    shots = [{"shot": i, "scene": "S01", "duration_s": 3, "dialogue": None} for i in (1, 2, 3)]
+    shots[1]["scene"] = "S02"  # ortadaki ayrı sahne: birleşmemeli
+    g = multishot.gruplar(shots)
+    assert [len(x) for x in g] == [1, 1, 1]
+    mk = lambda i, sc="S01": {"shot": i, "scene": sc, "duration_s": 3}  # noqa: E731
+    cikis = multishot._tekleri_birlestir([[mk(1), mk(2)], [mk(3)], [mk(4, "S02")]], 12, 4)
+    assert [[x["shot"] for x in g] for g in cikis] == [[1, 2, 3], [4]]

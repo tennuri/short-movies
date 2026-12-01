@@ -50,6 +50,34 @@ def gruplar(shots: list[dict], azami_sn: float = AZAMI_GRUP_SN, azami_plan: int 
         toplam += d
     if simdiki:
         cikis.append(simdiki)
+    return _tekleri_birlestir(cikis, azami_sn, azami_plan)
+
+
+def _tekleri_birlestir(cikis: list[list[dict]], azami_sn: float, azami_plan: int) -> list[list[dict]]:
+    """Tek planlık gruplar (kısa, bağlamsız klip) aynı sahnedeki komşusuyla, sınırlar elverirse birleştirilir."""
+    i = 0
+    while i < len(cikis):
+        g = cikis[i]
+        if len(g) == 1:
+            sure = lambda x: sum(float(s["duration_s"]) for s in x)  # noqa: E731
+            sol = cikis[i - 1] if i > 0 else None
+            sag = cikis[i + 1] if i + 1 < len(cikis) else None
+            for komsu, once in ((sag, False), (sol, True)):
+                if (komsu and komsu[0].get("scene") == g[0].get("scene") and len(komsu) + 1 <= azami_plan
+                        and sure(komsu) + sure(g) <= azami_sn):
+                    if once:
+                        komsu.extend(g)
+                        cikis.pop(i)
+                        i -= 1
+                    else:
+                        komsu[:0] = g
+                        cikis.pop(i)
+                    break
+            else:
+                i += 1
+                continue
+            continue
+        i += 1
     return cikis
 
 
@@ -144,6 +172,7 @@ def duzelt(metin: str, karakterler: list[dict]) -> str:
         metin = re.sub(r"\bShe\b", "He", metin)
     if any(not k["name"].isascii() for k in karakterler):
         metin = re.sub(r"\b([Tt])he narrator\b", lambda m: f"{m.group(1)}he child", metin)
+    metin = metin.replace("kaşağı", "curry comb").replace("Kaşağı", "Curry comb")
     return re.sub(r"[,.]\s*[,.]", ".", metin).replace(" .", ".")
 
 

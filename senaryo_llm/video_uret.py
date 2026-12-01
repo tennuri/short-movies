@@ -240,6 +240,7 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
         devam = bool(devam_kare and onceki and onceki["scene"] == g["scene"] and onceki_klip.exists()
                      and not dry_run)
         wf[adres["t2v"]]["inputs"]["value"] = not devam
+        wf[adres["sure"]]["inputs"]["value"] = sure
         wf[adres["genislik"]]["inputs"]["value"] = genislik
         wf[adres["yukseklik"]]["inputs"]["value"] = yukseklik
         for i, k in enumerate(adres["seed"]):

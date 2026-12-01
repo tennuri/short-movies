@@ -688,7 +688,8 @@ def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik
             raise DisBekliyor(f"{len(eksik)} multishot grubu için klip yok ({klipler}): {eksik}")
         return {"grup": len(gruplar), "eksik": eksik}
 
-    w.calistir(f"b{n:02d}.video", is_, yeniden_dene=0)
+    # Sınırlı (deneme) koşu asıl aşamayı "tamam" işaretlemesin: tam koşu eksik grupları sürdürebilsin
+    w.calistir(f"b{n:02d}.video" + ("_deneme" if sinir else ""), is_, yeniden_dene=0)
     return len(eksik_gruplar())
 
 
