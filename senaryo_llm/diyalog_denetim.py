@@ -100,6 +100,44 @@ def duzelt(bolum: dict, sahneler: dict[str, dict], konusan: dict[tuple[str, int]
     return yapilan
 
 
+EYLEM_SISTEM = (
+    "You rewrite ONE shot's action line for an AI video prompt. English, present tense, concrete, max 45 words, no "
+    "camera terms, no quotation marks, never write the spoken line itself. The speaker named in the input is the one "
+    "who performs the spoken line in this shot (show them speaking / reacting as the line implies); the listener "
+    "reacts. Use only the listed characters and the facts in the script lines, in the script's order. Keep the shot "
+    "size/angle in mind (what is visible). Return JSON: {\"action\": \"...\"}.")
+
+
+def eylem_yeniden(bolum: dict, sahneler: dict[str, dict], bible: dict, hedefler: list[tuple[str, int]],
+                  saglayici: str = "deepseek") -> list[str]:
+    """Konuşanı değişen planların action alanını, kaynak satırlara ve doğru konuşana göre LLM ile yeniden yazar."""
+    from llm import sor_json
+
+    ad = {c["id"]: c["name"] if c["name"].isascii() else "the boy (narrator)" for c in bible.get("characters", [])}
+    yapilan = []
+    for sh in bolum["shots"]:
+        if (sh.get("scene"), sh["shot"]) not in hedefler:
+            continue
+        satir = {x["satir_no"]: x for x in sahneler.get(sh["scene"], {}).get("satirlar", [])}
+        metin = []
+        for n in sh.get("kaynak_satirlar", []):
+            x = satir.get(n, {})
+            if x.get("tip") == "diyalog":
+                metin.append(f"- {ad.get(x['karakter_id'], x['karakter_id'])} says: \"{x['replik']}\"")
+            elif x.get("tip") == "aksiyon":
+                metin.append(f"- (action) {x['metin']}")
+        d = sh.get("dialogue") or {}
+        kullanici = (f"Shot {sh['shot']} ({sh['size']} at {sh['angle']}, {sh['movement']}). Characters in frame: "
+                     f"{', '.join(ad.get(k, k) for k in sh['characters'])}. Speaker: {ad.get(d.get('speaker'), d.get('speaker'))}.\n"
+                     f"Script lines:\n" + "\n".join(metin) + f"\nOld action (may name the wrong speaker): {sh['action']}")
+        cevap, _ = sor_json(EYLEM_SISTEM, kullanici, saglayici)
+        yeni = (cevap.get("action") or "").strip().replace('"', "'")
+        if yeni:
+            yapilan.append(f"{sh['scene']}#{sh['shot']}: {sh['action']!r} → {yeni!r}")
+            sh["action"] = yeni
+    return yapilan
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Replik/konuşan/kadraj denetimi (salt okunur)")
     ap.add_argument("klasor", type=Path, help="bölüm klasörü (bolum_shots.json, sahne_SXX.json, replik_en.json içeren)")
@@ -107,6 +145,8 @@ def main(argv=None) -> int:
     ap.add_argument("--duzelt", action="store_true", help="düzeltmeleri bolum_shots.json, shots_SXX.json ve sahne_SXX.json'a yaz")
     ap.add_argument("--konusan", action="append", default=[], metavar="S01:15=karakter_id",
                     help="senaryodaki satırın doğru konuşanı (birden çok kez verilebilir)")
+    ap.add_argument("--eylem", action="append", default=[], metavar="S01#14",
+                    help="bu planın action alanını LLM ile yeniden yaz (--duzelt ile birlikte; DEEPSEEK anahtarı gerekir)")
     a = ap.parse_args(argv)
     oku = lambda p: json.loads(p.read_text(encoding="utf-8"))  # noqa: E731
     bolum = oku(a.klasor / "bolum_shots.json")
@@ -118,6 +158,9 @@ def main(argv=None) -> int:
             sid, no = yer.split(":")
             konusan[(sid, int(no))] = kim
         yapilan = duzelt(bolum, sahneler, konusan)
+        hedef = [(x.split("#")[0], int(x.split("#")[1])) for x in a.eylem]
+        if hedef:
+            yapilan += ["EYLEM " + y for y in eylem_yeniden(bolum, sahneler, oku(a.bible), hedef)]
         for y in yapilan:
             print("DUZELTILDI", y)
         for sid, sahne in sahneler.items():
@@ -128,7 +171,7 @@ def main(argv=None) -> int:
             kim = {sh["shot"]: sh for sh in bolum["shots"] if sh.get("scene") == p.stem.removeprefix("shots_")}
             for sh in blok.get("shots", []):
                 if sh["shot"] in kim:
-                    sh.update({k: kim[sh["shot"]][k] for k in ("dialogue", "characters", "lip_sync") if k in kim[sh["shot"]]})
+                    sh.update({k: kim[sh["shot"]][k] for k in ("dialogue", "characters", "lip_sync", "action") if k in kim[sh["shot"]]})
             p.write_text(json.dumps(blok, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"{len(yapilan)} düzeltme yazıldı")
     en = a.klasor / "replik_en.json"
