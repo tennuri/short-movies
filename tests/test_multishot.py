@@ -105,3 +105,15 @@ def test_ceviri_onbellek_ve_llm(tmp_path, monkeypatch):
     assert ceviri.uret(bolum, yol)["Merhaba."] == "Hello 'friend'."
     ceviri.uret(bolum, yol)
     assert len(cagri) == 1  # ikinci çağrı önbellekten
+
+
+def test_konusma_dizisi_gruplar_arasinda_bolunmez():
+    d = {"speaker": "k1", "line": "x", "ton": ""}
+    shots = [_sh(1, 4), _sh(2, 4), _sh(3, 3, dialogue=d), _sh(4, 3, dialogue=d), _sh(5, 3, dialogue=d)]
+    g = [[s["shot"] for s in x] for x in multishot.gruplar(shots, azami_sn=11)]
+    assert g == [[1, 2], [3, 4, 5]]
+
+
+def test_sahne_duzeni_prompta_girer():
+    p = multishot.prompt_olustur([_sh(1, 4)], BIBLE, None, None, {"S01": "Ali stands two paces in front of the door."})
+    assert "Staging, constant in every shot: Ali stands two paces in front of the door." in p

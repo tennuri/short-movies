@@ -199,7 +199,7 @@ MULTISHOT_SURE = (6, 12)       # grup klibinin süre aralığı (sn)
 def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None = None, seed: int = 2025,
                    sablon_yolu: Path = SABLON, azami_grup: int | None = None, dry_run: bool = False,
                    ustune_yaz: bool = False, boyut: tuple[int, int] | None = None,
-                   ceviri: dict[str, str] | None = None) -> dict:
+                   ceviri: dict[str, str] | None = None, duzen: dict[str, str] | None = None) -> dict:
     """Ardışık 3-4 planı tek T2V klibine toplar (multishot.py): yüz, set ve ışık klip içinde kendiliğinden tutarlı kalır
     ve kesmeler doğal olur. Klipler grup_NN.mp4; kayıt klipler/multishot.json. kurgu.py bu kaydı okur."""
     import multishot
@@ -211,7 +211,7 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
     on_ek = f"{veri.get('dizi_id', 'dizi')}_b{int(veri.get('ep', 0)):02d}"
     kayit_yolu = cikti / "multishot.json"
     kayit = json.loads(kayit_yolu.read_text(encoding="utf-8")) if kayit_yolu.exists() else {"gruplar": {}}
-    gr = multishot.olustur(veri, bible, None, ceviri)
+    gr = multishot.olustur(veri, bible, None, ceviri, duzen)
     gr = gr[:azami_grup] if azami_grup else gr
     genislik, yukseklik = boyut or MULTISHOT_BOYUT
     toplam = 0.0

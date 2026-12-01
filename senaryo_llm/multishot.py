@@ -22,7 +22,7 @@ ASGARI_GRUP_SN = 6.0
 AZAMI_PLAN_GRUPTA = 4
 KISA_TARIF_KELIME = 16
 AZAMI_SES = 5
-AZAMI_PROMPT_KELIME = 210
+AZAMI_PROMPT_KELIME = 250
 
 
 def gruplar(shots: list[dict], azami_sn: float = AZAMI_GRUP_SN, azami_plan: int = AZAMI_PLAN_GRUPTA) -> list[list[dict]]:
@@ -35,8 +35,17 @@ def gruplar(shots: list[dict], azami_sn: float = AZAMI_GRUP_SN, azami_plan: int 
         yeni_grup = simdiki and (s.get("scene") != simdiki[-1].get("scene") or toplam + d > azami_sn
                                  or len(simdiki) >= azami_plan)
         if yeni_grup:
+            tasi: list[dict] = []
+            # Konuşma sürerken grup bölünmez: iki ardışık diyalog planı arasındaki kesim, grubun sonundaki diyalog
+            # planlarını yeni gruba taşıyarak konuşma başına çekilir (aynı üretimde mesafe ve yerleşim tutar)
+            if s.get("dialogue") and simdiki[-1].get("dialogue") and s.get("scene") == simdiki[-1].get("scene"):
+                while len(simdiki) > 1 and simdiki[-1].get("dialogue"):
+                    tasi.insert(0, simdiki.pop())
+                if not simdiki or len(tasi) > azami_plan - 1:
+                    simdiki, tasi = simdiki + tasi, []
             cikis.append(simdiki)
-            simdiki, toplam = [], 0.0
+            simdiki = tasi
+            toplam = sum(float(x["duration_s"]) for x in simdiki)
         simdiki.append(s)
         toplam += d
     if simdiki:
@@ -85,7 +94,7 @@ def _eylem(sh: dict, ceviri: dict[str, str] | None = None) -> str:
 
 
 def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None,
-                   ceviri: dict[str, str] | None = None) -> str:
+                   ceviri: dict[str, str] | None = None, duzen: dict[str, str] | None = None) -> str:
     kar = {c["id"]: c for c in bible.get("characters", [])}
     tanitildi: set[str] = set()
     parcalar = []
@@ -110,7 +119,9 @@ def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None
     parcalar_ses = [p.strip() for s in grup for p in re.split(r"[,;]", s.get("audio", "")) if p.strip()
                     and not re.search(r"\b(voice|voices|speech|speaks?|speaking|says?|talk\w*|whisper\w*|murmur\w*|shout\w*|call\w*|cry|cries|crying|laugh\w*|sing\w*)\b", p, re.I)]
     sesler = ", ".join(list(dict.fromkeys(parcalar_ses))[:AZAMI_SES])
-    metin = "Vertical 9:16 portrait framing. " + ". ".join(p.rstrip(".") for p in parcalar) + "."
+    sabit = (duzen or {}).get(grup[0].get("scene") or "")
+    baslik = "Vertical 9:16 portrait framing." + (f" Staging, constant in every shot: {sabit.rstrip('.')}." if sabit else "")
+    metin = baslik + " " + ". ".join(p.rstrip(".") for p in parcalar) + "."
     if sesler:
         metin += f" Audio: {sesler}."
     return duzelt(metin, [kar[k] for sh in grup for k in sh.get("characters", []) if k in kar])
@@ -131,13 +142,14 @@ def duzelt(metin: str, karakterler: list[dict]) -> str:
     return re.sub(r"[,.]\s*[,.]", ".", metin).replace(" .", ".")
 
 
-def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None, ceviri: dict[str, str] | None = None) -> list[dict]:
+def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None, ceviri: dict[str, str] | None = None,
+            duzen: dict[str, str] | None = None) -> list[dict]:
     cikis = []
     gr: list[list[dict]] = []
     for g in gruplar(bolum["shots"]):  # prompt çok uzarsa grup, sınıra sığan en uzun öneklere bölünür
         parca: list[dict] = []
         for sh in g:
-            if parca and len(prompt_olustur(parca + [sh], bible, mekan_ozeti, ceviri).split()) > AZAMI_PROMPT_KELIME:
+            if parca and len(prompt_olustur(parca + [sh], bible, mekan_ozeti, ceviri, duzen).split()) > AZAMI_PROMPT_KELIME:
                 gr.append(parca)
                 parca = []
             parca.append(sh)
@@ -145,7 +157,7 @@ def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None, ceviri: di
     for i, g in enumerate(gr, 1):
         cikis.append({"grup": i, "shots": [s["shot"] for s in g], "scene": g[0].get("scene"),
                       "sure_s": round(sum(float(s["duration_s"]) for s in g), 1),
-                      "prompt": prompt_olustur(g, bible, mekan_ozeti, ceviri)})
+                      "prompt": prompt_olustur(g, bible, mekan_ozeti, ceviri, duzen)})
     return cikis
 
 

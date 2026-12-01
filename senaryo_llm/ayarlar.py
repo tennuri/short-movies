@@ -69,6 +69,7 @@ AYARLAR: list[Ayar] = [
     Ayar("tts_model_klasoru", None, "Piper .onnx modellerinin klasörü (PIPER_MODELLERI ortam değişkeni de olur)"),
     Ayar("video_modu", "multishot", "multishot: ardışık 3-4 plan tek T2V klibi (kare aşaması yok, dikey 704x1280); tek: plan başına kare + I2V klip"),
     Ayar("multishot_boyut", None, "multishot klip boyutu [genişlik, yükseklik]; None: 704x1280 (9:16 dikey)"),
+    Ayar("sahne_duzeni", True, "multishot: her sahne için sabit yerleşim tarifi (kim nerede, mesafe, nesneler, kamera tarafı) üretilir ve sahnenin her grubuna eklenir"),
     Ayar("klip_sesi", None, "klibin kendi sesi (0-1); None: seslendirme varsa 0 (LTX uydurma konuşma üretiyor), yoksa 1"),
     Ayar("tts_python", None, "Piper'ın kurulu olduğu Python (ayrı venv ise); PIPER_PYTHON ortam değişkeni de olur"),
     # içerik ve dil

@@ -659,7 +659,14 @@ def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik
         import ceviri as ceviri_modulu
 
         ceviri = ceviri_modulu.uret(bolum, k / "replik_en.json", w.ayar["saglayici"])
-    gruplar = multishot.olustur(bolum, bible, None, ceviri)
+    duzen = {}
+    if w.ayar.get("sahne_duzeni", True):  # sahne başına sabit yerleşim tarifi: konuşma planları arasında mesafe tutsun
+        import sahne_duzeni
+
+        sahneler = {sid: oku(k / f"sahne_{sid}.json") for sid in sorted({s["scene"] for s in bolum["shots"]})}
+        duzen = sahne_duzeni.uret({a: b for a, b in sahneler.items() if b}, bible, k / "sahne_duzeni.json",
+                                  w.ayar["saglayici"])
+    gruplar = multishot.olustur(bolum, bible, None, ceviri, duzen)
     url = os.environ.get("COMFY_URL") or w.ayar.get("comfy_url")
 
     def eksik_gruplar():
@@ -673,7 +680,7 @@ def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik
             t = time.time()
             b = w.ayar.get("multishot_boyut")
             video_uret.uret_multishot(bolum, bible, klipler, url, azami_grup=sinir,
-                                      boyut=tuple(b) if b else None, ceviri=ceviri)
+                                      boyut=tuple(b) if b else None, ceviri=ceviri, duzen=duzen)
             w.gpu_kaydi(time.time() - t, f"multishot klipleri ({len(eksik)} grup)")
             eksik = eksik_gruplar()
         if eksik and not animatik and not sinir:
