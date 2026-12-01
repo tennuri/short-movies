@@ -117,3 +117,19 @@ def test_konusma_dizisi_gruplar_arasinda_bolunmez():
 def test_sahne_duzeni_prompta_girer():
     p = multishot.prompt_olustur([_sh(1, 4)], BIBLE, None, None, {"S01": "Ali stands two paces in front of the door."})
     assert "Staging, constant in every shot: Ali stands two paces in front of the door." in p
+
+
+def test_konusmada_cok_genis_plan_yakinlasir():
+    d = {"speaker": "k1", "line": "x", "ton": ""}
+    p = multishot.prompt_olustur([_sh(1, 4, size="extreme wide shot", dialogue=d)], BIBLE)
+    assert "Medium shot at eye level" in p and "extreme wide" not in p
+
+
+def test_devam_karesi_son_kareyi_cikarir(tmp_path):
+    import subprocess
+
+    import video_uret
+
+    klip = tmp_path / "g.mp4"
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=64x64:d=2:r=24", str(klip)], check=True)
+    assert video_uret.son_kare(klip, tmp_path / "k.png").stat().st_size > 0

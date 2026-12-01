@@ -196,10 +196,20 @@ MULTISHOT_BOYUT = (704, 1280)  # genişlik, yükseklik: 9:16 dikey reels (yatay 
 MULTISHOT_SURE = (6, 12)       # grup klibinin süre aralığı (sn)
 
 
+def son_kare(klip: Path, cikti: Path) -> Path | None:
+    """Klibin son karesini PNG olarak çıkarır (sonraki grubun ilk karesi)."""
+    import subprocess
+
+    r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-sseof", "-0.1", "-i", str(klip), "-frames:v", "1",
+                        "-update", "1", str(cikti)], capture_output=True, text=True)
+    return cikti if r.returncode == 0 and cikti.exists() else None
+
+
 def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None = None, seed: int = 2025,
                    sablon_yolu: Path = SABLON, azami_grup: int | None = None, dry_run: bool = False,
                    ustune_yaz: bool = False, boyut: tuple[int, int] | None = None,
-                   ceviri: dict[str, str] | None = None, duzen: dict[str, str] | None = None) -> dict:
+                   ceviri: dict[str, str] | None = None, duzen: dict[str, str] | None = None,
+                   devam_kare: bool = True) -> dict:
     """Ardışık 3-4 planı tek T2V klibine toplar (multishot.py): yüz, set ve ışık klip içinde kendiliğinden tutarlı kalır
     ve kesmeler doğal olur. Klipler grup_NN.mp4; kayıt klipler/multishot.json. kurgu.py bu kaydı okur."""
     import multishot
@@ -224,14 +234,18 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
         wf[adres["prompt"]]["inputs"]["value"] = g["prompt"]
         for k in adres["negatif"]:
             wf[k]["inputs"]["text"] = NEGATIF
-        wf[adres["t2v"]]["inputs"]["value"] = True
-        wf[adres["sure"]]["inputs"]["value"] = sure
+        # Aynı sahnenin önceki grubu varsa son karesi ilk kare olur (I2V): karakter yeri, mesafe ve nesneler taşınır
+        onceki = gr[g["grup"] - 2] if g["grup"] >= 2 else None
+        onceki_klip = cikti / f"grup_{onceki['grup']:02d}.mp4" if onceki else None
+        devam = bool(devam_kare and onceki and onceki["scene"] == g["scene"] and onceki_klip.exists()
+                     and not dry_run)
+        wf[adres["t2v"]]["inputs"]["value"] = not devam
         wf[adres["genislik"]]["inputs"]["value"] = genislik
         wf[adres["yukseklik"]]["inputs"]["value"] = yukseklik
         for i, k in enumerate(adres["seed"]):
             wf[k]["inputs"]["noise_seed"] = seed + g["grup"] * 10 + i
         wf[adres["kayit"]]["inputs"]["filename_prefix"] = f"{on_ek}/grup_{g['grup']:02d}"
-        k0 = dict(g, klip_sure_s=sure, boyut=[genislik, yukseklik])
+        k0 = dict(g, klip_sure_s=sure, boyut=[genislik, yukseklik], kip="i2v-devam" if devam else "t2v")
         t = time.time()
         if dry_run:
             (cikti / f"grup_{g['grup']:02d}_workflow.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1),
@@ -239,7 +253,8 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
             k0["durum"] = "dry-run"
         else:
             try:
-                ad = comfy.yukle(yer_tutucu(cikti))
+                kare = son_kare(onceki_klip, cikti / f"grup_{g['grup']:02d}_ilk_kare.png") if devam else None
+                ad = comfy.yukle(kare or yer_tutucu(cikti))
                 wf[adres["gorsel"]]["inputs"]["image"] = ad
                 dosyalar = comfy.calistir(wf, bekleme=1800)
                 videolar = [d for d in dosyalar if d["filename"].lower().endswith((".mp4", ".webm", ".mov"))] or dosyalar

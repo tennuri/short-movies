@@ -72,7 +72,12 @@ def _ad(karakter: dict) -> str:
     return karakter["name"] if karakter["name"].isascii() else "the child"
 
 
+GENIS = {"extreme wide shot", "wide shot"}
+
+
 def _olcek(sh: dict) -> str:
+    if sh.get("dialogue") and sh["size"] in GENIS:  # konuşma sırasında çok geniş plan mesafe algısını bozuyor
+        sh = dict(sh, size="medium shot")
     kamera = sh["movement"] if sh["movement"] != "static" else "static"
     return f"{sh['size']} at {sh['angle']}, {kamera}"
 
