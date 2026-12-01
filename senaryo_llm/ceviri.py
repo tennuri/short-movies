@@ -9,7 +9,7 @@ from pathlib import Path
 SISTEM = ("You translate short spoken lines from a Turkish period story (early-1900s Ottoman village, children and "
           "stablemen) into natural, concise spoken English for a video model's dialogue. Keep meaning, tone and length "
           "(a line must be speakable in the same time), no stage directions, no quotes inside the text. "
-          "Return a single JSON object: {\\"ceviriler\\": [{\\"tr\\": <original>, \\"en\\": <English>}]} with one entry "
+          "Return a single JSON object: {\"ceviriler\": [{\"tr\": <original>, \"en\": <English>}]} with one entry "
           "per input line, in the same order.")
 
 

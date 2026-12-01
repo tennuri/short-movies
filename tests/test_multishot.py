@@ -87,3 +87,21 @@ def test_replik_icsesse_ekran_disi_ses():
     d = {"speaker": "k1", "line": "Annem gitti.", "ton": "x"}
     p = multishot.prompt_olustur([_sh(1, 4, dialogue=d, lip_sync=False)], BIBLE, None, {"Annem gitti.": "My mother is gone."})
     assert 'a voice off-screen says in English "My mother is gone."' in p
+
+
+def test_ceviri_onbellek_ve_llm(tmp_path, monkeypatch):
+    import ceviri
+    import llm
+
+    cagri = []
+
+    def sahte(sistem, kullanici, saglayici="x", **kw):
+        cagri.append(kullanici)
+        return {"ceviriler": [{"tr": "Merhaba.", "en": 'Hello "friend".'}]}, {}
+
+    monkeypatch.setattr(llm, "sor_json", sahte)
+    bolum = {"shots": [{"dialogue": {"speaker": "a", "line": "Merhaba.", "ton": ""}, "voiceover": ""}]}
+    yol = tmp_path / "replik_en.json"
+    assert ceviri.uret(bolum, yol)["Merhaba."] == "Hello 'friend'."
+    ceviri.uret(bolum, yol)
+    assert len(cagri) == 1  # ikinci çağrı önbellekten
