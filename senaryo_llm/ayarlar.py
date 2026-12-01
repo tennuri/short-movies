@@ -63,7 +63,8 @@ AYARLAR: list[Ayar] = [
     Ayar("juri1_yeniden_uret", True, "jüri bir klibi reddedince klip jüri notuyla otomatik yeniden üretilsin (GPU harcar); kapalıysa insana devreder"),
     Ayar("juri2_azami_ret", 2, "2. jüri bu kadar ret sonra insana devreder"),
     # seslendirme (Piper, yerel, GPU'suz)
-    Ayar("tts", True, "replik ve anlatıcı satırları yerel Piper TTS ile seslendirilsin (ses aşaması); kurulu değilse uyarı verip geçer"),
+    Ayar("tts", False, "replik ve anlatıcı satırları yerel Piper TTS ile seslendirilsin (ses aşaması); varsayılan kapalı: LTX repliği kendisi söyler (video_replik_dili en)"),
+    Ayar("video_replik_dili", "en", "multishot: replikler LTX'e İngilizce tırnak içinde verilir ve klip sesinde söylenir; altyazı Türkçe kalır (en | yok)"),
     Ayar("tts_sesleri", {}, "karakter_id | anlatici | cocuk | varsayilan -> {model: 'tr_TR-fahrettin-medium', perde: 1.0}"),
     Ayar("tts_model_klasoru", None, "Piper .onnx modellerinin klasörü (PIPER_MODELLERI ortam değişkeni de olur)"),
     Ayar("video_modu", "multishot", "multishot: ardışık 3-4 plan tek T2V klibi (kare aşaması yok, dikey 704x1280); tek: plan başına kare + I2V klip"),

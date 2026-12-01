@@ -654,7 +654,12 @@ def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik
 
     k = bolum_klasoru(w, n)
     klipler = k / "klipler"
-    gruplar = multishot.olustur(bolum, bible)
+    ceviri = {}
+    if w.ayar.get("video_replik_dili", "en") == "en":  # LTX repliği İngilizce söyler, altyazı Türkçe kalır
+        import ceviri as ceviri_modulu
+
+        ceviri = ceviri_modulu.uret(bolum, k / "replik_en.json", w.ayar["saglayici"])
+    gruplar = multishot.olustur(bolum, bible, None, ceviri)
     url = os.environ.get("COMFY_URL") or w.ayar.get("comfy_url")
 
     def eksik_gruplar():
@@ -668,7 +673,7 @@ def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik
             t = time.time()
             b = w.ayar.get("multishot_boyut")
             video_uret.uret_multishot(bolum, bible, klipler, url, azami_grup=sinir,
-                                      boyut=tuple(b) if b else None)
+                                      boyut=tuple(b) if b else None, ceviri=ceviri)
             w.gpu_kaydi(time.time() - t, f"multishot klipleri ({len(eksik)} grup)")
             eksik = eksik_gruplar()
         if eksik and not animatik and not sinir:
@@ -810,7 +815,7 @@ def asama_ses(w: Watcher, bolum: dict, video: Path, n: int) -> None:
     a = w.asama(ad)
     if a["durum"] == "tamam" and (a.get("sonuc") or {}).get("eksik") and url:
         w.ayarla(ad, "yeniden", neden="GPU geldi: eksik müzik/SFX üretilecek")
-    if a["durum"] == "tamam" and w.ayar.get("tts", True) and not (k / "tts_plani.json").exists():
+    if a["durum"] == "tamam" and w.ayar.get("tts", False) and not (k / "tts_plani.json").exists():
         w.ayarla(ad, "yeniden", neden="Türkçe seslendirme (TTS) henüz üretilmedi")
     plan0, rapor0 = oku(k / "muzik_plani.json"), oku(video.with_name(video.stem + "_kurgu.json"))
     if a["durum"] == "tamam" and plan0 and rapor0 and abs(plan0.get("sure_s", 0) - rapor0["sure_s"]) > 0.05:
@@ -852,7 +857,7 @@ def asama_ses(w: Watcher, bolum: dict, video: Path, n: int) -> None:
             w.olay("ses_bekliyor", neden="COMFY_URL yok: müzik/SFX üretimi GPU bekliyor", adet=len(istenen))
         eksik = [i for i in istenen if not (k / "ses" / f"{i}.flac").exists()]
         tts = {"konusma": [], "eksik": [], "uyarilar": []}
-        if w.ayar.get("tts", True):  # yerel Piper, CPU; GPU gerekmez
+        if w.ayar.get("tts", False):  # yerel Piper, CPU; GPU gerekmez
             import seslendirme
 
             if w.ayar.get("tts_python"):
@@ -875,7 +880,7 @@ def klip_sesi_seviyesi(w: Watcher, k: Path) -> float:
     ayar = w.ayar.get("klip_sesi")
     if ayar is not None:
         return float(ayar)
-    return 0.0 if (oku(k / "tts_plani.json") or {}).get("konusma") else 1.0
+    return 0.0 if w.ayar.get("tts", False) and (oku(k / "tts_plani.json") or {}).get("konusma") else 1.0
 
 
 def asama_son_kurgu(w: Watcher, bolum: dict, video: Path, n: int) -> Path:
@@ -892,7 +897,8 @@ def asama_son_kurgu(w: Watcher, bolum: dict, video: Path, n: int) -> Path:
         r = sk.son_kurgu(video, oku(video.with_name(video.stem + "_kurgu.json")), oku(w.proje / "bible.json"), son,
                          sk.sahne_zamanlari(k), video.with_suffix(".srt"), oku(k / "isim_baloncuklari.json"),
                          oku(k / "muzik_plani.json"), k / "ses", bolum["shots"],
-                         (oku(k / "tts_plani.json") or {}).get("konusma"), klip_sesi_seviyesi(w, k))
+                         ((oku(k / "tts_plani.json") or {}).get("konusma") if w.ayar.get("tts", False) else None),
+                         klip_sesi_seviyesi(w, k))
         return {"baloncuk": len(r["baloncuklar"]), "muzik": r["muzik_girisi"], "sfx": r["sfx"], "uyari": len(r["uyarilar"])}
 
     w.calistir(ad, is_)

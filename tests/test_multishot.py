@@ -75,3 +75,15 @@ def test_zamir_ve_anlatici_duzeltilir():
     bible = {"characters": [{"id": "k1", "name": "Anlatıcı", "visual": "An eight-year-old boy with dark hair, wearing a vest."}]}
     p = multishot.prompt_olustur([_sh(1, 3, action="The narrator lifts her chin toward the comb.")], bible)
     assert "The child lifts his chin" in p
+
+
+def test_replik_ingilizce_tirnakli_prompta_girer():
+    d = {"speaker": "k1", "line": "Merhaba dünya", "ton": "x"}
+    p = multishot.prompt_olustur([_sh(1, 4, dialogue=d, lip_sync=True)], BIBLE, None, {"Merhaba dünya": "Hello world"})
+    assert 'Ali says in English "Hello world"' in p and "Merhaba" not in p
+
+
+def test_replik_icsesse_ekran_disi_ses():
+    d = {"speaker": "k1", "line": "Annem gitti.", "ton": "x"}
+    p = multishot.prompt_olustur([_sh(1, 4, dialogue=d, lip_sync=False)], BIBLE, None, {"Annem gitti.": "My mother is gone."})
+    assert 'a voice off-screen says in English "My mother is gone."' in p

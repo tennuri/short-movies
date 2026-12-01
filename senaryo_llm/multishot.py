@@ -68,15 +68,24 @@ def _olcek(sh: dict) -> str:
     return f"{sh['size']} at {sh['angle']}, {kamera}"
 
 
-def _eylem(sh: dict) -> str:
+def _eylem(sh: dict, ceviri: dict[str, str] | None = None) -> str:
     e = sh["action"].strip().rstrip(".")
     d = sh.get("dialogue") or {}
-    if d.get("line") and sh.get("lip_sync"):
-        e += f"; {d.get('speaker_ad', 'the speaker')} speaks, lips moving clearly"
+    ad = d.get("speaker_ad", "the speaker")
+    en = (ceviri or {}).get((d.get("line") or "").strip())
+    if d.get("line") and en:  # LTX İngilizce tırnaklı repliği söyler (Zoraki hattı); altyazı Türkçe kalır
+        e += (f"; {ad} says in English \"{en}\"" if sh.get("lip_sync")
+              else f"; a voice off-screen says in English \"{en}\"")
+    elif d.get("line") and sh.get("lip_sync"):
+        e += f"; {ad} speaks, lips moving clearly"
+    vo = (sh.get("voiceover") or "").strip()
+    if vo and (ceviri or {}).get(vo) and (ceviri or {}).get(vo) != en:
+        e += f"; a calm narrator's voice says in English \"{ceviri[vo]}\""
     return e
 
 
-def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None) -> str:
+def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None,
+                   ceviri: dict[str, str] | None = None) -> str:
     kar = {c["id"]: c for c in bible.get("characters", [])}
     tanitildi: set[str] = set()
     parcalar = []
@@ -95,9 +104,9 @@ def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None
         if i == 0:
             isik = sh.get("lighting", "").strip().rstrip(".")
             mekan = f" in {mekan_ozeti}" if mekan_ozeti else ""
-            parcalar.append(f"{giris.capitalize()}, {isik}{mekan}: {on}{_eylem(sh)}")
+            parcalar.append(f"{giris.capitalize()}, {isik}{mekan}: {on}{_eylem(sh, ceviri)}")
         else:
-            parcalar.append(f"A hard cut transitions to a {giris}: {on}{_eylem(sh)}")
+            parcalar.append(f"A hard cut transitions to a {giris}: {on}{_eylem(sh, ceviri)}")
     parcalar_ses = [p.strip() for s in grup for p in re.split(r"[,;]", s.get("audio", "")) if p.strip()
                     and not re.search(r"\b(voice|voices|speech|speaks?|speaking|says?|talk\w*|whisper\w*|murmur\w*|shout\w*|call\w*|cry|cries|crying|laugh\w*|sing\w*)\b", p, re.I)]
     sesler = ", ".join(list(dict.fromkeys(parcalar_ses))[:AZAMI_SES])
@@ -122,13 +131,13 @@ def duzelt(metin: str, karakterler: list[dict]) -> str:
     return re.sub(r"[,.]\s*[,.]", ".", metin).replace(" .", ".")
 
 
-def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None) -> list[dict]:
+def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None, ceviri: dict[str, str] | None = None) -> list[dict]:
     cikis = []
     gr: list[list[dict]] = []
     for g in gruplar(bolum["shots"]):  # prompt çok uzarsa grup, sınıra sığan en uzun öneklere bölünür
         parca: list[dict] = []
         for sh in g:
-            if parca and len(prompt_olustur(parca + [sh], bible, mekan_ozeti).split()) > AZAMI_PROMPT_KELIME:
+            if parca and len(prompt_olustur(parca + [sh], bible, mekan_ozeti, ceviri).split()) > AZAMI_PROMPT_KELIME:
                 gr.append(parca)
                 parca = []
             parca.append(sh)
@@ -136,7 +145,7 @@ def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None) -> list[di
     for i, g in enumerate(gr, 1):
         cikis.append({"grup": i, "shots": [s["shot"] for s in g], "scene": g[0].get("scene"),
                       "sure_s": round(sum(float(s["duration_s"]) for s in g), 1),
-                      "prompt": prompt_olustur(g, bible, mekan_ozeti)})
+                      "prompt": prompt_olustur(g, bible, mekan_ozeti, ceviri)})
     return cikis
 
 
