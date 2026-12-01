@@ -20,9 +20,9 @@ from pathlib import Path
 AZAMI_GRUP_SN = 12.0
 ASGARI_GRUP_SN = 6.0
 AZAMI_PLAN_GRUPTA = 4
-KISA_TARIF_KELIME = 22
+KISA_TARIF_KELIME = 16
 AZAMI_SES = 5
-AZAMI_PROMPT_KELIME = 170
+AZAMI_PROMPT_KELIME = 210
 
 
 def gruplar(shots: list[dict], azami_sn: float = AZAMI_GRUP_SN, azami_plan: int = AZAMI_PLAN_GRUPTA) -> list[list[dict]]:
@@ -104,7 +104,22 @@ def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None
     metin = "Vertical 9:16 portrait framing. " + ". ".join(p.rstrip(".") for p in parcalar) + "."
     if sesler:
         metin += f" Audio: {sesler}."
-    return metin
+    return duzelt(metin, [kar[k] for sh in grup for k in sh.get("characters", []) if k in kar])
+
+
+def duzelt(metin: str, karakterler: list[dict]) -> str:
+    """Shot list metnindeki tutarsızlıklar: cinsiyet zamiri ve 'the narrator' / 'the child' karışıklığı."""
+    gorunus = " ".join(k.get("visual", "") for k in karakterler).lower()
+    erkek = re.search(r"\b(boy|man|male|stableman|father)\b", gorunus)
+    kadin = re.search(r"\b(girl|woman|female|mother|lady)\b", gorunus)
+    if erkek and not kadin:
+        metin = re.sub(r"\bher\b", "his", metin)
+        metin = re.sub(r"\bHer\b", "His", metin)
+        metin = re.sub(r"\bshe\b", "he", metin)
+        metin = re.sub(r"\bShe\b", "He", metin)
+    if any(not k["name"].isascii() for k in karakterler):
+        metin = re.sub(r"\b([Tt])he narrator\b", lambda m: f"{m.group(1)}he child", metin)
+    return re.sub(r"[,.]\s*[,.]", ".", metin).replace(" .", ".")
 
 
 def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None) -> list[dict]:

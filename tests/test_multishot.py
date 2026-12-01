@@ -69,3 +69,9 @@ def test_uret_multishot_dry_run(tmp_path):
     assert r["gruplar"]["1"]["durum"] == "dry-run" and r["gruplar"]["1"]["boyut"] == [704, 1280]
     assert any(n["inputs"].get("value") == 1280 for n in wf.values())
     assert "Vertical 9:16" in r["gruplar"]["1"]["prompt"] and r["gruplar"]["1"]["prompt"].count("Vertical 9:16") == 1
+
+
+def test_zamir_ve_anlatici_duzeltilir():
+    bible = {"characters": [{"id": "k1", "name": "Anlatıcı", "visual": "An eight-year-old boy with dark hair, wearing a vest."}]}
+    p = multishot.prompt_olustur([_sh(1, 3, action="The narrator lifts her chin toward the comb.")], bible)
+    assert "The child lifts his chin" in p
