@@ -223,22 +223,43 @@ for ob in set_["objeler"]:
     obje_merkez[ob["id"]] = (Vector((ob["x"], ob["y"], ob.get("z", 0.0) + h / 2)), max(w, d, h))
 
 def derinlik_kur():
-    """Z geçişi -> sabit aralık (0,4-40 m) ters çevrilmiş gri (yakın parlak), 640x1152, hızlı örnekleme."""
+    """Derinlik: her mesh'e 'View Z Depth' -> 1/z -> sabit aralık (0,4-40 m) -> karekök -> beyaz Emission malzemesi (yakın
+    parlak). Compositor kullanılmaz (Blender 5'te Scene.node_tree yok); HATE sahne_kur.py ile aynı yöntem, 4 ve 5'te çalışır."""
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 640, 1152, 100
     sc.cycles.samples, sc.cycles.use_denoising = 4, False
-    sc.view_layers[0].use_pass_z = True
-    sc.use_nodes = True
-    agac = sc.node_tree
-    agac.nodes.clear()
-    rl = agac.nodes.new("CompositorNodeRLayers")
-    harita = agac.nodes.new("CompositorNodeMapRange")
-    harita.inputs["From Min"].default_value, harita.inputs["From Max"].default_value = 0.4, 40.0
-    harita.inputs["To Min"].default_value, harita.inputs["To Max"].default_value = 1.0, 0.0
-    harita.use_clamp = True
-    cikis = agac.nodes.new("CompositorNodeComposite")
-    agac.links.new(rl.outputs["Depth"], harita.inputs["Value"])
-    agac.links.new(harita.outputs["Value"], cikis.inputs["Image"])
     sc.render.image_settings.file_format, sc.render.image_settings.color_mode = "PNG", "BW"
+    sc.view_settings.view_transform = "Standard"
+    m = bpy.data.materials.new("derinlik")
+    m.use_nodes = True
+    n, l = m.node_tree.nodes, m.node_tree.links
+    n.clear()
+    kam_d = n.new("ShaderNodeCameraData")
+    bol = n.new("ShaderNodeMath")
+    bol.operation = "DIVIDE"
+    bol.inputs[0].default_value = 1.0
+    harita = n.new("ShaderNodeMapRange")
+    harita.clamp = True
+    harita.inputs["From Min"].default_value, harita.inputs["From Max"].default_value = 1 / 40.0, 1 / 0.4
+    harita.inputs["To Min"].default_value, harita.inputs["To Max"].default_value = 0.0, 1.0
+    kok = n.new("ShaderNodeMath")
+    kok.operation = "POWER"
+    kok.inputs[1].default_value = 0.5
+    em = n.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (1, 1, 1, 1)
+    cikis = n.new("ShaderNodeOutputMaterial")
+    l.new(kam_d.outputs["View Z Depth"], bol.inputs[1])
+    l.new(bol.outputs["Value"], harita.inputs["Value"])
+    l.new(harita.outputs["Result"], kok.inputs[0])
+    l.new(kok.outputs["Value"], em.inputs["Strength"])
+    l.new(em.outputs["Emission"], cikis.inputs["Surface"])
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            o.data.materials.clear()
+            o.data.materials.append(m)
+    sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0.0  # arka plan siyah
+    for o in bpy.data.objects:
+        if o.type == "LIGHT":
+            o.hide_render = True
 
 
 def derinlik_render(b, sh, kam):
