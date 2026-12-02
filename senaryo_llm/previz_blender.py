@@ -239,7 +239,9 @@ def derinlik_kur():
     bol.inputs[0].default_value = 1.0
     harita = n.new("ShaderNodeMapRange")
     harita.clamp = True
-    harita.inputs["From Min"].default_value, harita.inputs["From Max"].default_value = 1 / 40.0, 1 / 0.4
+    # Aralık sete göre: ahır gibi 5-8 m'lik iç mekânda 0,4-40 m her şeyi beyaza çekiyordu (Kaşağı S01 denemesi)
+    uzak = max(10.0, 1.5 * math.hypot(W, D))
+    harita.inputs["From Min"].default_value, harita.inputs["From Max"].default_value = 1 / uzak, 1 / 0.3
     harita.inputs["To Min"].default_value, harita.inputs["To Max"].default_value = 0.0, 1.0
     kok = n.new("ShaderNodeMath")
     kok.operation = "POWER"
@@ -252,6 +254,11 @@ def derinlik_kur():
     l.new(harita.outputs["Result"], kok.inputs[0])
     l.new(kok.outputs["Value"], em.inputs["Strength"])
     l.new(em.outputs["Emission"], cikis.inputs["Surface"])
+    if not set_["duvarlar"]:  # duvarsız set (blocking 'duvarlar': false) derinlikte boşluk/gradyan veriyordu: arka ve yan duvar eklenir
+        duvar = malzeme("duvar_derinlik", (0.6, 0.6, 0.6))
+        kutu("duvar_arka", W, 0.15, 3.0, duvar, (0, D / 2, 0), kol=kol_set)
+        kutu("duvar_sol", 0.15, D, 3.0, duvar, (-W / 2, 0, 0), kol=kol_set)
+        kutu("duvar_sag", 0.15, D, 3.0, duvar, (W / 2, 0, 0), kol=kol_set)
     for o in bpy.data.objects:
         if o.type == "MESH":
             o.data.materials.clear()
