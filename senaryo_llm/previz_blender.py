@@ -285,6 +285,15 @@ def derinlik_render(b, sh, kam):
     kam.location.x = max(-W / 2 + 0.6, min(W / 2 - 0.6, kam.location.x))
     kam.location.y = max(-D / 2 + 0.6, min(D / 2 - 0.6, kam.location.y))
     kam.location.z = max(0.25, min(2.6, kam.location.z))
+    # Yakın planlarda kamera özneye çok yaklaşıp gövdenin içine girmesin (kare tek tonlu beyaz oluyordu).
+    alt = {"extreme close-up": 0.7, "close-up": 0.9, "insert": 0.7, "over-the-shoulder": 1.1,
+           "medium close-up": 1.3, "medium shot": 1.8}.get(sh["size"], 0)
+    gerek = (bakis - kam.location).normalized()
+    uzaklik = (hedef_p - kam.location).length
+    if uzaklik < alt:
+        kam.location = kam.location - gerek * (alt - uzaklik)
+        kam.location.x = max(-W / 2 + 0.6, min(W / 2 - 0.6, kam.location.x))
+        kam.location.y = max(-D / 2 + 0.6, min(D / 2 - 0.6, kam.location.y))
     kam.data.lens = 20 if sh["size"] in ("extreme wide shot", "wide shot") else 35  # geniş planda daha geniş açı
     kam.rotation_euler = (bakis - kam.location).to_track_quat("-Z", "Y").to_euler()
     bpy.context.view_layer.update()

@@ -323,6 +323,8 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_P
         if d and (sh.get("voiceover") or "").strip() == d["line"].strip():
             hatalar.append(f"shot {no}: aynı metin hem dialogue hem voiceover'da; yalnızca dialogue'a yaz, voiceover boş kalsın")
 
+        if sh["duration_s"] < 1.5:  # LTX 1 sn altı planı okuyamaz, derinlik rehberi de 4-5 kareye iner
+            hatalar.append(f"shot {no}: {sh['duration_s']:g} sn, plan en az 1,5 sn olmalı; komşu planla birleştir")
         if azami_plan_sn and sh["duration_s"] > azami_plan_sn:
             uyarilar.append(f"shot {no}: {sh['duration_s']:g} sn, azami {azami_plan_sn:g} sn; bölünmeli")
         aksiyon_sayisi = sum(1 for n in sh["kaynak_satirlar"] if satirlar.get(n, {}).get("tip") == "aksiyon")
