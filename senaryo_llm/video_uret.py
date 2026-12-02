@@ -210,7 +210,8 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
                    sablon_yolu: Path = SABLON, azami_grup: int | None = None, dry_run: bool = False,
                    ustune_yaz: bool = False, boyut: tuple[int, int] | None = None,
                    ceviri: dict[str, str] | None = None, duzen: dict[str, str] | None = None,
-                   devam_kare: bool = True, devam_gucu: float = 0.80) -> dict:
+                   devam_kare: bool = True, devam_gucu: float = 0.80,
+                   derinlik_kok: Path | None = None, derinlik_gucu: float = 1.0) -> dict:
     """Ardışık 3-4 planı tek T2V klibine toplar (multishot.py): yüz, set ve ışık klip içinde kendiliğinden tutarlı kalır
     ve kesmeler doğal olur. Klipler grup_NN.mp4; kayıt klipler/multishot.json. kurgu.py bu kaydı okur."""
     import multishot
@@ -238,19 +239,34 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
         # Aynı sahnenin önceki grubu varsa son karesi ilk kare olur (I2V): karakter yeri, mesafe ve nesneler taşınır
         onceki = gr[g["grup"] - 2] if g["grup"] >= 2 else None
         onceki_klip = cikti / f"grup_{onceki['grup']:02d}.mp4" if onceki else None
+        # Blender derinlik rehberi (derinlik.py): varsa grup T2V + Union Control IC-LoRA, 640x1152 (kamera yolunu ve yerleşimi
+        # derinlik taşır; son kareden devam ve derinlik birlikte denenmedi)
+        rehber = None
+        if derinlik_kok:
+            import derinlik
+
+            planlar = [x for x in veri["shots"] if x["shot"] in g["shots"] and x.get("scene") == g["scene"]]
+            kare_kl = Path(derinlik_kok) / g["scene"] / "derinlik"
+            if planlar and all((kare_kl / f"{x['scene']}_{x['shot']:02d}" / "0001.png").exists() for x in planlar):
+                rehber = cikti / "derinlik_grup" / f"grup_{g['grup']:02d}_derinlik.mp4"
+                if not rehber.exists():
+                    derinlik.grup_videosu(planlar, kare_kl, rehber, sure)
         devam = bool(devam_kare and onceki and onceki["scene"] == g["scene"] and onceki_klip.exists()
-                     and multishot.devam_uyar(onceki["son_plan"], g["ilk_plan"]) and not dry_run)
+                     and multishot.devam_uyar(onceki["son_plan"], g["ilk_plan"]) and not dry_run and not rehber)
         wf[adres["t2v"]]["inputs"]["value"] = not devam
         if devam:  # strength 1'de model ilk kareye kilitlenir (kesit/hareket yok); düşük güçte kişi/yer/ışık kalır, kesebilir
             for k in adres["ilk_kare"]:
                 wf[k]["inputs"]["strength"] = min(float(wf[k]["inputs"]["strength"]), devam_gucu)
         wf[adres["sure"]]["inputs"]["value"] = sure
-        wf[adres["genislik"]]["inputs"]["value"] = genislik
-        wf[adres["yukseklik"]]["inputs"]["value"] = yukseklik
+        if rehber:
+            wf[adres["genislik"]]["inputs"]["value"], wf[adres["yukseklik"]]["inputs"]["value"] = derinlik.GENISLIK, derinlik.YUKSEKLIK
+        else:
+            wf[adres["genislik"]]["inputs"]["value"] = genislik
+            wf[adres["yukseklik"]]["inputs"]["value"] = yukseklik
         for i, k in enumerate(adres["seed"]):
             wf[k]["inputs"]["noise_seed"] = seed + g["grup"] * 10 + i
         wf[adres["kayit"]]["inputs"]["filename_prefix"] = f"{on_ek}/grup_{g['grup']:02d}"
-        k0 = dict({k: v for k, v in g.items() if k not in ("ilk_plan", "son_plan")}, klip_sure_s=sure, boyut=[genislik, yukseklik], kip="i2v-devam" if devam else "t2v")
+        k0 = dict({k: v for k, v in g.items() if k not in ("ilk_plan", "son_plan")}, klip_sure_s=sure, boyut=[genislik, yukseklik], kip="i2v-devam" if devam else ("t2v-derinlik" if rehber else "t2v"))
         t = time.time()
         if dry_run:
             (cikti / f"grup_{g['grup']:02d}_workflow.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1),
@@ -261,8 +277,13 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
                 kare = son_kare(onceki_klip, cikti / f"grup_{g['grup']:02d}_ilk_kare.png") if devam else None
                 ad = comfy.yukle(kare or yer_tutucu(cikti))
                 wf[adres["gorsel"]]["inputs"]["image"] = ad
+                if rehber:
+                    derinlik.rehber_ekle(wf, comfy.yukle(rehber), derinlik_gucu)
                 dosyalar = comfy.calistir(wf, bekleme=1800)
-                videolar = [d for d in dosyalar if d["filename"].lower().endswith((".mp4", ".webm", ".mov"))] or dosyalar
+                videolar = [d for d in dosyalar if d["filename"].lower().endswith((".mp4", ".webm", ".mov"))]
+                cikis_v = [d for d in videolar if d.get("type", "output") == "output"
+                           and d.get("subfolder", "").startswith(on_ek)]  # LoadVideo önizlemesi (rehberin kendisi) alınmasın
+                videolar = cikis_v or videolar or dosyalar
                 if not videolar:
                     raise RuntimeError("ComfyUI video döndürmedi")
                 comfy.indir(videolar[0], hedef)

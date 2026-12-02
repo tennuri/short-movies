@@ -34,6 +34,57 @@ def _yumusat(t: float) -> float:
     return t * t * (3 - 2 * t)
 
 
+IC_LORA = "ltx-2.3-22b-ic-lora-union-control-ref0.5.safetensors"
+
+
+def _tip(wf: dict, tip: str) -> list[str]:
+    return [k for k, v in wf.items() if v["class_type"] == tip]
+
+
+def rehber_ekle(wf: dict, video_adi: str, guc: float = 1.0, lora: str = IC_LORA) -> dict:
+    """LTX şablonuna Union Control IC-LoRA derinlik rehberi ekler (HATE derinlik_uret.is_akisi ile aynı bağlantılar):
+    IC-LoRA UNET'in tüm tüketicilerine, rehber 1. aşama latent'ine, 2. aşamadan önce rehber kareleri atılır. T2V."""
+    unet = _tip(wf, "UNETLoader")[0]
+    tuketici = [(k, a) for k, v in wf.items() for a, d in v["inputs"].items() if d == [unet, 0]]
+    wf["ic_lora"] = {"class_type": "LTXICLoRALoaderModelOnly", "_meta": {"title": "IC-LoRA Union Control"},
+                     "inputs": {"model": [unet, 0], "lora_name": lora, "strength_model": 1.0}}
+    for k, a in tuketici:
+        wf[k]["inputs"][a] = ["ic_lora", 0]
+    wf["rehber_video"] = {"class_type": "LoadVideo", "inputs": {"file": video_adi}}
+    wf["rehber_kareler"] = {"class_type": "GetVideoComponents", "inputs": {"video": ["rehber_video", 0]}}
+    sampler1, sampler2 = sorted(_tip(wf, "SamplerCustomAdvanced"), key=lambda k: wf[k]["inputs"]["sigmas"][0])
+
+    def asama1_mi(sm: str) -> bool:
+        concat = wf[sm]["inputs"]["latent_image"][0]
+        i2v = wf[concat]["inputs"]["video_latent"][0]
+        return wf[wf[i2v]["inputs"]["latent"][0]]["class_type"] == "EmptyLTXVLatentVideo"
+
+    if not asama1_mi(sampler1):
+        sampler1, sampler2 = sampler2, sampler1
+    assert asama1_mi(sampler1), "1. aşama sampler'ı bulunamadı"
+    concat1 = wf[sampler1]["inputs"]["latent_image"][0]
+    i2v1 = wf[concat1]["inputs"]["video_latent"][0]
+    guider1 = wf[sampler1]["inputs"]["guider"][0]
+    kosul = wf[guider1]["inputs"]["positive"][0]
+    wf["rehber"] = {"class_type": "LTXAddVideoICLoRAGuide", "_meta": {"title": "Derinlik rehberi"},
+                    "inputs": {"positive": [kosul, 0], "negative": [kosul, 1], "vae": wf[i2v1]["inputs"]["vae"],
+                               "latent": [i2v1, 0], "image": ["rehber_kareler", 0], "frame_idx": 0, "strength": guc,
+                               "latent_downscale_factor": ["ic_lora", 1], "crop": "disabled",
+                               "use_tiled_encode": False, "tile_size": 256, "tile_overlap": 64}}
+    wf[concat1]["inputs"]["video_latent"] = ["rehber", 2]
+    wf[guider1]["inputs"]["positive"] = ["rehber", 0]
+    wf[guider1]["inputs"]["negative"] = ["rehber", 1]
+    ayir1 = [k for k in _tip(wf, "LTXVSeparateAVLatent") if wf[k]["inputs"]["av_latent"] == [sampler1, 0]][0]
+    ups = _tip(wf, "LTXVLatentUpsampler")[0]
+    wf["rehber_kirp"] = {"class_type": "LTXVCropGuides",
+                         "inputs": {"positive": ["rehber", 0], "negative": ["rehber", 1], "latent": [ayir1, 0]}}
+    wf[ups]["inputs"]["samples"] = ["rehber_kirp", 2]
+    guider2 = wf[sampler2]["inputs"]["guider"][0]
+    wf[guider2]["inputs"]["positive"] = ["rehber_kirp", 0]
+    wf[guider2]["inputs"]["negative"] = ["rehber_kirp", 1]
+    return wf
+
+
 def kamera_yolu(hareket: str, konum: Vec, hedef: Vec, kare_sayisi: int, sure_s: float = 3.0) -> list[tuple[Vec, Vec]]:
     """Planın başlangıç (konum, hedef) çiftinden kare başına (konum, hedef). hareket: shot_list.schema movement enum."""
     n = max(1, kare_sayisi)

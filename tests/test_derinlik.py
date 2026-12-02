@@ -26,3 +26,18 @@ def test_pan_hedefi_doner_konum_sabit():
 def test_kare_sayilari():
     assert derinlik.grup_kare_sayisi(8) == 193
     assert derinlik.plan_kare_sayisi(3) == 24
+
+
+def test_rehber_ekle_sablonda_calisir():
+    import copy
+    import json
+    from pathlib import Path
+
+    sablon = json.loads((Path(derinlik.__file__).parent / "workflows" / "ltx_ref_api.json").read_text(encoding="utf-8"))
+    wf = derinlik.rehber_ekle(copy.deepcopy(sablon), "rehber.mp4", 1.0)
+    assert wf["rehber"]["class_type"] == "LTXAddVideoICLoRAGuide" and wf["rehber_video"]["inputs"]["file"] == "rehber.mp4"
+    assert wf["rehber_kirp"]["class_type"] == "LTXVCropGuides"
+    # UNET'in tüm tüketicileri IC-LoRA'ya bağlanmış olmalı
+    unet = next(k for k, v in wf.items() if v["class_type"] == "UNETLoader")
+    kalan = [k for k, v in wf.items() if k != "ic_lora" for d in v["inputs"].values() if d == [unet, 0]]
+    assert kalan == []
