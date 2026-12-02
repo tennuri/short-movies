@@ -507,6 +507,7 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
                 def sabitle(c, s=sahneler[sid]):  # scene/location sahneden belli; LLM'in biçim hatası
                     for sh in c.get("shots", []):     # (In His Shadows: 'IC_mekan_kulup') zinciri durdurmasın
                         sh["scene"], sh["location"] = s["sahne_id"], s["baslik_satiri"]["mekan_id"]
+                    c = shot_list.ingilizce_nesne(c)
                     return shot_list.iskeleti_uygula(c, iskelet, s) if iskelet else c
 
                 cevap, _ = sor_json(m["system"], m["user"], w.ayar["saglayici"])

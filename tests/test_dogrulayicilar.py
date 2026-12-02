@@ -226,3 +226,11 @@ def test_previz_omuz_karakteri_onarilir():
     shots = {"shots": [{"shot": 1, "size": "over-the-shoulder"}]}
     bl = {"shots": [{"shot": 1, "ozne": "a", "omuz_karakter": "x", "yerlesim": [{"karakter_id": "a"}, {"karakter_id": "b"}]}]}
     assert previz.onar_blocking(bl, shots)["shots"][0]["omuz_karakter"] == "b"
+
+
+def test_turkce_nesne_adlari_cevrilir():
+    c = {"shots": [{"action": "Ali lifts the kaşağı from the sandığın corner near the yemlik.", "lighting": "x", "audio": "kapı slams"}]}
+    sh = shot_list.ingilizce_nesne(c)["shots"][0]
+    assert "curry comb" in sh["action"] and "chest" in sh["action"] and "manger" in sh["action"]
+    assert sh["audio"] == "door slams"
+    assert not shot_list.TURKCE_HARF.search(sh["action"])

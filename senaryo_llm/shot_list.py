@@ -37,6 +37,20 @@ KAMERA_TERIMI = re.compile(
     r"\b(close-up|closeup|wide shot|medium shot|zoom|pan|tilt|dolly|tracking shot|camera|frame|shot)\b", re.I
 )
 TURKCE_HARF = re.compile(r"[çğıöşüÇĞİÖŞÜ]")
+# Senaryodaki Türkçe nesne adları LLM'in İngilizce alanlarına sızıyor (Kaşağı S02: 3 turda düzelmedi); kesin karşılıklar kodda
+INGILIZCE_NESNE = [(re.compile(r"\b[Kk]aşağ\w*"), "curry comb"), (re.compile(r"\b[Ss]andığ\w*|\b[Ss]andık\w*"), "chest"),
+                   (re.compile(r"\b[Yy]emlik\w*"), "manger"), (re.compile(r"\b[Aa]hır\w*"), "stable"),
+                   (re.compile(r"\b[Dd]ere\b"), "stream"), (re.compile(r"\b[Kk]apı\w*"), "door")]
+
+
+def ingilizce_nesne(cevap: dict) -> dict:
+    """shots[].action/lighting/audio içindeki bilinen Türkçe nesne adlarını İngilizce karşılığına çevirir (yerinde)."""
+    for sh in cevap.get("shots", []):
+        for alan in ("action", "lighting", "audio"):
+            if isinstance(sh.get(alan), str):
+                for rx, en in INGILIZCE_NESNE:
+                    sh[alan] = rx.sub(en, sh[alan])
+    return cevap
 # Kadraj dışı olaya atıf: "At the scream, ...", "After she runs ..." (shot_sistem_prompt kural 5). Olay önce kendi planında görünmeli.
 KADRAJ_DISI_ATIF = re.compile(r"^\s*(at the|after|following|upon|in response to|as soon as|once)\b", re.I)
 # Belirsiz özne: olayın kaynağı görünmüyor ve kimin olduğu söylenmiyor (In His Shadows: "a voice comes from above him",
@@ -216,6 +230,8 @@ def prompt_olustur(sahne: dict, tur_ayarlari: dict | None = None,
             "tamamlanmış anlara birleştir; diyalog ve şema kuralları önceliklidir.",
             kamera_onerisi,
         ]
+    parcalar += ["", "action, lighting ve audio tamamen İngilizce yazılır: nesne ve yer adlarını da çevir "
+                 "(kaşağı = curry comb, sandık = chest, yemlik = manger, ahır = stable); Türkçe harf ve kelime kalmasın."]
     senaryo_sn = sum(x.get("tahmini_sure_sn") or 0 for x in sahne["satirlar"] if x["tip"] != "gecis")
     if senaryo_sn:
         parcalar += ["", "# Süre bütçesi", "",
