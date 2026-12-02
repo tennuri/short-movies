@@ -14,7 +14,7 @@ from pathlib import Path
 
 import bpy
 from bpy_extras.object_utils import world_to_camera_view
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 BLOCKING = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
@@ -294,6 +294,23 @@ def derinlik_render(b, sh, kam):
         kam.location = kam.location - gerek * (alt - uzaklik)
         kam.location.x = max(-W / 2 + 0.6, min(W / 2 - 0.6, kam.location.x))
         kam.location.y = max(-D / 2 + 0.6, min(D / 2 - 0.6, kam.location.y))
+    if alt:  # duvara sıkışıp mesafe yine kısaysa kamerayı hedef çevresinde döndürüp serbest bir konum seç
+        def _kisit(v):
+            return Vector((max(-W / 2 + 0.6, min(W / 2 - 0.6, v.x)), max(-D / 2 + 0.6, min(D / 2 - 0.6, v.y)), v.z))
+        gecerli = None
+        for aci in (0, 90, -90, 180, 45, -45, 135, -135):
+            d = (kam.location - hedef_p)
+            d.z = 0
+            if d.length < 1e-3:
+                d = Vector((0, -1, 0))
+            d = Matrix.Rotation(math.radians(aci), 3, "Z") @ d.normalized()
+            aday = _kisit(Vector((hedef_p.x, hedef_p.y, kam.location.z)) + d * alt * 1.1)
+            if (aday - hedef_p).length >= alt * 0.95:
+                gecerli = aday
+                break
+        if gecerli is not None and (kam.location - hedef_p).length < alt * 0.95:
+            kam.location = gecerli
+            bakis = hedef_p
     kam.data.lens = 20 if sh["size"] in ("extreme wide shot", "wide shot") else 35  # geniş planda daha geniş açı
     kam.rotation_euler = (bakis - kam.location).to_track_quat("-Z", "Y").to_euler()
     bpy.context.view_layer.update()
