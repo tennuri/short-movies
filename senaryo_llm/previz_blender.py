@@ -281,6 +281,10 @@ def derinlik_render(b, sh, kam):
     # Kamera set içinde kalsın (geniş planda duvarın dışına düşüp tek bir yüzey görüyordu), duvardan en az 0,6 m.
     # Bakış noktası planın kendi hedefi kalır (göğüse değil: orta yakın planda gövde tüm kareyi dolduruyordu).
     hedef_p = hedef_noktasi(b, sh)
+    if not MANKENLI:  # poz_uygula parçaları yeniden görünür yaptığı için gizleme render'dan hemen önce
+        for m in mankenler.values():
+            for o in m["parcalar"].values():
+                o.hide_render = True
     ileri = kam.matrix_world.to_quaternion() @ Vector((0, 0, -1))
     bakis = kam.location + ileri * (hedef_p - kam.location).length
     kam.location.x = max(-W / 2 + 0.6, min(W / 2 - 0.6, kam.location.x))
