@@ -63,7 +63,9 @@ def _tur_sahnesi(tur_ayarlari: dict | None, sahne_id: str) -> dict | None:
 # ---------------------------------------------------------------- 1) prompt
 
 REPLIK_TEPKI_SN = 0.8  # replik süresine eklenen tepki payı
-PLAN_BASINA_SATIR = 2  # bir kaynak satır en çok bu kadar plana bölünür (v5 tek satır için 3-4 plan öneriyordu)
+PLAN_BASINA_SATIR = 1  # bir kaynak satır en çok bu kadar plana bölünür (v5 tek satır için 3-4 plan öneriyordu; 2 iken Kaşağı b01 screenplay 133 sn → shot list 198 sn şişti, jüri 5,56)
+SAHNE_SURE_CARPANI = 1.35  # shot list sahne süresi, screenplay tahmini toplamının en çok bu katı
+INSERT_ZINCIRI_SN = 6.0  # repliksiz, dış sessiz art arda planların toplamı (jüri: 9,5 sn insert zinciri)
 AKSIYON_PLAN = 2  # bir planın taşıyabileceği en çok aksiyon satırı
 
 
@@ -320,6 +322,22 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_P
         for alan in ("action", "lighting", "audio"):
             if TURKCE_HARF.search(sh[alan]):
                 hatalar.append(f"shot {no}: {alan} Türkçe yazılmış; video modeli için İngilizce yaz")
+
+    senaryo_sn = sum(x.get("tahmini_sure_sn") or 0 for x in sahne["satirlar"] if x["tip"] != "gecis")
+    plan_sn = sum(sh["duration_s"] for sh in shots)
+    if senaryo_sn and plan_sn > SAHNE_SURE_CARPANI * senaryo_sn:
+        hatalar.append(f"planların toplamı {plan_sn:g} sn, senaryonun tahmini {senaryo_sn:g} sn (en çok "
+                       f"{SAHNE_SURE_CARPANI * senaryo_sn:.0f} sn); süreleri kısalt, an uzatma")
+    zincir = 0.0
+    for sh in shots:
+        if sh.get("dialogue") or (sh.get("voiceover") or "").strip():
+            zincir = 0.0
+            continue
+        zincir += sh["duration_s"]
+        if zincir > INSERT_ZINCIRI_SN:
+            hatalar.append(f"shot {sh['shot']}: replik ve dış ses olmadan art arda planlar {zincir:g} sn (en çok "
+                           f"{INSERT_ZINCIRI_SN:g}); insert planlarını kısalt")
+            zincir = 0.0
 
     # Sıra: planlar senaryo sırasını izler. Bir planın ilk satırı öncekinden geriye gidemez ve replikler sırayla
     # söylenir (In His Shadows S01: 9→[14,15] sonra 10→[12,13,16]; S03: "Lütfen... burada değil", "Otur"dan sonra çıktı).
