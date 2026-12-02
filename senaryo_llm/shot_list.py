@@ -238,7 +238,7 @@ def prompt_olustur(sahne: dict, tur_ayarlari: dict | None = None,
                      f"Sahnenin tüm planlarının toplamı en çok {SAHNE_SURE_CARPANI * senaryo_sn:.0f} sn olmalı (senaryo tahmini "
                      f"{senaryo_sn:g} sn). Replik planı en az kelime/{KONUSMA_HIZI:g} + {REPLIK_TEPKI_SN:g} sn sürer; kalan planlar "
                      f"(aksiyon, insert) 2–3 sn. Önce replik planlarının süresini yaz, kalan bütçeyi diğer planlara böl; art arda "
-                     f"replik ve dış sesi olmayan planların toplamı {INSERT_ZINCIRI_SN:g} sn'yi geçmesin."]
+                     f"replik ve dış sesi olmayan INSERT planlarının toplamı {INSERT_ZINCIRI_SN:g} sn'yi geçmesin (plan başına en az 1,5 sn)."]
     parcalar += [
         "",
         f"Bu sahneyi planlara böl. dizi_id \"{sahne['dizi_id']}\", bolum_no {sahne['bolum_no']}, "
@@ -357,16 +357,20 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_P
     if senaryo_sn and plan_sn > sinir_sn:
         hatalar.append(f"planların toplamı {plan_sn:g} sn, senaryonun tahmini {senaryo_sn:g} sn (en çok "
                        f"{sinir_sn:.0f} sn); süreleri kısalt, an uzatma")
-    zincir = 0.0
+    # Zincir yalnız art arda INSERT planlarını sayar (jüri: 9,5 sn insert zinciri); aksiyon/yüz planları hikâyeyi taşır ve
+    # zinciri keser. Sınır, zincirdeki plan sayısı × 1,5 sn'nin altına inemez (alt süre kuralıyla çelişmesin).
+    zincir, zincir_n = 0.0, 0
     for sh in shots:
-        if sh.get("dialogue") or (sh.get("voiceover") or "").strip():
-            zincir = 0.0
+        if sh.get("dialogue") or (sh.get("voiceover") or "").strip() or sh["size"] != "insert":
+            zincir, zincir_n = 0.0, 0
             continue
         zincir += sh["duration_s"]
-        if zincir > INSERT_ZINCIRI_SN:
-            hatalar.append(f"shot {sh['shot']}: replik ve dış ses olmadan art arda planlar {zincir:g} sn (en çok "
-                           f"{INSERT_ZINCIRI_SN:g}); insert planlarını kısalt")
-            zincir = 0.0
+        zincir_n += 1
+        azami = max(INSERT_ZINCIRI_SN, 1.5 * zincir_n)
+        if zincir > azami:
+            hatalar.append(f"shot {sh['shot']}: replik ve dış ses olmadan art arda insert planları {zincir:g} sn (en çok "
+                           f"{azami:g}); insert planlarını kısalt ya da birleştir")
+            zincir, zincir_n = 0.0, 0
 
     # Sıra: planlar senaryo sırasını izler. Bir planın ilk satırı öncekinden geriye gidemez ve replikler sırayla
     # söylenir (In His Shadows S01: 9→[14,15] sonra 10→[12,13,16]; S03: "Lütfen... burada değil", "Otur"dan sonra çıktı).
