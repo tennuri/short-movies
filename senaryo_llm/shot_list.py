@@ -216,6 +216,13 @@ def prompt_olustur(sahne: dict, tur_ayarlari: dict | None = None,
             "tamamlanmış anlara birleştir; diyalog ve şema kuralları önceliklidir.",
             kamera_onerisi,
         ]
+    senaryo_sn = sum(x.get("tahmini_sure_sn") or 0 for x in sahne["satirlar"] if x["tip"] != "gecis")
+    if senaryo_sn:
+        parcalar += ["", "# Süre bütçesi", "",
+                     f"Sahnenin tüm planlarının toplamı en çok {SAHNE_SURE_CARPANI * senaryo_sn:.0f} sn olmalı (senaryo tahmini "
+                     f"{senaryo_sn:g} sn). Replik planı en az kelime/{KONUSMA_HIZI:g} + {REPLIK_TEPKI_SN:g} sn sürer; kalan planlar "
+                     f"(aksiyon, insert) 2–3 sn. Önce replik planlarının süresini yaz, kalan bütçeyi diğer planlara böl; art arda "
+                     f"replik ve dış sesi olmayan planların toplamı {INSERT_ZINCIRI_SN:g} sn'yi geçmesin."]
     parcalar += [
         "",
         f"Bu sahneyi planlara böl. dizi_id \"{sahne['dizi_id']}\", bolum_no {sahne['bolum_no']}, "
@@ -325,9 +332,13 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_P
 
     senaryo_sn = sum(x.get("tahmini_sure_sn") or 0 for x in sahne["satirlar"] if x["tip"] != "gecis")
     plan_sn = sum(sh["duration_s"] for sh in shots)
-    if senaryo_sn and plan_sn > SAHNE_SURE_CARPANI * senaryo_sn:
+    # Replik planlarının alt sınırı (kelime/KONUSMA_HIZI + tepki) ve repliksiz plan başına 2 sn tabandır: sınır bunların altına
+    # inemez (Kaşağı S01: 40 sn × 1,35 = 54 sn, replik alt sınırları ~29 sn, 18+ plan; doğrulayıcılar birbiriyle çelişti)
+    taban = sum(_kelime(sh["dialogue"]["line"]) / KONUSMA_HIZI + REPLIK_TEPKI_SN if sh.get("dialogue") else 2.0 for sh in shots)
+    sinir_sn = max(SAHNE_SURE_CARPANI * senaryo_sn, taban * 1.1)
+    if senaryo_sn and plan_sn > sinir_sn:
         hatalar.append(f"planların toplamı {plan_sn:g} sn, senaryonun tahmini {senaryo_sn:g} sn (en çok "
-                       f"{SAHNE_SURE_CARPANI * senaryo_sn:.0f} sn); süreleri kısalt, an uzatma")
+                       f"{sinir_sn:.0f} sn); süreleri kısalt, an uzatma")
     zincir = 0.0
     for sh in shots:
         if sh.get("dialogue") or (sh.get("voiceover") or "").strip():
