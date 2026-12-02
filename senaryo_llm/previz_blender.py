@@ -241,6 +241,7 @@ def derinlik_kur():
     harita.clamp = True
     # Aralık sete göre: ahır gibi 5-8 m'lik iç mekânda 0,4-40 m her şeyi beyaza çekiyordu (Kaşağı S01 denemesi)
     uzak = max(10.0, 1.5 * math.hypot(W, D))
+    harita.name = "derinlik_harita"
     harita.inputs["From Min"].default_value, harita.inputs["From Max"].default_value = 1 / uzak, 1 / 0.3
     harita.inputs["To Min"].default_value, harita.inputs["To Max"].default_value = 0.0, 1.0
     kok = n.new("ShaderNodeMath")
@@ -254,6 +255,8 @@ def derinlik_kur():
     l.new(harita.outputs["Result"], kok.inputs[0])
     l.new(kok.outputs["Value"], em.inputs["Strength"])
     l.new(em.outputs["Emission"], cikis.inputs["Surface"])
+    kutu("tavan_derinlik", W, D, 0.15, malzeme("tavan_derinlik", (0.6, 0.6, 0.6)), (0, 0, 3.0), kol=kol_set) \
+        if set_["duvarlar"] else None  # iç mekân: tavan yoksa yukarı bakan plan siyah (uzak sınırın ötesi) çıkıyordu
     if not set_["duvarlar"]:  # duvarsız set (blocking 'duvarlar': false) derinlikte boşluk/gradyan veriyordu: arka ve yan duvar eklenir
         duvar = malzeme("duvar_derinlik", (0.6, 0.6, 0.6))
         kutu("duvar_arka", W, 0.15, 3.0, duvar, (0, D / 2, 0), kol=kol_set)
@@ -274,6 +277,18 @@ def derinlik_render(b, sh, kam):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import derinlik as dr
 
+    # Kamera set içinde kalsın (geniş planda duvarın dışına düşüp tek bir yüzey görüyordu), duvardan en az 0,6 m
+    kam.location.x = max(-W / 2 + 0.6, min(W / 2 - 0.6, kam.location.x))
+    kam.location.y = max(-D / 2 + 0.6, min(D / 2 - 0.6, kam.location.y))
+    kam.location.z = max(0.25, min(2.6, kam.location.z))
+    kam.data.lens = 20 if sh["size"] in ("extreme wide shot", "wide shot") else 35  # geniş planda daha geniş açı
+    hedef_p = hedef_noktasi(b, sh)
+    kam.rotation_euler = (hedef_p - kam.location).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.view_layer.update()
+    uzak = max(4.0, min(max(10.0, 1.5 * math.hypot(W, D)), (hedef_p - kam.location).length + 5.0))
+    for dugum in bpy.data.materials["derinlik"].node_tree.nodes:  # uzak sınır özneden birkaç metre ötede: figür beyaza kaçmaz
+        if dugum.bl_idname == "ShaderNodeMapRange":
+            dugum.inputs["From Min"].default_value = 1 / uzak
     konum0 = (kam.location.x, kam.location.y, kam.location.z)
     yon = kam.matrix_world.to_quaternion() @ Vector((0, 0, -1))
     mesafe = max((hedef_noktasi(b, sh) - kam.location).length, 0.5)
