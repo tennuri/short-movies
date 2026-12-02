@@ -277,13 +277,16 @@ def derinlik_render(b, sh, kam):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import derinlik as dr
 
-    # Kamera set içinde kalsın (geniş planda duvarın dışına düşüp tek bir yüzey görüyordu), duvardan en az 0,6 m
+    # Kamera set içinde kalsın (geniş planda duvarın dışına düşüp tek bir yüzey görüyordu), duvardan en az 0,6 m.
+    # Bakış noktası planın kendi hedefi kalır (göğüse değil: orta yakın planda gövde tüm kareyi dolduruyordu).
+    hedef_p = hedef_noktasi(b, sh)
+    ileri = kam.matrix_world.to_quaternion() @ Vector((0, 0, -1))
+    bakis = kam.location + ileri * (hedef_p - kam.location).length
     kam.location.x = max(-W / 2 + 0.6, min(W / 2 - 0.6, kam.location.x))
     kam.location.y = max(-D / 2 + 0.6, min(D / 2 - 0.6, kam.location.y))
     kam.location.z = max(0.25, min(2.6, kam.location.z))
     kam.data.lens = 20 if sh["size"] in ("extreme wide shot", "wide shot") else 35  # geniş planda daha geniş açı
-    hedef_p = hedef_noktasi(b, sh)
-    kam.rotation_euler = (hedef_p - kam.location).to_track_quat("-Z", "Y").to_euler()
+    kam.rotation_euler = (bakis - kam.location).to_track_quat("-Z", "Y").to_euler()
     bpy.context.view_layer.update()
     uzak = max(4.0, min(max(10.0, 1.5 * math.hypot(W, D)), (hedef_p - kam.location).length + 5.0))
     for dugum in bpy.data.materials["derinlik"].node_tree.nodes:  # uzak sınır özneden birkaç metre ötede: figür beyaza kaçmaz
