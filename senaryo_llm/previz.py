@@ -151,11 +151,13 @@ def blokla(sahne: dict, shots: dict, cikti: Path, saglayici: str = "deepseek",
 
 # ---------------------------------------------------------------- 2) Blender
 
-def kur(blocking_yolu: Path, shots_yolu: Path, cikti: Path, ornek: int = 16) -> dict:
+def kur(blocking_yolu: Path, shots_yolu: Path, cikti: Path, ornek: int = 16, derinlik: bool = False) -> dict:
     from yollar import blender
 
     komut = [str(blender()), "-b", "--factory-startup", "-P", str(KLASOR / "previz_blender.py"), "--",
              str(blocking_yolu.resolve()), str(shots_yolu.resolve()), str(cikti.resolve()), str(ornek)]
+    if derinlik:  # derinlik rehber kareleri (cikti/derinlik/<sahne>_<shot>/%04d.png), normal previz karesi yok
+        komut.append("--derinlik")
     s = subprocess.run(komut, capture_output=True, text=True, encoding="utf-8", errors="replace")
     (cikti / "blender_log.txt").write_text(s.stdout + "\n" + s.stderr, encoding="utf-8")
     if "PREVIZ_BITTI" not in s.stdout:

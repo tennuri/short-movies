@@ -20,7 +20,8 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 BLOCKING = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
 SHOTS = {s["shot"]: s for s in json.loads(Path(argv[1]).read_text(encoding="utf-8"))["shots"]}
 CIKTI = Path(argv[2])
-ORNEK = int(argv[3]) if len(argv) > 3 else 16
+ORNEK = int(argv[3]) if len(argv) > 3 and not argv[3].startswith("--") else 16
+DERINLIK = "--derinlik" in argv  # derinlik rehber karelerini render et (LTX Union Control); normal previz karesi yok
 CIKTI.mkdir(parents=True, exist_ok=True)
 
 RENKLER = [(0.85, 0.12, 0.10), (0.12, 0.35, 0.90), (0.95, 0.75, 0.05), (0.15, 0.70, 0.30),
@@ -221,6 +222,55 @@ for ob in set_["objeler"]:
         w, d, h = ob["boyut"]
     obje_merkez[ob["id"]] = (Vector((ob["x"], ob["y"], ob.get("z", 0.0) + h / 2)), max(w, d, h))
 
+def derinlik_kur():
+    """Z geçişi -> sabit aralık (0,4-40 m) ters çevrilmiş gri (yakın parlak), 640x1152, hızlı örnekleme."""
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 640, 1152, 100
+    sc.cycles.samples, sc.cycles.use_denoising = 4, False
+    sc.view_layers[0].use_pass_z = True
+    sc.use_nodes = True
+    agac = sc.node_tree
+    agac.nodes.clear()
+    rl = agac.nodes.new("CompositorNodeRLayers")
+    harita = agac.nodes.new("CompositorNodeMapRange")
+    harita.inputs["From Min"].default_value, harita.inputs["From Max"].default_value = 0.4, 40.0
+    harita.inputs["To Min"].default_value, harita.inputs["To Max"].default_value = 1.0, 0.0
+    harita.use_clamp = True
+    cikis = agac.nodes.new("CompositorNodeComposite")
+    agac.links.new(rl.outputs["Depth"], harita.inputs["Value"])
+    agac.links.new(harita.outputs["Value"], cikis.inputs["Image"])
+    sc.render.image_settings.file_format, sc.render.image_settings.color_mode = "PNG", "BW"
+
+
+def derinlik_render(b, sh, kam):
+    """Planın başlangıç kamerasından, movement alanına göre kamera yoluyla RENDER_FPS karelik derinlik dizisi."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import derinlik as dr
+
+    konum0 = (kam.location.x, kam.location.y, kam.location.z)
+    yon = kam.matrix_world.to_quaternion() @ Vector((0, 0, -1))
+    mesafe = max((hedef_noktasi(b, sh) - kam.location).length, 0.5)
+    hedef0 = (konum0[0] + yon.x * mesafe, konum0[1] + yon.y * mesafe, konum0[2] + yon.z * mesafe)
+    n = dr.plan_kare_sayisi(float(sh["duration_s"]))
+    klasor = CIKTI / "derinlik" / f"{BLOCKING['sahne_id']}_{b['shot']:02d}"
+    klasor.mkdir(parents=True, exist_ok=True)
+    for i, (k, h) in enumerate(dr.kamera_yolu(sh["movement"], konum0, hedef0, n)):
+        kam.location = Vector(k)
+        kam.rotation_euler = (Vector(h) - kam.location).to_track_quat("-Z", "Y").to_euler()
+        bpy.context.view_layer.update()
+        sc.render.filepath = str(klasor / f"{i + 1:04d}.png")
+        bpy.ops.render.render(write_still=True)
+
+
+def hedef_noktasi(b, sh):
+    if b["ozne"] in mankenler:
+        _, govde, _ = gozlem_noktalari(b["ozne"])
+        return govde
+    return obje_merkez[b["ozne"]][0]
+
+
+if DERINLIK:
+    derinlik_kur()
+
 meta = {"sahne_id": BLOCKING["sahne_id"], "renkler": {k: m["renk"] for k, m in mankenler.items()}, "shots": []}
 for b in BLOCKING["shots"]:
     sh = SHOTS.get(b["shot"])
@@ -283,9 +333,13 @@ for b in BLOCKING["shots"]:
                                                 yon_bas.normalized(), distance=yon_bas.length - 0.12)
         ortuen = nesne.name if isabet and nesne and not nesne.name.startswith(kid + "_") else None
         kayit["karakterler"][kid] = {"x": y["x"], "y": y["y"], "poz": y["poz"], "ekran": ekran, "bas_ortulu": ortuen}
-    sc.render.filepath = str(CIKTI / f"{BLOCKING['sahne_id']}_{b['shot']:02d}.png")
-    bpy.ops.render.render(write_still=True)
-    kayit["render"] = sc.render.filepath
+    if DERINLIK:
+        derinlik_render(b, sh, kam)
+        kayit["derinlik"] = str(CIKTI / "derinlik" / f"{BLOCKING['sahne_id']}_{b['shot']:02d}")
+    else:
+        sc.render.filepath = str(CIKTI / f"{BLOCKING['sahne_id']}_{b['shot']:02d}.png")
+        bpy.ops.render.render(write_still=True)
+        kayit["render"] = sc.render.filepath
     meta["shots"].append(kayit)
     print(f"PREVIZ_SHOT {b['shot']} tamam")
 
