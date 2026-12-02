@@ -21,6 +21,7 @@ BLOCKING = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
 SHOTS = {s["shot"]: s for s in json.loads(Path(argv[1]).read_text(encoding="utf-8"))["shots"]}
 CIKTI = Path(argv[2])
 ORNEK = int(argv[3]) if len(argv) > 3 and not argv[3].startswith("--") else 16
+MANKENLI = "--manken" in argv  # derinlikte mankenler varsayılan gizli: kaba manken şekli LTX'e dayatılıp karakteri bozuyordu
 DERINLIK = "--derinlik" in argv  # derinlik rehber karelerini render et (LTX Union Control); normal previz karesi yok
 CIKTI.mkdir(parents=True, exist_ok=True)
 
@@ -370,7 +371,7 @@ for b in BLOCKING["shots"]:
     for kid, m in mankenler.items():
         for o in m["parcalar"].values():
             # hide_viewport da gerekli: ray_cast render gizliliğine bakmaz, gizli manken başı "örter".
-            o.hide_render = o.hide_viewport = kid not in gorunen
+            o.hide_render = o.hide_viewport = kid not in gorunen or (DERINLIK and not MANKENLI)
     for y in b["yerlesim"]:
         poz_uygula(y["karakter_id"], y)
     bpy.context.view_layer.update()
