@@ -59,6 +59,11 @@ def klip_suresi_s(yol: Path) -> float:
     return float(r.stdout.strip() or 0)
 
 
+# Klip planların toplamından en çok bu kat uzun oynar, fazlası kesilir (6 sn alt sınırlı tek planlık klipler bölümü şişiriyordu:
+# Kaşağı v3c shot list 131 sn, klip süreleri toplamı 181 sn)
+KLIP_AZAMI_ORAN = 1.1
+
+
 def multishot_uygula(shots: list[dict], klipler: Path | None) -> list[dict]:
     """klipler/multishot.json varsa grup klibi (grup_NN.mp4) kapsadığı planlara bölünür: planların süreleri klibin gerçek
     süresine ölçeklenir ve her plan klibin ardışık dilimini alır (kesintisiz akış; plan sayısı, altyazı ve seslendirme
@@ -77,7 +82,7 @@ def multishot_uygula(shots: list[dict], klipler: Path | None) -> list[dict]:
         if not uyeler:
             continue
         toplam = sum(sure(s) for s in uyeler)
-        oran = min(klip_suresi_s(yol), toplam * 1.5) / toplam if toplam else 1.0
+        oran = min(klip_suresi_s(yol), toplam * KLIP_AZAMI_ORAN) / toplam if toplam else 1.0
         bas = 0.0
         for s in uyeler:
             d = round(sure(s) * oran, 3)
