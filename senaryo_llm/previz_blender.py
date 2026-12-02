@@ -294,23 +294,41 @@ def derinlik_render(b, sh, kam):
         kam.location = kam.location - gerek * (alt - uzaklik)
         kam.location.x = max(-W / 2 + 0.6, min(W / 2 - 0.6, kam.location.x))
         kam.location.y = max(-D / 2 + 0.6, min(D / 2 - 0.6, kam.location.y))
-    if alt:  # duvara sıkışıp mesafe yine kısaysa kamerayı hedef çevresinde döndürüp serbest bir konum seç
-        def _kisit(v):
-            return Vector((max(-W / 2 + 0.6, min(W / 2 - 0.6, v.x)), max(-D / 2 + 0.6, min(D / 2 - 0.6, v.y)), v.z))
-        gecerli = None
-        for aci in (0, 90, -90, 180, 45, -45, 135, -135):
-            d = (kam.location - hedef_p)
-            d.z = 0
-            if d.length < 1e-3:
-                d = Vector((0, -1, 0))
-            d = Matrix.Rotation(math.radians(aci), 3, "Z") @ d.normalized()
-            aday = _kisit(Vector((hedef_p.x, hedef_p.y, kam.location.z)) + d * alt * 1.1)
-            if (aday - hedef_p).length >= alt * 0.95:
-                gecerli = aday
+    # Kamera bir duvarın içindeyse ya da özneyle arasında duvar varsa (bloklama kamerayı odanın dışına koyabiliyor),
+    # özne çevresinde döndürüp ilk serbest konumu seç. ray_cast iki yüzü de vurur: duvar içinden atılan ışın hemen çarpar.
+    def _kisit(v):
+        return Vector((max(-W / 2 + 0.6, min(W / 2 - 0.6, v.x)), max(-D / 2 + 0.6, min(D / 2 - 0.6, v.y)), v.z))
+
+    def _serbest(konum):
+        yon_h = hedef_p - konum
+        if yon_h.length < 0.3:
+            return False
+        isabet, _, _, _, nesne, _ = bpy.context.scene.ray_cast(bpy.context.view_layer.depsgraph, konum,
+                                                              yon_h.normalized(), distance=yon_h.length - 0.25)
+        if not isabet or not nesne:
+            return True
+        return any(nesne.name.startswith(k + "_") for k in mankenler) or nesne.name == b["ozne"]
+
+    if not _serbest(kam.location):
+        alt_r = max(alt, 1.2)
+        d0 = kam.location - hedef_p
+        d0.z = 0
+        if d0.length < 1e-3:
+            d0 = Vector((0, -1, 0))
+        z_ay = max(hedef_p.z + 0.2, 0.5) if sh["size"] not in ("wide shot", "extreme wide shot") else kam.location.z
+        bulundu = False
+        for r in (alt_r * 1.1, alt_r * 1.7, alt_r * 2.5):
+            for aci in (0, 90, -90, 180, 45, -45, 135, -135):
+                dd = Matrix.Rotation(math.radians(aci), 3, "Z") @ d0.normalized()
+                aday = _kisit(Vector((hedef_p.x, hedef_p.y, z_ay)) + dd * r)
+                if (aday - hedef_p).length >= alt_r * 0.9 and _serbest(aday):
+                    kam.location = aday
+                    bakis = hedef_p
+                    bulundu = True
+                    break
+            if bulundu:
                 break
-        if gecerli is not None and (kam.location - hedef_p).length < alt * 0.95:
-            kam.location = gecerli
-            bakis = hedef_p
+        print(f"DERINLIK_KAMERA shot {b['shot']}: duvar/engel nedeniyle kamera taşındı, bulundu={bulundu}")
     kam.data.lens = 20 if sh["size"] in ("extreme wide shot", "wide shot") else 35  # geniş planda daha geniş açı
     kam.rotation_euler = (bakis - kam.location).to_track_quat("-Z", "Y").to_euler()
     bpy.context.view_layer.update()
