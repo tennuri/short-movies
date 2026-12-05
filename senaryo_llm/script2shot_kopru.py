@@ -3,7 +3,7 @@
 Zincirde shot listesi LLM'e yazdırılıyor (shot_list.py). Bu modül araya girer:
   1. fountain  sahne_SXX.json (Türkçe senaryo satırları) -> İngilizce Fountain; satır numaraları korunur
                (v5 İngilizce senaryoyla eğitildi). Çeviri LLM ile, sahne başına bir çağrı.
-  2. GPU       script2shot-proje/tools/cikar_v3.py v5 ile shot list üretir (H100 pod'unda; bu adım
+  2. GPU       script2shot/cikar_v3.py v5 ile shot list üretir (H100 pod'unda; bu adım
                dışarıda çalışır, watcher "dis_bekliyor" durumunda bekler).
   3. oneri     v5 çıktısını shot_list şemasının sözlüğüne çevirir ve shot list LLM'ine
                "kamera önerisi" olarak verilecek metni üretir. Süre, diyalog ve şema kuralları LLM'de kalır.
@@ -14,8 +14,8 @@ Watcher'da açmak için proje.json'a "script2shot": true yazın. Dosyalar bölü
     s2s_cikti.jsonl       cikar_v3 çıktısı (pod'dan indirilir)
     s2s_oneri.json        {"metin": {"S01": "..."}, "yapi": {...}}
 
-Pod'da (eğitim pod'u, v5 LoRA /workspace/egitim_v5/run/lora):
-    python cikar_v3.py --girdi s2s_girdi.jsonl --cikti s2s_cikti.jsonl --tekrar 3 --cekim-sayisi oto
+Pod'da (v5 LoRA /workspace/egitim_v5/run/lora ya da SCRIPT2SHOT_LORA), repodaki script2shot/ klasöründen:
+    sh pod_cikarim.sh s2s_girdi.jsonl s2s_cikti.jsonl   # cikar_v3.py --tekrar 3 --cekim-sayisi oto
 
 Elle kullanım:
     python script2shot_kopru.py fountain diziler/kasagi/b01 --bible diziler/kasagi/bible.json [--saglayici kimi]

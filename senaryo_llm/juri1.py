@@ -8,7 +8,7 @@ Kullanım:
     python juri1.py shots.json --shot 15 --video klip.mp4 --bible bible.json --kuru
     # Hazır bir cevapla (test ya da başka bir modelin çıktısı)
     python juri1.py shots.json --shot 15 --video klip.mp4 --bible bible.json --cevap cevap.json
-    # Gerçek çağrı (ANTHROPIC_API_KEY ya da `ant auth login` gerekir)
+    # Gerçek çağrı (llm.py sağlayıcısı: DEEPSEEK_API_KEY ya da MOONSHOT_API_KEY)
     python juri1.py shots.json --shot 15 --video klip.mp4 --bible bible.json --deneme 2
 
     --shot birden çok numara alabilir (tek klipte birleştirilmiş planlar: --shot 1 2 3 4).
@@ -23,7 +23,6 @@ Sonuçlar --sonuclar dosyasına (varsayılan juri1_sonuclar.jsonl) satır satır
 from __future__ import annotations
 
 import argparse
-import base64
 import json
 import subprocess
 import sys
@@ -36,8 +35,6 @@ KLASOR = Path(__file__).parent
 SISTEM = KLASOR / "juri1_sistem_prompt.md"
 SEMA = KLASOR / "juri1_cevap.schema.json"
 
-MODEL = "claude-opus-5-5"
-EFOR = "high"
 KARE_SAYISI = 4
 ESIK = 8.0
 VETO = 5
@@ -122,33 +119,7 @@ def plan_metni(shots: list[dict], bible: dict) -> str:
     return "\n".join(satirlar)
 
 
-def _gorsel(yol: Path) -> dict:
-    tur = "image/png" if yol.suffix.lower() == ".png" else "image/jpeg"
-    return {"type": "image", "source": {"type": "base64", "media_type": tur,
-                                         "data": base64.standard_b64encode(yol.read_bytes()).decode("ascii")}}
-
-
-def mesaj_icerigi(metin: str, kareler: list[tuple[Path, float]], referanslar: dict[str, Path]) -> list[dict]:
-    icerik: list[dict] = [{"type": "text", "text": metin}]
-    for kid, yol in referanslar.items():
-        icerik += [{"type": "text", "text": f"Referans görsel: {kid}"}, _gorsel(yol)]
-    for i, (yol, t) in enumerate(kareler, 1):
-        icerik += [{"type": "text", "text": f"Kare {i} ({t} sn)"}, _gorsel(yol)]
-    icerik.append({"type": "text", "text": "Bu klibi dört jüri olarak puanla."})
-    return icerik
-
-
 # ---------------------------------------------------------------- model çağrısı
-
-def _api_semasi(sema: dict) -> dict:
-    """Yapılandırılmış çıktı için sadeleştirilmiş şema; tam doğrulama yerelde jsonschema ile yapılır."""
-    atla = {"$schema", "$id", "title", "description", "minimum", "maximum", "minLength"}
-    if isinstance(sema, dict):
-        return {k: _api_semasi(v) for k, v in sema.items() if k not in atla}
-    if isinstance(sema, list):
-        return [_api_semasi(x) for x in sema]
-    return sema
-
 
 def openai_uyumlu_sor(metin: str, kareler: list[tuple[Path, float]], referanslar: dict[str, Path],
                       saglayici: str = "deepseek") -> tuple[dict, dict]:
@@ -175,29 +146,21 @@ def openai_uyumlu_sor(metin: str, kareler: list[tuple[Path, float]], referanslar
     return cevap, bilgi
 
 
-def modele_sor(icerik: list[dict], model: str = MODEL, efor: str = EFOR) -> dict:
-    import anthropic
-
-    client = anthropic.Anthropic()
-    yanit = client.beta.messages.create(
-        model=model,
-        max_tokens=16000,
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
-        system=_oku(SISTEM),
-        output_config={"effort": efor, "format": {"type": "json_schema", "schema": _api_semasi(json.loads(_oku(SEMA)))}},
-        messages=[{"role": "user", "content": icerik}],
-    )
-    if yanit.stop_reason == "refusal":
-        raise RuntimeError(f"model reddetti: {getattr(yanit.stop_details, 'category', None)}")
-    if yanit.stop_reason == "max_tokens":
-        raise RuntimeError("cevap max_tokens'ta kesildi")
-    return json.loads(next(b.text for b in yanit.content if b.type == "text"))
-
-
 # ---------------------------------------------------------------- karar
 
+def fazlalari_at(cevap: dict) -> dict:
+    """Model puan nesnelerine fazladan alan ekleyebiliyor (Kaşağı v2 shot 42: 'kare'); şemadaki alanlar korunur,
+    gerisi atılır. Eksik/yanlış alan yine hata olarak kalır."""
+    izinli = set(json.loads(_oku(SEMA))["$defs"]["juri_puani"]["properties"])
+    if isinstance(cevap.get("puanlar"), dict):
+        for j, p in cevap["puanlar"].items():
+            if isinstance(p, dict):
+                cevap["puanlar"][j] = {k: v for k, v in p.items() if k in izinli}
+    return cevap
+
+
 def cevabi_dogrula(cevap: dict) -> list[str]:
+    fazlalari_at(cevap)
     sema = json.loads(_oku(SEMA))
     return [f"{'/'.join(map(str, e.path)) or '(kök)'}: {e.message}"
             for e in jsonschema.Draft202012Validator(sema).iter_errors(cevap)]
@@ -246,11 +209,7 @@ def degerlendir(shots: list[dict], bible: dict, video: Path, *, tur_ayarlari: di
     model_bilgi = {"saglayici": "hazır cevap"}
     if cevap is None:
         metin = plan_metni(shots, bible)
-        if saglayici == "anthropic":
-            cevap = modele_sor(mesaj_icerigi(metin, kareler, referanslar or {}))
-            model_bilgi = {"saglayici": "anthropic", "model": MODEL}
-        else:
-            cevap, model_bilgi = openai_uyumlu_sor(metin, kareler, referanslar or {}, saglayici)
+        cevap, model_bilgi = openai_uyumlu_sor(metin, kareler, referanslar or {}, saglayici)
     hatalar = cevabi_dogrula(cevap)
     if hatalar:
         raise ValueError("jüri cevabı şemaya uymuyor: " + "; ".join(hatalar))
@@ -280,8 +239,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tur", type=Path)
     ap.add_argument("--ref", action="append", default=[], help="KARAKTER_ID=gorsel.png")
     ap.add_argument("--deneme", type=int, default=1)
-    ap.add_argument("--saglayici", default="deepseek", choices=["deepseek", "kimi", "anthropic"],
-                    help="deepseek: DEEPSEEK_API_KEY (deepseek-flash); kimi: MOONSHOT_API_KEY (kimi-k3.1-pro); anthropic: claude-opus-5-5")
+    from llm import SAGLAYICILAR, VARSAYILAN
+
+    ap.add_argument("--saglayici", default=VARSAYILAN, choices=sorted(SAGLAYICILAR),
+                    help="llm.py sağlayıcısı (anahtar ortam değişkeninden)")
     ap.add_argument("--kuru", action="store_true", help="API çağırma; kareleri çıkar ve prompt'u göster")
     ap.add_argument("--cevap", type=Path, help="Modelin yerine bu JSON cevabı kullan")
     ap.add_argument("--sonuclar", type=Path, default=KLASOR / "juri1_sonuclar.jsonl")

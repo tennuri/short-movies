@@ -22,15 +22,32 @@
     "sahneler"
   ],
   "properties": {
-    "schema_version": { "const": "1.0" },
-    "dizi_id": { "type": "string", "description": "Bible'daki dizi kimliği." },
-    "bolum_no": { "type": "integer", "minimum": 1 },
-    "bolum_basligi": { "type": "string", "minLength": 1 },
+    "schema_version": {
+      "const": "1.0"
+    },
+    "dizi_id": {
+      "type": "string",
+      "description": "Bible'daki dizi kimliği."
+    },
+    "bolum_no": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "bolum_basligi": {
+      "type": "string",
+      "minLength": 1
+    },
     "format": {
-      "enum": ["short", "bolum"],
+      "enum": [
+        "short",
+        "bolum"
+      ],
       "description": "short: dikey kısa video; bolum: klasik dizi bölümü."
     },
-    "hedef_sure_sn": { "type": "integer", "minimum": 15 },
+    "hedef_sure_sn": {
+      "type": "integer",
+      "minimum": 15
+    },
     "logline": {
       "type": "string",
       "minLength": 20,
@@ -44,16 +61,36 @@
     "tur_karisimi": {
       "type": "object",
       "description": "Bölüm geneli tür oranları (toplam ~1.0). Tür modülü için ipucu; nihai kararı tür modülü verir.",
-      "propertyNames": { "enum": ["drama", "aksiyon", "gerilim", "komedi", "romantik", "korku", "gizem"] },
-      "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 },
+      "propertyNames": {
+        "enum": [
+          "drama",
+          "aksiyon",
+          "gerilim",
+          "komedi",
+          "romantik",
+          "korku",
+          "gizem"
+        ]
+      },
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
       "minProperties": 1
     },
-    "hook": { "$ref": "#/$defs/anahtar_an" },
-    "cliffhanger": { "$ref": "#/$defs/anahtar_an" },
+    "hook": {
+      "$ref": "#/$defs/anahtar_an"
+    },
+    "cliffhanger": {
+      "$ref": "#/$defs/anahtar_an"
+    },
     "karakterler": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/$defs/bolum_karakteri" }
+      "items": {
+        "$ref": "#/$defs/bolum_karakteri"
+      }
     },
     "mekanlar": {
       "type": "array",
@@ -61,11 +98,22 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["mekan_id", "ad"],
+        "required": [
+          "mekan_id",
+          "ad"
+        ],
         "properties": {
-          "mekan_id": { "$ref": "#/$defs/kimlik" },
-          "ad": { "type": "string" },
-          "yeni_mi": { "type": "boolean", "default": false, "description": "Bible'da henüz yoksa true; dünya tasarımı kolu üretir." }
+          "mekan_id": {
+            "$ref": "#/$defs/kimlik"
+          },
+          "ad": {
+            "type": "string"
+          },
+          "yeni_mi": {
+            "type": "boolean",
+            "default": false,
+            "description": "Bible'da henüz yoksa true; dünya tasarımı kolu üretir."
+          }
         }
       }
     },
@@ -75,18 +123,32 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["cizgi_id", "ozet"],
+        "required": [
+          "cizgi_id",
+          "ozet"
+        ],
         "properties": {
-          "cizgi_id": { "type": "string", "pattern": "^[A-Z]$", "description": "A ana hikâye, B/C yan hikâyeler." },
-          "ozet": { "type": "string" },
-          "sezon_arki_ref": { "type": "string", "description": "Bible'daki sezon arkına referans." }
+          "cizgi_id": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "description": "A ana hikâye, B/C yan hikâyeler."
+          },
+          "ozet": {
+            "type": "string"
+          },
+          "sezon_arki_ref": {
+            "type": "string",
+            "description": "Bible'daki sezon arkına referans."
+          }
         }
       }
     },
     "sahneler": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/$defs/sahne" }
+      "items": {
+        "$ref": "#/$defs/sahne"
+      }
     },
     "bible_degisiklikleri": {
       "type": "array",
@@ -94,18 +156,40 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["tur", "aciklama"],
+        "required": [
+          "tur",
+          "aciklama"
+        ],
         "properties": {
-          "tur": { "enum": ["yeni_karakter", "yeni_mekan", "durum_degisikligi", "iliski_degisikligi", "olum", "sir_aciga_cikti"] },
-          "hedef_id": { "type": "string" },
-          "aciklama": { "type": "string" }
+          "tur": {
+            "enum": [
+              "yeni_karakter",
+              "yeni_mekan",
+              "durum_degisikligi",
+              "iliski_degisikligi",
+              "olum",
+              "sir_aciga_cikti"
+            ]
+          },
+          "hedef_id": {
+            "type": "string"
+          },
+          "aciklama": {
+            "type": "string"
+          }
         }
       }
     },
     "acik_ipler": {
       "type": "array",
       "description": "Bu bölümde açılıp henüz çözülmeyen sorular; sonraki bölümlerin girdisi olur.",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
+    },
+    "olay_orgusu": {
+      "type": "string",
+      "description": "Bölümün olay zinciri tek paragrafta: A olur, bu yüzden B, bu yüzden C. Sahneler birbirinden bağımsız anlatılmaz."
     }
   },
   "$defs": {
@@ -114,28 +198,54 @@
       "pattern": "^[a-z0-9_]+$",
       "description": "Bible'daki kimlikle birebir aynı olmalı (ör. karakter_elif, mekan_liman)."
     },
-    "sahne_id": { "type": "string", "pattern": "^S[0-9]{2,3}$" },
+    "sahne_id": {
+      "type": "string",
+      "pattern": "^S[0-9]{2,3}$"
+    },
     "anahtar_an": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["sahne_id", "aciklama"],
+      "required": [
+        "sahne_id",
+        "aciklama"
+      ],
       "properties": {
-        "sahne_id": { "$ref": "#/$defs/sahne_id" },
-        "aciklama": { "type": "string", "minLength": 10 }
+        "sahne_id": {
+          "$ref": "#/$defs/sahne_id"
+        },
+        "aciklama": {
+          "type": "string",
+          "minLength": 10
+        }
       }
     },
     "bolum_karakteri": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["karakter_id", "rol", "dizide_ilk_gorunus"],
+      "required": [
+        "karakter_id",
+        "rol",
+        "dizide_ilk_gorunus"
+      ],
       "properties": {
-        "karakter_id": { "$ref": "#/$defs/kimlik" },
-        "rol": { "enum": ["ana", "yan", "figuran"] },
+        "karakter_id": {
+          "$ref": "#/$defs/kimlik"
+        },
+        "rol": {
+          "enum": [
+            "ana",
+            "yan",
+            "figuran"
+          ]
+        },
         "dizide_ilk_gorunus": {
           "type": "boolean",
           "description": "Karakter dizide ilk kez görünüyorsa true. Kadro kaydıyla karşılaştırılır; isim baloncuğu için ipucu."
         },
-        "bu_bolumdeki_ark": { "type": "string", "description": "Karakterin bölüm başındaki ve sonundaki hâli." }
+        "bu_bolumdeki_ark": {
+          "type": "string",
+          "description": "Karakterin bölüm başındaki ve sonundaki hâli."
+        }
       }
     },
     "sahne": {
@@ -154,46 +264,121 @@
         "tahmini_sure_sn"
       ],
       "properties": {
-        "sahne_id": { "$ref": "#/$defs/sahne_id" },
-        "mekan_id": { "$ref": "#/$defs/kimlik" },
-        "ic_dis": { "enum": ["IC", "DIS"] },
-        "zaman": { "enum": ["safak", "gunduz", "aksam", "gece"] },
+        "sahne_id": {
+          "$ref": "#/$defs/sahne_id"
+        },
+        "mekan_id": {
+          "$ref": "#/$defs/kimlik"
+        },
+        "ic_dis": {
+          "enum": [
+            "IC",
+            "DIS"
+          ]
+        },
+        "zaman": {
+          "enum": [
+            "safak",
+            "gunduz",
+            "aksam",
+            "gece"
+          ]
+        },
         "zaman_akisi": {
-          "enum": ["normal", "flashback", "ruya", "paralel", "gelecek"],
+          "enum": [
+            "normal",
+            "flashback",
+            "ruya",
+            "paralel",
+            "gelecek"
+          ],
           "default": "normal",
           "description": "normal dışındaki sahnelerde isim baloncuğu ertelenebilir."
         },
         "karakter_idler": {
           "type": "array",
-          "items": { "$ref": "#/$defs/kimlik" },
+          "items": {
+            "$ref": "#/$defs/kimlik"
+          },
           "uniqueItems": true
         },
-        "hikaye_cizgisi": { "type": "string", "pattern": "^[A-Z]$" },
-        "ozet": { "type": "string", "minLength": 20, "description": "Sahnede ne olur (eylem). Diyalog yazılmaz." },
-        "amac": { "type": "string", "minLength": 10, "description": "Sahne hikâyeye ne katar; çıkarılırsa ne kaybolur." },
-        "catisma": { "type": "string", "description": "Kim neyi istiyor, ne engelliyor." },
+        "hikaye_cizgisi": {
+          "type": "string",
+          "pattern": "^[A-Z]$"
+        },
+        "ozet": {
+          "type": "string",
+          "minLength": 20,
+          "description": "Sahnede ne olur (eylem). Diyalog yazılmaz."
+        },
+        "amac": {
+          "type": "string",
+          "minLength": 10,
+          "description": "Sahne hikâyeye ne katar; çıkarılırsa ne kaybolur."
+        },
+        "catisma": {
+          "type": "string",
+          "description": "Kim neyi istiyor, ne engelliyor."
+        },
         "duygu": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["baslangic", "bitis"],
+          "required": [
+            "baslangic",
+            "bitis"
+          ],
           "properties": {
-            "baslangic": { "type": "string" },
-            "bitis": { "type": "string" }
+            "baslangic": {
+              "type": "string"
+            },
+            "bitis": {
+              "type": "string"
+            }
           },
           "description": "Sahnenin duygu dönüşü; müzik yönetmeni ve 2. jüri kullanır."
         },
         "tur_etiketi": {
           "type": "object",
           "description": "Opsiyonel sahne bazlı tür ipucu; bölüm genelinden farklıysa doldurulur.",
-          "propertyNames": { "enum": ["drama", "aksiyon", "gerilim", "komedi", "romantik", "korku", "gizem"] },
-          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+          "propertyNames": {
+            "enum": [
+              "drama",
+              "aksiyon",
+              "gerilim",
+              "komedi",
+              "romantik",
+              "korku",
+              "gizem"
+            ]
+          },
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
         },
-        "tahmini_sure_sn": { "type": "integer", "minimum": 3 },
-        "muzik_notu": { "type": "string", "description": "Opsiyonel; müzik yönetmenine ipucu, bağlayıcı değil." },
+        "tahmini_sure_sn": {
+          "type": "integer",
+          "minimum": 3
+        },
+        "muzik_notu": {
+          "type": "string",
+          "description": "Opsiyonel; müzik yönetmenine ipucu, bağlayıcı değil."
+        },
         "bible_referanslari": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": {
+            "type": "string"
+          },
           "description": "Sahnenin dayandığı bible maddeleri; hikâye jürisi tutarlılık için kullanır."
+        },
+        "onceki_sahneden": {
+          "type": "string",
+          "description": "Bu sahne önceki sahnenin hangi sonucundan doğar (nedensellik: 'çünkü/bu yüzden'). İlk sahnede boş bırakılır."
+        },
+        "sonraki_sahneye": {
+          "type": "string",
+          "description": "Bu sahnenin sonu bir sonraki sahnede neyi tetikler. Son sahnede boş bırakılır."
         }
       }
     }

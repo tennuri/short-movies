@@ -31,6 +31,18 @@ NEGATIF = ("text, letters, words, subtitles, captions, writing, watermark, logo,
            "childish, toddler, chibi, oversized head, 3d render, cgi, anime, deformed hands, ugly")
 
 
+# Tek LTX klibinin azami süresi (sn). Plan daha uzunsa klip bu süreyle üretilir, kurgu son kareyi dondurarak
+# planı doldurur; kayıtta "kirpildi" yazar. 12 sn: gözlenen en uzun başarılı klip (Zoraki b01, 2026-11-27).
+# Watcher proje.json "azami_klip_sn" alanından ayarlar; None = sınır yok.
+AZAMI_KLIP_SN: float | None = 12
+
+
+def klip_suresi(sh: dict) -> int:
+    """LTX süresi tam saniye (kare = süre x 24 + 1); kurgu.py fazlasını kırpar."""
+    s = max(2, math.ceil(sh["duration_s"]))
+    return min(s, math.floor(AZAMI_KLIP_SN)) if AZAMI_KLIP_SN else s
+
+
 # Proje dili (watcher proje.json "dil" alanından ayarlar). "en": replik İngilizce, tırnak içinde, LTX sesi üretir.
 DIL = "tr"
 # LTX 2.5 prompt skill'i (github.com/benjiyaya/LTX-2.5-Agent-Prompt-Skill, MIT; yerelde ltx_skill/):
@@ -125,7 +137,9 @@ def video_promptu(sh: dict, bible: dict) -> str:
     if sh.get("lighting"):
         p.append(f"Lighting: {sh['lighting']}")
     d = sh.get("dialogue") or {}
-    if d.get("line"):
+    if d.get("line") and DIL != "en" and not sh.get("lip_sync"):
+        pass  # ekran dışı / iç ses: metin TTS ile (seslendirme.py) verilir; karakterin dudakları oynamasın
+    elif d.get("line"):
         ad = karakterler.get(d.get("speaker"), {}).get("name", d.get("speaker", ""))
         # Tırnak içindeki replik metni LTX'te görüntüye yazı olarak basılıyordu (Kaşağı b01 shot 7, iki kez);
         # metin altyazıda zaten var, prompt'a yalnızca konuşma eylemi ve tonu yazılır.
@@ -150,9 +164,12 @@ def sablonu_hazirla(wf: dict) -> dict:
         "gorsel": _tek(wf, "LoadImage"),
         "t2v": _tek(wf, "PrimitiveBoolean", "Switch to Text to Video?"),
         "sure": _tek(wf, "PrimitiveInt", "Duration"),
+        "genislik": _tek(wf, "PrimitiveInt", "Width"),
+        "yukseklik": _tek(wf, "PrimitiveInt", "Height"),
         "seed": _tip(wf, "RandomNoise"),
         "kayit": _tek(wf, "SaveVideo"),
         "unet": _tek(wf, "UNETLoader"),
+        "ilk_kare": _tip(wf, "LTXVImgToVideoInplace"),
         "negatif": [k for k in _tip(wf, "CLIPTextEncode") if isinstance(wf[k]["inputs"].get("text"), str)],
     }
     for k in _tip(wf, "PrimitiveBoolean", "Boolean (Enable Prompt Enhance)"):
@@ -168,8 +185,7 @@ def is_olustur(sablon: dict, adres: dict, sh: dict, prompt: str, gorsel_adi: str
         wf[k]["inputs"]["text"] = NEGATIF
     wf[adres["gorsel"]]["inputs"]["image"] = gorsel_adi
     wf[adres["t2v"]]["inputs"]["value"] = not i2v
-    # LTX süresi tam saniye (kare = süre x 24 + 1); kurgu.py fazlasını kırpar.
-    wf[adres["sure"]]["inputs"]["value"] = max(2, math.ceil(sh["duration_s"]))
+    wf[adres["sure"]]["inputs"]["value"] = klip_suresi(sh)
     for i, k in enumerate(adres["seed"]):
         wf[k]["inputs"]["noise_seed"] = seed + i
     wf[adres["kayit"]]["inputs"]["filename_prefix"] = f"{on_ek}/shot_{sh['shot']:02d}"
@@ -177,9 +193,119 @@ def is_olustur(sablon: dict, adres: dict, sh: dict, prompt: str, gorsel_adi: str
     return wf
 
 
+MULTISHOT_BOYUT = (704, 1280)  # genişlik, yükseklik: 9:16 dikey reels (yatay denemede (1280, 704) kullanıldı)
+MULTISHOT_SURE = (6, 12)       # grup klibinin süre aralığı (sn)
+
+
+def son_kare(klip: Path, cikti: Path) -> Path | None:
+    """Klibin son karesini PNG olarak çıkarır (sonraki grubun ilk karesi)."""
+    import subprocess
+
+    r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-sseof", "-0.1", "-i", str(klip), "-frames:v", "1",
+                        "-update", "1", str(cikti)], capture_output=True, text=True)
+    return cikti if r.returncode == 0 and cikti.exists() else None
+
+
+def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None = None, seed: int = 2025,
+                   sablon_yolu: Path = SABLON, azami_grup: int | None = None, dry_run: bool = False,
+                   ustune_yaz: bool = False, boyut: tuple[int, int] | None = None,
+                   ceviri: dict[str, str] | None = None, duzen: dict[str, str] | None = None,
+                   devam_kare: bool = True, devam_gucu: float = 0.80,
+                   derinlik_kok: Path | None = None, derinlik_gucu: float = 1.0) -> dict:
+    """Ardışık 3-4 planı tek T2V klibine toplar (multishot.py): yüz, set ve ışık klip içinde kendiliğinden tutarlı kalır
+    ve kesmeler doğal olur. Klipler grup_NN.mp4; kayıt klipler/multishot.json. kurgu.py bu kaydı okur."""
+    import multishot
+
+    sablon = json.loads(sablon_yolu.read_text(encoding="utf-8"))
+    adres = sablonu_hazirla(sablon)
+    cikti.mkdir(parents=True, exist_ok=True)
+    comfy = None if dry_run else Comfy(comfy_url or os.environ.get("COMFY_URL", "http://127.0.0.1:8188"))
+    on_ek = f"{veri.get('dizi_id', 'dizi')}_b{int(veri.get('ep', 0)):02d}"
+    kayit_yolu = cikti / "multishot.json"
+    kayit = json.loads(kayit_yolu.read_text(encoding="utf-8")) if kayit_yolu.exists() else {"gruplar": {}}
+    gr = multishot.olustur(veri, bible, None, ceviri, duzen)
+    gr = gr[:azami_grup] if azami_grup else gr
+    genislik, yukseklik = boyut or MULTISHOT_BOYUT
+    toplam = 0.0
+    for g in gr:
+        hedef = cikti / f"grup_{g['grup']:02d}.mp4"
+        if hedef.exists() and not ustune_yaz:
+            continue
+        sure = max(MULTISHOT_SURE[0], min(MULTISHOT_SURE[1], round(g["sure_s"])))
+        wf = copy.deepcopy(sablon)
+        wf[adres["prompt"]]["inputs"]["value"] = g["prompt"]
+        for k in adres["negatif"]:
+            wf[k]["inputs"]["text"] = NEGATIF
+        # Aynı sahnenin önceki grubu varsa son karesi ilk kare olur (I2V): karakter yeri, mesafe ve nesneler taşınır
+        onceki = gr[g["grup"] - 2] if g["grup"] >= 2 else None
+        onceki_klip = cikti / f"grup_{onceki['grup']:02d}.mp4" if onceki else None
+        # Blender derinlik rehberi (derinlik.py): varsa grup T2V + Union Control IC-LoRA, 640x1152 (kamera yolunu ve yerleşimi
+        # derinlik taşır; son kareden devam ve derinlik birlikte denenmedi)
+        rehber = None
+        if derinlik_kok:
+            import derinlik
+
+            planlar = [x for x in veri["shots"] if x["shot"] in g["shots"] and x.get("scene") == g["scene"]]
+            kare_kl = Path(derinlik_kok) / g["scene"] / "derinlik"
+            if planlar and all((kare_kl / f"{x['scene']}_{x['shot']:02d}" / "0001.png").exists() for x in planlar):
+                rehber = cikti / "derinlik_grup" / f"grup_{g['grup']:02d}_derinlik.mp4"
+                if not rehber.exists():
+                    derinlik.grup_videosu(planlar, kare_kl, rehber, sure)
+        devam = bool(devam_kare and onceki and onceki["scene"] == g["scene"] and onceki_klip.exists()
+                     and multishot.devam_uyar(onceki["son_plan"], g["ilk_plan"]) and not dry_run and not rehber)
+        wf[adres["t2v"]]["inputs"]["value"] = not devam
+        if devam:  # strength 1'de model ilk kareye kilitlenir (kesit/hareket yok); düşük güçte kişi/yer/ışık kalır, kesebilir
+            for k in adres["ilk_kare"]:
+                wf[k]["inputs"]["strength"] = min(float(wf[k]["inputs"]["strength"]), devam_gucu)
+        wf[adres["sure"]]["inputs"]["value"] = sure
+        if rehber:
+            wf[adres["genislik"]]["inputs"]["value"], wf[adres["yukseklik"]]["inputs"]["value"] = derinlik.GENISLIK, derinlik.YUKSEKLIK
+        else:
+            wf[adres["genislik"]]["inputs"]["value"] = genislik
+            wf[adres["yukseklik"]]["inputs"]["value"] = yukseklik
+        for i, k in enumerate(adres["seed"]):
+            wf[k]["inputs"]["noise_seed"] = seed + g["grup"] * 10 + i
+        wf[adres["kayit"]]["inputs"]["filename_prefix"] = f"{on_ek}/grup_{g['grup']:02d}"
+        k0 = dict({k: v for k, v in g.items() if k not in ("ilk_plan", "son_plan")}, klip_sure_s=sure, boyut=[genislik, yukseklik], kip="i2v-devam" if devam else ("t2v-derinlik" if rehber else "t2v"))
+        t = time.time()
+        if dry_run:
+            (cikti / f"grup_{g['grup']:02d}_workflow.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1),
+                                                                        encoding="utf-8")
+            k0["durum"] = "dry-run"
+        else:
+            try:
+                kare = son_kare(onceki_klip, cikti / f"grup_{g['grup']:02d}_ilk_kare.png") if devam else None
+                ad = comfy.yukle(kare or yer_tutucu(cikti))
+                wf[adres["gorsel"]]["inputs"]["image"] = ad
+                if rehber:
+                    derinlik.rehber_ekle(wf, comfy.yukle(rehber), derinlik_gucu)
+                dosyalar = comfy.calistir(wf, bekleme=1800)
+                videolar = [d for d in dosyalar if d["filename"].lower().endswith((".mp4", ".webm", ".mov"))]
+                cikis_v = [d for d in videolar if d.get("type", "output") == "output"
+                           and d.get("subfolder", "").startswith(on_ek)]  # LoadVideo önizlemesi (rehberin kendisi) alınmasın
+                videolar = cikis_v or videolar or dosyalar
+                if not videolar:
+                    raise RuntimeError("ComfyUI video döndürmedi")
+                comfy.indir(videolar[0], hedef)
+                k0["durum"] = "tamam"
+            except Exception as e:
+                k0["durum"] = f"hata: {type(e).__name__}: {e}"
+        k0["gpu_sn"] = round(time.time() - t, 1)
+        toplam += k0["gpu_sn"]
+        kayit["gruplar"][str(g["grup"])] = k0
+        kayit_yolu.write_text(json.dumps(kayit, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"[multishot] grup {g['grup']} planlar {g['shots']} {sure} sn: {k0['durum']} ({k0['gpu_sn']} sn)", flush=True)
+    kayit["son_calisma_gpu_sn"] = round(toplam, 1)
+    kayit_yolu.write_text(json.dumps(kayit, ensure_ascii=False, indent=2), encoding="utf-8")
+    return kayit
+
+
 def uret(veri: dict, bible: dict, cikti: Path, kareler: Path | None = None, comfy_url: str | None = None,
          seed: int = 1000, numaralar: list[int] | None = None, sablon_yolu: Path = SABLON,
-         dry_run: bool = False, ustune_yaz: bool = False) -> dict:
+         dry_run: bool = False, ustune_yaz: bool = False, duzeltme: dict[int, str] | None = None,
+         tur: dict[int, int] | None = None) -> dict:
+    """duzeltme: {shot: jüri notu}, yeniden üretimde prompt'a eklenir. tur: {shot: kaçıncı yeniden üretim},
+    tohumu değiştirir (aynı tohum aynı klibi verir)."""
     sablon = json.loads(sablon_yolu.read_text(encoding="utf-8"))
     adres = sablonu_hazirla(sablon)
     cikti.mkdir(parents=True, exist_ok=True)
@@ -200,17 +326,25 @@ def uret(veri: dict, bible: dict, cikti: Path, kareler: Path | None = None, comf
         kare = kareler / f"shot_{n:02d}.png" if kareler else None
         i2v = bool(kare and kare.exists())
         prompt = hazir.get(str(n)) or video_promptu(sh, bible)
-        kayit = {"kip": "i2v" if i2v else "t2v", "sure_s": max(2, math.ceil(sh["duration_s"])), "prompt": prompt}
+        if (duzeltme or {}).get(n):
+            prompt = f"{prompt} Correction from review of the previous take: {duzeltme[n]}"
+        seed_n = seed + n + 1000 * (tur or {}).get(n, 0)
+        kayit = {"kip": "i2v" if i2v else "t2v", "sure_s": klip_suresi(sh), "prompt": prompt}
+        if (tur or {}).get(n):
+            kayit["yeniden_uretim"] = tur[n]
+        if kayit["sure_s"] < sh["duration_s"]:
+            kayit["kirpildi"] = f"plan {sh['duration_s']:g} sn, klip {kayit['sure_s']} sn (azami_klip_sn); kurgu son kareyi dondurur"
+            print(f"[video] UYARI shot {n}: {kayit['kirpildi']}", flush=True)
         t = time.time()
         if dry_run:
-            wf = is_olustur(sablon, adres, sh, prompt, kare.name if i2v else "yer_tutucu.png", i2v, seed + n, on_ek)
+            wf = is_olustur(sablon, adres, sh, prompt, kare.name if i2v else "yer_tutucu.png", i2v, seed_n, on_ek)
             (cikti / f"shot_{n:02d}_workflow.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1),
                                                                encoding="utf-8")
             kayit["durum"] = "dry-run"
         else:
             try:
                 ad = comfy.yukle(kare if i2v else yer_tutucu(cikti))
-                wf = is_olustur(sablon, adres, sh, prompt, ad, i2v, seed + n, on_ek)
+                wf = is_olustur(sablon, adres, sh, prompt, ad, i2v, seed_n, on_ek)
                 dosyalar = comfy.calistir(wf, bekleme=1200)
                 videolar = [d for d in dosyalar if d["filename"].lower().endswith((".mp4", ".webm", ".mov"))] or dosyalar
                 if not videolar:

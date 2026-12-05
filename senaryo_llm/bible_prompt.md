@@ -11,6 +11,7 @@ Sen bir dizinin baş yazarısın. Sana bir kitabın parça parça özetleri veri
    - kendi içinde bir mini hikâye anlatsın,
    - ilk saniyelerde bir merak ya da çatışma kurabilecek bir olayla açılabilsin,
    - `bitis` alanında bir sonraki bölümü izletecek bir anla (cliffhanger adayı) bitsin; son bölüm hikâyenin sonuyla.
+   - Her bölüm kendi içinde anlaşılır bir yay taşır: bölümde en az bir çatışma ya da dönüm anı (bir yasak, bir kayıp, bir yalan, bir tehdit) olur ve ilk bölüm bu çatışmayı kurar ya da başlatır. Salt atmosfer, günlük rutin ve tanıtım bölümü olmaz; böyle malzeme kısa bir giriş olarak çatışmayla aynı bölüme girer. Bölüm sayısı kısa kitapta az tutulur (6-8 bin karakterlik öyküde 1-2 bölüm).
    - `kitap_parcalari`: bu bölümün hangi parça numaralarından beslendiği.
 7. `sezon_arklari`: hikâyenin bütün bölümlere yayılan ana çizgileri (en az bir).
 8. `kaynak.lisans`: verilen lisans bilgisini aynen yaz.

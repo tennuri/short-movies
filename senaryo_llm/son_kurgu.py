@@ -22,7 +22,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-FONT = Path("C:/Windows/Fonts/arialbd.ttf")
 HEDEF_LUFS, HEDEF_TP = -14, -1.0
 BALONCUK_SURE = 2.5
 
@@ -134,9 +133,25 @@ def baloncuk_filtresi(baloncuklar: list[dict], rapor: dict, shots: list[dict] | 
 
 # ---------------------------------------------------------------- ses miksi
 
-def ses_filtresi(muzik: dict | None, ses_klasoru: Path | None, giris_sayisi: int) -> tuple[list[str], str, list[str]]:
-    """(-i ile eklenecek dosyalar, filter_complex ses kısmı, uyarılar). Giriş 0: video (klip sesi)."""
+KLIP_SESI_KONUSMADA = 0.12  # seslendirme varken klibin kendi (uydurma) konuşması bu çarpanla kısılır
+
+
+def ses_filtresi(muzik: dict | None, ses_klasoru: Path | None, giris_sayisi: int,
+                 konusma: list[dict] | None = None, klip_sesi: float = 1.0) -> tuple[list[str], str, list[str]]:
+    """(-i ile eklenecek dosyalar, filter_complex ses kısmı, uyarılar). Giriş 0: video (klip sesi).
+    konusma: seslendirme.uret()["konusma"] (dosya, bas_s, son_s); ses_klasoru içinde aranır."""
     girisler, zincir, uyarilar = [], [], []
+    konusma_etiketleri, pencereler = [], []
+    for k in konusma or []:
+        dosya = ses_klasoru / k["dosya"] if ses_klasoru else None
+        if not dosya or not dosya.exists():
+            uyarilar.append(f"seslendirme {k['id']} dosyası yok, atlandı")
+            continue
+        i = giris_sayisi + len(girisler)
+        girisler.append(str(dosya))
+        zincir.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay={int(k['bas_s'] * 1000)}:all=1[k{len(konusma_etiketleri)}]")
+        konusma_etiketleri.append(f"[k{len(konusma_etiketleri)}]")
+        pencereler.append(f"between(t,{k['bas_s'] - 0.05:.3f},{k['son_s'] + 0.05:.3f})")
     muzik_etiketleri, sfx_etiketleri = [], []
     if muzik and ses_klasoru:
         sessiz = muzik.get("sessiz_bolgeler", [])
@@ -166,15 +181,27 @@ def ses_filtresi(muzik: dict | None, ses_klasoru: Path | None, giris_sayisi: int
                           f"afade=t=out:st={max(0.0, s['sure_s'] - 0.15):.3f}:d=0.15,"
                           f"volume={float(s.get('seviye_db', -6)):.1f}dB,adelay={int(s['bas_s'] * 1000)}:all=1[s{len(sfx_etiketleri)}]")
             sfx_etiketleri.append(f"[s{len(sfx_etiketleri)}]")
-    zincir.append("[0:a]aformat=sample_rates=48000:channel_layouts=stereo,asplit=2[taban][yan]")
+    klip = "[0:a]aformat=sample_rates=48000:channel_layouts=stereo"
+    if klip_sesi < 0.999:  # LTX klip sesinde uydurma konuşma üretiyor (Kaşağı v3: "tamamen farklı şeyler diyor"); ortam sesi SFX'ten gelir
+        klip += f",volume={klip_sesi:.3f}"
+    elif pencereler:  # klibin kendi konuşması seslendirme sırasında kısılır
+        klip += f",volume='1-{1 - KLIP_SESI_KONUSMADA:.2f}*min(1,{'+'.join(pencereler)})':eval=frame"
+    zincir.append(f"{klip},asplit=2[taban][yan]")
     son = ["[taban]"]
+    anahtar = "[yan]"
+    if konusma_etiketleri:
+        zincir.append(f"{''.join(konusma_etiketleri)}amix=inputs={len(konusma_etiketleri)}:normalize=0:duration=longest,"
+                      f"volume=1.6,asplit=2[vbus][vkey]")
+        zincir.append("[yan][vkey]amix=inputs=2:normalize=0:duration=first[anahtar]")
+        anahtar = "[anahtar]"
+        son.append("[vbus]")
     if muzik_etiketleri:
         zincir.append(f"{''.join(muzik_etiketleri)}amix=inputs={len(muzik_etiketleri)}:normalize=0:duration=longest[mbus]")
-        # Müzik, klip sesi (diyalog/ortam) varken 6:1 kısılır
-        zincir.append("[mbus][yan]sidechaincompress=threshold=0.04:ratio=6:attack=20:release=400[mduck]")
+        # Müzik, klip sesi ve konuşma varken 6:1 kısılır
+        zincir.append(f"[mbus]{anahtar}sidechaincompress=threshold=0.04:ratio=6:attack=20:release=400[mduck]")
         son.append("[mduck]")
     else:
-        zincir.append("[yan]anullsink")
+        zincir.append(f"{anahtar}anullsink")
     son += sfx_etiketleri
     zincir.append(f"{''.join(son)}amix=inputs={len(son)}:normalize=0:duration=first,"
                   f"loudnorm=I={HEDEF_LUFS}:TP={HEDEF_TP}:LRA=11,aresample=48000[aout]")
@@ -185,7 +212,8 @@ def ses_filtresi(muzik: dict | None, ses_klasoru: Path | None, giris_sayisi: int
 
 def son_kurgu(video: Path, rapor: dict, bible: dict, cikti: Path, zamanlar: dict[str, str] | None = None,
               srt: Path | None = None, baloncuklar: list[dict] | None = None, muzik: dict | None = None,
-              ses_klasoru: Path | None = None, shots: list[dict] | None = None) -> dict:
+              ses_klasoru: Path | None = None, shots: list[dict] | None = None,
+              konusma: list[dict] | None = None, klip_sesi: float = 1.0) -> dict:
     cikti = cikti.resolve()
     tmp = Path(tempfile.mkdtemp())
     try:
@@ -195,12 +223,14 @@ def son_kurgu(video: Path, rapor: dict, bible: dict, cikti: Path, zamanlar: dict
             vf.append("subtitles=alt.srt:force_style='FontName=Arial,FontSize=13,Alignment=2,MarginV=70,Outline=1,Shadow=0'")
         yerlesen = []
         if baloncuklar:
-            shutil.copy(FONT, tmp / "font.ttf")
+            from yollar import baloncuk_fontu
+
+            shutil.copy(baloncuk_fontu(), tmp / "font.ttf")
             f, yerlesen = baloncuk_filtresi(baloncuklar, rapor, shots)
             if f:
                 vf.append(f)
         # ffmpeg cwd=tmp çalışıyor: göreli ses yolları orada bulunmaz, mutlak yap
-        girisler, af, uyarilar = ses_filtresi(muzik, ses_klasoru.resolve() if ses_klasoru else None, 1)
+        girisler, af, uyarilar = ses_filtresi(muzik, ses_klasoru.resolve() if ses_klasoru else None, 1, konusma, klip_sesi)
         filtre = f"[0:v]{','.join(x for x in vf if x)}[vout];{af}"
         (tmp / "filtre.txt").write_text(filtre, encoding="utf-8")
         komut = ["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(video.resolve())]
@@ -215,7 +245,7 @@ def son_kurgu(video: Path, rapor: dict, bible: dict, cikti: Path, zamanlar: dict
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     sonuc = {"cikti": cikti.name, "baloncuklar": yerlesen, "muzik_girisi": len((muzik or {}).get("muzik", [])),
-             "sfx": len((muzik or {}).get("sfx", [])), "uyarilar": uyarilar,
+             "sfx": len((muzik or {}).get("sfx", [])), "seslendirme": len(konusma or []), "uyarilar": uyarilar,
              "renk": genel_gorunum(bible), "hedef_lufs": HEDEF_LUFS}
     cikti.with_name(cikti.stem + "_ozet.json").write_text(json.dumps(sonuc, ensure_ascii=False, indent=2), encoding="utf-8")
     # Zamanlama değişmedi: 2. jüri <video>_kurgu.json'u okuduğu için kurgu raporu son videonun adıyla da yazılır
