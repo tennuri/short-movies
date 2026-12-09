@@ -485,6 +485,27 @@ def asama_s2s(w: Watcher, bible: dict, sahneler: dict, n: int) -> dict[str, str]
     return oku(yol)["metin"] if yol.exists() and w.asama(f"b{n:02d}.s2s")["durum"] == "tamam" else {}
 
 
+def juri_shot_notlari(k: Path) -> dict[str, list[str]]:
+    """Önceki 2. jürinin shot_list/video/kurgu aşamasındaki sorun ve önerileri, sahne bazında (eski bolum_shots.json
+    numaralarıyla). Yeniden üretimde shot listesi aynı hataları tekrarlamasın diye prompt'a girer."""
+    adaylar = [p for p in list(k.glob("juri2.json")) + list(k.glob("juri2_t*.json"))]
+    shots_yolu = k / "bolum_shots.json"
+    if not adaylar or not shots_yolu.exists():
+        return {}
+    juri = oku(max(adaylar, key=lambda p: p.stat().st_mtime))
+    sahne_of = {sh["shot"]: sh["scene"] for sh in oku(shots_yolu).get("shots", [])}
+    notlar: dict[str, list[str]] = {}
+    for sorun in juri.get("sorunlar", []):
+        if sorun.get("ciddiyet") == "dusuk" or sorun.get("kaynak") == "kural":
+            continue
+        metin = f"plan {sorun.get('shots')}: {sorun.get('sorun', '')} Öneri: {sorun.get('oneri', '')}".strip()
+        for sid in sorted({sahne_of[no] for no in sorun.get("shots", []) if no in sahne_of}):
+            notlar.setdefault(sid, []).append(metin)
+    for k_, v in (juri.get("puan_onerileri") or {}).items():
+        notlar.setdefault("*", []).append(f"{k_}: {v}")
+    return notlar
+
+
 def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
                oneriler: dict[str, str] | None = None) -> dict:
     import shot_list
@@ -493,6 +514,7 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
     k = bolum_klasoru(w, n)
     bloklar = []
     oneriler = oneriler or {}
+    juri_notlari = juri_shot_notlari(k) if w.ayar.get("juri_notlari_shot", True) else {}
     for ps in plan["sahneler"]:
         sid = ps["sahne_id"]
         hedef = k / f"shots_{sid}.json"
@@ -503,7 +525,8 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
                 yapi = (oku(k / "s2s_oneri.json") or {}).get("yapi", {}).get(sid) if w.ayar.get("s2s_iskelet", True) else None
                 iskelet = shot_list.iskelet_duz(yapi, sahneler[sid]) if yapi else None
                 m = shot_list.prompt_olustur(sahneler[sid], tur, kamera_onerisi=oneriler.get(sid), iskelet=iskelet,
-                                             onceki_plan=bloklar[-1]['shots'][-1] if bloklar and bloklar[-1].get('shots') else None)
+                                             onceki_plan=bloklar[-1]['shots'][-1] if bloklar and bloklar[-1].get('shots') else None,
+                                             juri_notlari=(juri_notlari.get(sid, []) + juri_notlari.get('*', [])) or None)
                 def sabitle(c, s=sahneler[sid]):  # scene/location sahneden belli; LLM'in biçim hatası
                     for sh in c.get("shots", []):     # (In His Shadows: 'IC_mekan_kulup') zinciri durdurmasın
                         sh["scene"], sh["location"] = s["sahne_id"], s["baslik_satiri"]["mekan_id"]

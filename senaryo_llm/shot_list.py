@@ -175,7 +175,8 @@ def iskeleti_uygula(cevap: dict, planlar: list[dict], sahne: dict | None = None)
 
 def prompt_olustur(sahne: dict, tur_ayarlari: dict | None = None,
                    azami_plan_sn: float | None = AZAMI_PLAN_SN, kamera_onerisi: str | None = None,
-                   iskelet: list[dict] | None = None, onceki_plan: dict | None = None) -> dict[str, str]:
+                   iskelet: list[dict] | None = None, onceki_plan: dict | None = None,
+                   juri_notlari: list[str] | None = None) -> dict[str, str]:
     sistem = _oku(SISTEM).replace("{{SEMA}}", _oku(SEMA).strip())
     b = sahne["baslik_satiri"]
     parcalar = [
@@ -196,6 +197,10 @@ def prompt_olustur(sahne: dict, tur_ayarlari: dict | None = None,
                      "Bu sahne aynı yerde ve zamanda sürüyorsa karakterlerin konumu, kıyafeti ve elindekiler bu plandan "
                      "devam eder; mekân ya da zaman değişiyorsa ilk plan geçişi görünür kılar (ör. girişi ya da yeni "
                      "mekânı gösteren geniş plan)."]
+    if juri_notlari:  # önceki sürümün 2. jüri notları: aynı hataları tekrarlama
+        parcalar += ["", "# Önceki sürümün jüri notları (bu sahneyi ilgilendirenler; plan numaraları eski sürümündür)", ""]
+        parcalar += [f"- {n}" for n in juri_notlari]
+        parcalar += ["Bu notları plan sayısı, büyüklük, açı ve süre kararlarında dikkate al; replik metnini ve sırasını değiştirme."]
     parcalar += ["", "# Senaryo satırları", ""]
     for s in sahne["satirlar"]:
         no = s["satir_no"]

@@ -72,6 +72,7 @@ AYARLAR: list[Ayar] = [
     Ayar("sahne_duzeni", True, "multishot: her sahne için sabit yerleşim tarifi (kim nerede, mesafe, nesneler, kamera tarafı) üretilir ve sahnenin her grubuna eklenir"),
     Ayar("derinlik", False, "multishot: bölüm klasöründeki previz_derinlik/<sahne>/derinlik karelerinden grup rehberi (Blender, derinlik.py) ve LTX Union Control IC-LoRA ile T2V"),
     Ayar("derinlik_gucu", 1.0, "derinlik rehberinin gücü (1,0; 0,6 neredeyse aynı çıktı)"),
+    Ayar("juri_notlari_shot", True, "shot listesi yeniden üretilirken önceki 2. jüri notlarını (shot_list/video/kurgu sorunları ve puan önerileri) prompt'a ekle"),
     Ayar("multishot_devam_gucu", 0.80, "multishot: son kareden devam eden klipte ilk karenin gücü (1 = kilitli, kesit yapmaz; düşük = kesebilir)"),
     Ayar("multishot_devam_kare", True, "multishot: aynı sahnenin sonraki grubu bir önceki grubun son karesinden (I2V) başlar; karakter yeri, mesafe ve nesneler taşınır"),
     Ayar("klip_sesi", None, "klibin kendi sesi (0-1); None: seslendirme varsa 0 (LTX uydurma konuşma üretiyor), yoksa 1"),
