@@ -14,6 +14,10 @@ Kitaptan kısa diziye yapay zekâ üretim hattının parçaları.
 
 `cikti_*`, `shots_S02.json`, `tur_ayarlari.json`, `bolum1_shots.json` ve `storyboard_S02.*` örnek "Sisli Liman" bölümü üzerindeki deneme çıktılarıdır. LLM çağrıları henüz gerçek bir modelle test edilmedi.
 
+Bible geri yazımı: bölüm planlarının `bible_degisiklikleri` alanı `bible_guncelle.py` ile onay bekleyen öneriye çevrilir; `python watcher.py onay <proje> bible --bolum N` bible.json'a yazar (`--reddet` kapatır).
+
+Testler: `cd senaryo_llm && python -m pytest tests -q` (LLM çağrısı yapmaz).
+
 Gereken: Python 3.10+, `pip install jsonschema anthropic`, kare çıkarma için `ffmpeg`.
 
 ## gorseller/

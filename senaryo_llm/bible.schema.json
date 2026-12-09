@@ -35,6 +35,8 @@
           "role": { "type": "string" },
           "yas": { "type": "integer", "minimum": 0, "maximum": 120 },
           "visual": { "type": "string", "minLength": 30, "description": "İngilizce, ayırt edici görünüş: yaş, yüz, saç, kıyafet, renkler." },
+          "durum": { "enum": ["hayatta", "olu", "kayip"], "description": "Bölüm planının bible_degisiklikleri onaylanınca güncellenir (ör. olum -> olu)." },
+          "olum_bolumu": { "type": "integer", "minimum": 1 },
           "ses_profili": {
             "type": "object",
             "additionalProperties": false,
@@ -62,6 +64,23 @@
           "id": { "type": "string", "pattern": "^mekan_[a-z0-9_]+$" },
           "name": { "type": "string" },
           "visual": { "type": "string", "minLength": 30 }
+        }
+      }
+    },
+    "degisiklik_gecmisi": {
+      "type": "array",
+      "description": "Onaylanmış bölüm değişiklikleri (bolum_plani.bible_degisiklikleri); `watcher.py onay <proje> bible --bolum N` yazar.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["bolum_no", "tur", "aciklama"],
+        "properties": {
+          "bolum_no": { "type": "integer", "minimum": 1 },
+          "tur": { "enum": ["yeni_karakter", "yeni_mekan", "durum_degisikligi", "iliski_degisikligi", "olum", "sir_aciga_cikti"] },
+          "hedef_id": { "type": "string" },
+          "aciklama": { "type": "string" },
+          "onay_zamani": { "type": "string" },
+          "onay_notu": { "type": "string" }
         }
       }
     },
