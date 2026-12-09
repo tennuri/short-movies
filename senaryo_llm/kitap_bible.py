@@ -160,10 +160,23 @@ def dogrula_bible(bible: dict, parca_sayisi: int | None = None,
             hatalar.append(f"bolum_dokumu olmayan parça {p}'ye dayanıyor")
         for p in sorted(set(range(1, parca_sayisi + 1)) - kullanilan):
             uyarilar.append(f"parça {p} hiçbir bölümde kullanılmıyor")
-    for c in bible["characters"]:
-        if re.search(r"[çğıöşüÇĞİÖŞÜ]", c["visual"]):
-            uyarilar.append(f"{c['id']}.visual Türkçe görünüyor; video modeli için İngilizce olmalı")
+    uyarilar += turkce_uyarilari(bible)
     return hatalar, uyarilar
+
+
+TURKCE_HARF = re.compile(r"[çğıöşüÇĞİÖŞÜ]")
+
+
+def turkce_uyarilari(bible: dict) -> list[str]:
+    """Video/görüntü modeline giden İngilizce alanlarda Türkçe harf: karakter ve mekân visual'ı, style."""
+    uyarilar = []
+    for alan in ("characters", "locations"):
+        for x in bible.get(alan, []):
+            if TURKCE_HARF.search(x.get("visual") or ""):
+                uyarilar.append(f"{x['id']}.visual Türkçe görünüyor; video modeli için İngilizce olmalı")
+    if TURKCE_HARF.search(bible.get("style") or ""):
+        uyarilar.append("style Türkçe görünüyor; video prompt'larına eklendiği için İngilizce olmalı")
+    return uyarilar
 
 
 def bible_uret(ozetler: list[dict], dizi_id: str, kaynak: dict, bolum_sayisi: int, format_: str,

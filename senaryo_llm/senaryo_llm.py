@@ -56,9 +56,13 @@ def mesajlar(bible: dict, bolum_no: int, onceki: list[dict], format_: str, hedef
     ozet_bible = {
         "dizi_id": bible["dizi_id"], "title": bible["title"], "logline": bible["logline"], "ton": bible["ton"],
         "dunya_kurallari": bible.get("dunya_kurallari", []),
-        "characters": [{"id": c["id"], "name": c["name"], "role": c["role"]} for c in bible["characters"]],
+        "characters": [{"id": c["id"], "name": c["name"], "role": c["role"],
+                        **{k: c[k] for k in ("durum", "olum_bolumu") if k in c}} for c in bible["characters"]],
         "locations": [{"id": l["id"], "name": l["name"]} for l in bible["locations"]],
         "sezon_arklari": bible["sezon_arklari"],
+        # onaylı bölüm değişiklikleri (ölüm, ilişki, açığa çıkan sır): sonraki bölümler bunlarla çelişmesin
+        **({"degisiklik_gecmisi": [{k: g[k] for k in ("bolum_no", "tur", "hedef_id", "aciklama") if k in g}
+                                   for g in bible["degisiklik_gecmisi"]]} if bible.get("degisiklik_gecmisi") else {}),
     }
     user = [
         "# Bible (özet)", json.dumps(ozet_bible, ensure_ascii=False, indent=1), "",

@@ -23,6 +23,14 @@ Başta ve sonda insan var: "baslangic" onayı (kitap + lisans) olmadan hiçbir �
     python watcher.py durum diziler/kasagi
     python watcher.py cozuldu diziler/kasagi b01.juri2
     python watcher.py onay diziler/kasagi son --bolum 1
+    python watcher.py onay diziler/kasagi bible --bolum 2 [--reddet]
+
+Bible geri yazımı: bölüm planındaki bible_degisiklikleri (yeni karakter/mekân, ölüm, ...) b<NN>.bible_guncelleme
+aşamasında öneriye çevrilir (b<NN>/bible_oneri.json + .md, yeni kayıtların taslağı LLM'den) ve insan onayına
+sunulur (eskalasyon.md). Onaylanınca bible.json'a yazılır (önceki hâli bible.json.yedek_b<NN>). Bölüm yalnızca
+öneri, o bölümde kullanılan ama bible'da olmayan bir kayıt eklerse bekler; sonraki bölümün planı ise önceki
+bölümlerin önerileri onaylanmadan/reddedilmeden yazılmaz. proje.json "bible_otomatik_onay": true ise doğrulamadan
+geçen öneri beklemeden uygulanır.
 """
 from __future__ import annotations
 
@@ -156,13 +164,17 @@ class Watcher:
         llm.sor = sarili
 
     # ---------------------------------------------------------------- eskalasyon
-    def eskale(self, neden: str, baglam: dict | None = None) -> None:
-        ad = self._etkin or "genel"
+    def bildir(self, ad: str, neden: str, baglam: dict | None = None, komut: str | None = None) -> None:
+        """eskalasyon.md'ye insanın bakacağı bir kayıt ekler (aşamayı durdurmaz)."""
         with open(self.proje / "eskalasyon.md", "a", encoding="utf-8") as f:
             f.write(f"\n## {simdi()} — {ad}\n\n{neden}\n")
             if baglam:
                 f.write("\n```json\n" + json.dumps(baglam, ensure_ascii=False, indent=1)[:4000] + "\n```\n")
-            f.write(f"\nÇözünce: `python watcher.py cozuldu {self.proje} {ad}`\n")
+            f.write(f"\n{komut or f'Çözünce: `python watcher.py cozuldu {self.proje} {ad}`'}\n")
+
+    def eskale(self, neden: str, baglam: dict | None = None) -> None:
+        ad = self._etkin or "genel"
+        self.bildir(ad, neden, baglam)
         self.olay("eskalasyon", neden=neden)
         if self._etkin:
             self.ayarla(self._etkin, "insan_bekliyor", neden=neden)
@@ -381,6 +393,98 @@ def asama_plan(w: Watcher, bible: dict, n: int) -> dict:
 
     w.calistir(f"b{n:02d}.plan", is_)
     return oku(k / "plan.json")
+
+
+def bible_bekleyen(w: Watcher, n: int) -> list[str]:
+    """n'den önceki bölümlerin onay bekleyen bible önerileri (sonraki plan güncel bible'ı görmeli)."""
+    return [f"b{i:02d}.bible_guncelleme" for i in range(1, n)
+            if w.asama(f"b{i:02d}.bible_guncelleme")["durum"] == "insan_bekliyor"]
+
+
+def bible_uygula(w: Watcher, n: int, oneri: dict, not_: str = "") -> list[str]:
+    """Öneriyi bible.json'a yazar; hata varsa bible'a dokunmaz ve hataları döndürür."""
+    import bible_guncelle as bg
+
+    hedef = w.proje / "bible.json"
+    bible = oku(hedef)
+    yeni, hatalar, uyarilar = bg.uygula(bible, oneri, not_)
+    if hatalar:
+        return hatalar
+    yedek = hedef.with_name(f"bible.json.yedek_b{n:02d}")
+    if not yedek.exists():
+        yaz(yedek, bible)
+    yaz(hedef, yeni)
+    yol = w.proje / f"b{n:02d}" / "bible_oneri.json"
+    yaz(yol, {**oneri, "durum": "onaylandi", "onay_zamani": simdi(), "onay_notu": not_})
+    w.kadro_bible(yeni)
+    w.ayarla(f"b{n:02d}.bible_guncelleme", "tamam", neden="", onay_notu=not_,
+             sonuc={"degisiklik": len(oneri["degisiklikler"]), "uyari": uyarilar})
+    w.olay("bible_guncellendi", bolum=n, degisiklik=len(oneri["degisiklikler"]), uyarilar=uyarilar)
+    return []
+
+
+def asama_bible_guncelleme(w: Watcher, bible: dict, plan: dict, n: int) -> dict:
+    """Planın bible_degisiklikleri -> insan onaylı öneri. Güncel bible'ı döndürür; bölüm yalnızca öneri
+    bu bölümün kullandığı yeni bir kaydı içeriyorsa durur (kare/video o kaydın visual'ına muhtaç)."""
+    import bible_guncelle as bg
+    from llm import sor_json
+
+    ad = f"b{n:02d}.bible_guncelleme"
+    if w.asama(ad)["durum"] in ("tamam", "atlandi"):
+        return oku(w.proje / "bible.json")
+    if not plan.get("bible_degisiklikleri"):
+        w.ayarla(ad, "tamam", sonuc={"degisiklik": 0})
+        return bible
+    yol = bolum_klasoru(w, n) / "bible_oneri.json"
+    komut = f"python watcher.py onay {w.proje} bible --bolum {n}"
+    if not yol.exists():
+        w._etkin = ad
+        try:
+            oneri = bg.oneri_hazirla(plan, bible, lambda s, u: sor_json(s, u, w.ayar["saglayici"]))
+        finally:
+            w._etkin = None
+        yaz(yol, oneri)
+        yol.with_suffix(".md").write_text(bg.md(oneri, komut), encoding="utf-8")
+        w.olay("bible_onerisi", bolum=n, degisiklik=len(oneri["degisiklikler"]), engelleyici=oneri["engelleyici"])
+        if w.ayar.get("bible_otomatik_onay"):
+            hatalar = bible_uygula(w, n, oneri, "otomatik onay (proje.json bible_otomatik_onay)")
+            if not hatalar:
+                return oku(w.proje / "bible.json")
+            oneri["sorunlar"] = hatalar  # otomatik uygulanamadı: insana düşer
+            yaz(yol, oneri)
+        ozet = [f"{o['tur']} {o.get('hedef_id') or ''}: {o.get('aciklama', '')}" for o in oneri["degisiklikler"]]
+        w.bildir(ad, f"Bölüm {n} planı bible'ı değiştiriyor; öneri: {yol.with_suffix('.md')}",
+                 {"degisiklikler": ozet, "sorunlar": oneri.get("sorunlar", [])},
+                 f"İnceleyip onaylayın: `{komut}` (reddetmek için sonuna `--reddet`)")
+        w.ayarla(ad, "insan_bekliyor", neden=f"bible değişiklik önerisi onay bekliyor: {yol.with_suffix('.md')}")
+    oneri = oku(yol)
+    if oneri.get("engelleyici"):
+        raise Eskalasyon(f"{ad}: bu bölümde kullanılan yeni kayıtlar bible'a yazılmadan üretim sürmez ({komut})")
+    return bible
+
+
+def bible_onayla(w: Watcher, n: int, not_: str = "", reddet: bool = False) -> int:
+    ad = f"b{n:02d}.bible_guncelleme"
+    yol = w.proje / f"b{n:02d}" / "bible_oneri.json"
+    oneri = oku(yol)
+    if oneri is None:
+        print(f"{yol} yok: bölüm {n} için bible önerisi üretilmemiş")
+        return 2
+    if reddet:
+        yaz(yol, {**oneri, "durum": "reddedildi", "onay_notu": not_})
+        w.ayarla(ad, "atlandi", neden="", onay_notu=not_)
+        w.olay("bible_onerisi_reddedildi", bolum=n, not_=not_)
+        print(f"{ad} reddedildi; bible değişmedi")
+        return 0
+    hatalar = bible_uygula(w, n, oneri, not_)
+    if hatalar:
+        print("Bible güncellenmedi; bible_oneri.json'u düzeltip yeniden onaylayın:")
+        for h in hatalar:
+            print(f"   HATA   {h}")
+        return 1
+    w.olay("insan_onayi", ne=ad, not_=not_)
+    print(f"{ad} onaylandı; bible.json güncellendi")
+    return 0
 
 
 def kaynak_metin(w: Watcher, bible: dict, n: int) -> str | None:
@@ -803,7 +907,12 @@ def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri:
     try:
         bible = asama_bible(w)
         asama_lora_blueprint(w, bible)
+        bekleyen = bible_bekleyen(w, n)
+        if bekleyen and not (bolum_klasoru(w, n) / "plan.json").exists():
+            raise Eskalasyon(f"önceki bölümlerin bible önerileri onay bekliyor: {', '.join(bekleyen)} "
+                             f"(python watcher.py onay {w.proje} bible --bolum N)")
         plan = asama_plan(w, bible, n)
+        bible = asama_bible_guncelleme(w, bible, plan, n)
         sahneler = asama_screenplay(w, bible, plan, n)
         tur = asama_tur(w, plan, sahneler, n)
         oneriler = asama_s2s(w, bible, sahneler, n)
@@ -859,9 +968,10 @@ def main(argv=None) -> int:
     p.add_argument("--parca", type=int, default=8000)
     p = alt.add_parser("onay")
     p.add_argument("proje", type=Path)
-    p.add_argument("ne", choices=["baslangic", "son"])
+    p.add_argument("ne", choices=["baslangic", "son", "bible"])
     p.add_argument("--bolum", type=int)
     p.add_argument("--not", dest="not_", default="")
+    p.add_argument("--reddet", action="store_true", help="bible: öneriyi uygulamadan kapat")
     p = alt.add_parser("calistir")
     p.add_argument("proje", type=Path)
     p.add_argument("--bolum", type=int, required=True)
@@ -889,6 +999,10 @@ def main(argv=None) -> int:
         print(f"Proje kuruldu: {a.proje}. Lisansı kontrol edip: python watcher.py onay {a.proje} baslangic")
         return 0
     w = Watcher(a.proje)
+    if a.komut == "onay" and a.ne in ("son", "bible") and a.bolum is None:
+        ap.error(f"onay {a.ne} için --bolum gerekli")
+    if a.komut == "onay" and a.ne == "bible":
+        return bible_onayla(w, a.bolum, a.not_, a.reddet)
     if a.komut == "onay":
         ad = "baslangic_onayi" if a.ne == "baslangic" else f"b{a.bolum:02d}.son_onayi"
         w.ayarla(ad, "tamam", onaylayan="insan", not_=a.not_, neden="")
