@@ -29,4 +29,6 @@ Sen yapay zekâyla üretilmiş bir dizinin tutarlılık jürisisin. Sana tek bir
 - `sorunlar`: puanı 8'in altında olan her jüri için en az bir madde; kare numarasıyla.
 - `duzeltme_onerisi`: bir sonraki üretim denemesinde video prompt'una eklenecek, İngilizce, somut talimat ("keep her black rectangular glasses visible in every frame"). Sorun yoksa boş metin.
 
+- `iyilestirme` (her jürinin puan nesnesinde, isteğe bağlı): puanı 9'un altındaki jüri için o puanı bir basamak yükseltecek somut düzeltme (hangi aşama, ne değişmeli); 9–10 ise boş metin.
+
 Yalnızca istenen JSON'u döndür.

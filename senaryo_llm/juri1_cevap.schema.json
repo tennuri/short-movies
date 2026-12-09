@@ -5,17 +5,34 @@
   "description": "Bir klip için dört jürinin puanı. Ağırlıklı puan ve karar modele değil koda bırakılır (juri1.py karar()). puan null = o jüri bu klipte uygulanamaz (ör. karakter görünmüyor).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["puanlar", "sorunlar", "duzeltme_onerisi"],
+  "required": [
+    "puanlar",
+    "sorunlar",
+    "duzeltme_onerisi"
+  ],
   "properties": {
     "puanlar": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["karakter", "mekan", "hikaye", "teknik"],
+      "required": [
+        "karakter",
+        "mekan",
+        "hikaye",
+        "teknik"
+      ],
       "properties": {
-        "karakter": { "$ref": "#/$defs/juri_puani" },
-        "mekan": { "$ref": "#/$defs/juri_puani" },
-        "hikaye": { "$ref": "#/$defs/juri_puani" },
-        "teknik": { "$ref": "#/$defs/juri_puani" }
+        "karakter": {
+          "$ref": "#/$defs/juri_puani"
+        },
+        "mekan": {
+          "$ref": "#/$defs/juri_puani"
+        },
+        "hikaye": {
+          "$ref": "#/$defs/juri_puani"
+        },
+        "teknik": {
+          "$ref": "#/$defs/juri_puani"
+        }
       }
     },
     "sorunlar": {
@@ -23,11 +40,31 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["juri", "aciklama", "kare"],
+        "required": [
+          "juri",
+          "aciklama",
+          "kare"
+        ],
         "properties": {
-          "juri": { "enum": ["karakter", "mekan", "hikaye", "teknik"] },
-          "aciklama": { "type": "string", "minLength": 5 },
-          "kare": { "type": ["integer", "null"], "minimum": 1 }
+          "juri": {
+            "enum": [
+              "karakter",
+              "mekan",
+              "hikaye",
+              "teknik"
+            ]
+          },
+          "aciklama": {
+            "type": "string",
+            "minLength": 5
+          },
+          "kare": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          }
         }
       }
     },
@@ -40,10 +77,27 @@
     "juri_puani": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["puan", "gerekce"],
+      "required": [
+        "puan",
+        "gerekce"
+      ],
       "properties": {
-        "puan": { "type": ["integer", "null"], "minimum": 0, "maximum": 10 },
-        "gerekce": { "type": "string", "minLength": 5 }
+        "puan": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "gerekce": {
+          "type": "string",
+          "minLength": 5
+        },
+        "iyilestirme": {
+          "type": "string",
+          "description": "Puan 9'un altındaysa: puanı yükseltecek somut düzeltme (hangi aşama, ne değişmeli). Aksi halde boş."
+        }
       }
     }
   }

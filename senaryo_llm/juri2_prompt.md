@@ -22,6 +22,10 @@ Her sorun için zaman aralığını (saniye), etkilenen shot numaralarını ve o
 
 `oneri` somut olsun ("shot 1'i 4 sn'den 2 sn'ye indir ve shot 3'teki soruyla aç").
 
+# Puan önerileri
+
+Puanı 9'un altında olan her başlık için `puan_onerileri` altında, o puanı bir üst basamağa çıkaracak somut ve uygulanabilir bir düzeltme yaz (hangi aşama, hangi shot, ne değişmeli). Belirli bir sorun olmasa bile ("yalnızca küçük düzeltme") yaz; puanı 9–10 olan başlık için boş bırak. Örnek: "hook: ilk repliği 2,5 sn'den 1,5 sn'ye çek, shot 1'i kapı çarpma anıyla aç (shot_list + kurgu)".
+
 Yalnızca şu yapıda tek bir JSON nesnesi döndür:
-{"hook": 0, "akicilik": 0, "son": 0, "anlasilirlik": 0, "notlar": "", "sorunlar": [{"bas_s": 0.0, "son_s": 0.0, "shots": [1], "asama": "kurgu", "ciddiyet": "yuksek", "sorun": "", "oneri": ""}]}
+{"hook": 0, "akicilik": 0, "son": 0, "anlasilirlik": 0, "notlar": "", "puan_onerileri": {"hook": "", "akicilik": "", "son": "", "anlasilirlik": ""}, "sorunlar": [{"bas_s": 0.0, "son_s": 0.0, "shots": [1], "asama": "kurgu", "ciddiyet": "yuksek", "sorun": "", "oneri": ""}]}
 `ciddiyet`: "yuksek" | "orta" | "dusuk".
