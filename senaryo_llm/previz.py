@@ -29,7 +29,6 @@ KLASOR = Path(__file__).parent
 SEMA = KLASOR / "previz_blocking.schema.json"
 BLOK_PROMPT = KLASOR / "previz_blocking_prompt.md"
 JURI_PROMPT = KLASOR / "previz_juri_prompt.md"
-BLENDER = Path(r"F:\Blender\blender.exe")
 ESIK = 7.0
 KONUM_SICRAMASI_M = 1.5
 
@@ -72,6 +71,21 @@ def blok_mesajlari(sahne: dict, shots: dict, geri_bildirim: list[str] | None = N
     satirlar += ["", f"dizi_id \"{sahne['dizi_id']}\", bolum_no {sahne['bolum_no']}, sahne_id \"{sahne['sahne_id']}\". "
                      "Yalnızca JSON döndür."]
     return {"system": sistem, "user": "\n".join(satirlar)}
+
+
+def onar_blocking(bl: dict, shots: dict) -> dict:
+    """LLM'e gitmeden düzeltilebilen tutarlılık hataları: over-the-shoulder planında omuz_karakter yerleşimde yoksa,
+    özne dışındaki ilk yerleşik karakter omuz olur (Kaşağı v3 S01 shot 15: ikinci tur 587 sn sürüp bu yüzden reddedildi)."""
+    plan = {s["shot"]: s for s in shots.get("shots", [])}
+    for b in bl.get("shots", []):
+        if plan.get(b.get("shot"), {}).get("size") != "over-the-shoulder":
+            continue
+        yer = [y["karakter_id"] for y in b.get("yerlesim", [])]
+        if b.get("omuz_karakter") not in yer:
+            adaylar = [k for k in yer if k != b.get("ozne")] or yer
+            if adaylar:
+                b["omuz_karakter"] = adaylar[0]
+    return bl
 
 
 def dogrula_blocking(bl: dict, shots: dict) -> tuple[list[str], list[str]]:
@@ -118,12 +132,12 @@ def blokla(sahne: dict, shots: dict, cikti: Path, saglayici: str = "deepseek",
 
     m = blok_mesajlari(sahne, shots, geri_bildirim, onceki)
     bl, bilgi = sor_json(m["system"], m["user"], saglayici)
-    hatalar, uyarilar = dogrula_blocking(bl, shots)
+    hatalar, uyarilar = dogrula_blocking(onar_blocking(bl, shots), shots)
     if hatalar:  # bir düzeltme turu
         m = blok_mesajlari(sahne, shots, (geri_bildirim or []) + hatalar, bl)
         bl, bilgi2 = sor_json(m["system"], m["user"], saglayici)
         bilgi["sure_sn"] += bilgi2["sure_sn"]
-        hatalar, uyarilar = dogrula_blocking(bl, shots)
+        hatalar, uyarilar = dogrula_blocking(onar_blocking(bl, shots), shots)
     _yaz(cikti / "blocking.json", bl)
     print(f"[blocking] {bilgi['sure_sn']} sn | {len(hatalar)} hata, {len(uyarilar)} uyarı")
     for x in hatalar:
@@ -137,11 +151,13 @@ def blokla(sahne: dict, shots: dict, cikti: Path, saglayici: str = "deepseek",
 
 # ---------------------------------------------------------------- 2) Blender
 
-def kur(blocking_yolu: Path, shots_yolu: Path, cikti: Path, ornek: int = 16) -> dict:
-    if not BLENDER.exists():
-        raise RuntimeError(f"Blender bulunamadı: {BLENDER}")
-    komut = [str(BLENDER), "-b", "--factory-startup", "-P", str(KLASOR / "previz_blender.py"), "--",
+def kur(blocking_yolu: Path, shots_yolu: Path, cikti: Path, ornek: int = 16, derinlik: bool = False) -> dict:
+    from yollar import blender
+
+    komut = [str(blender()), "-b", "--factory-startup", "-P", str(KLASOR / "previz_blender.py"), "--",
              str(blocking_yolu.resolve()), str(shots_yolu.resolve()), str(cikti.resolve()), str(ornek)]
+    if derinlik:  # derinlik rehber kareleri (cikti/derinlik/<sahne>_<shot>/%04d.png), normal previz karesi yok
+        komut.append("--derinlik")
     s = subprocess.run(komut, capture_output=True, text=True, encoding="utf-8", errors="replace")
     (cikti / "blender_log.txt").write_text(s.stdout + "\n" + s.stderr, encoding="utf-8")
     if "PREVIZ_BITTI" not in s.stdout:

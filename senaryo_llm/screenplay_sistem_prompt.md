@@ -41,6 +41,7 @@ Sahne planda verilen süre kadar dolu olmalı; bu süre sahnenin içeriğine gö
 - Alt metin: karakterler duygularını adıyla söylemez. "Korkuyorum" yerine korkunun davranışı ya da kaçamak bir cevap.
 - Bilgi yığma yok. Karakterler birbirlerinin zaten bildiği şeyi izleyiciye anlatmak için söylemez.
 - Kısa replik: tercihen 15 kelimenin altında. Uzun bir konuşma gerekiyorsa araya aksiyon ya da karşı replik koy.
+- Konuşan atamasını kaynak metindeki sıraya göre yap: soruyu soran ile cevabı veren farklı kişidir; kaynakta kimin söylediği belliyse (ya da sıra karşılıklıysa) repliği ona ver. Bir repliği öteki karaktere verme; hiç emin değilsen kaynaktaki karşılıklı sırayı koru.
 - Doğal, bugünün Türkçesi. Çeviri kokan kalıplardan kaçın ("Bunu yapamazsın, adamım", "Ne demek istiyorsun?" gibi). Hitap ve isimleri gereksiz tekrarlama.
 - `ton`: 1-3 kelime, ses sanatçısına verilecek yönlendirme gibi ("sakin, babacan", "fısıltıyla, telaşlı").
 - `yonerge`: yalnızca replikle eşzamanlı, görünür bir eylem varsa ("omzuna vurarak"). Her repliğe koyma.
@@ -51,6 +52,19 @@ Sahne planda verilen süre kadar dolu olmalı; bu süre sahnenin içeriğine gö
 - Diyalog: `tahmini_sure_sn` ≈ kelime sayısı ÷ 2,3. Sonucu en yakın 0,5'e yuvarla, en az 1.
 - Aksiyon: eylemin ekranda gerçekçi süresi (genelde 1-5 sn).
 - `toplam_sure_sn` = geçiş dışındaki satırların süre toplamı. Bu toplam, plandaki sahnenin `tahmini_sure_sn` değerinden en fazla %25 sapabilir. Süre yetmiyorsa replik kısalt; sahneyi uzatma.
+
+# Sahneler arası bağ
+
+- Plandaki `onceki_sahneden` alanı bu sahnenin neden başladığını söyler: sahnenin ilk 2-3 satırı o sonucu görünür kılar (bir nesne, bir yara, bir söz, bir yalan, bir bakış). Aynı nesne ve aynı kişiler önceki sahneden taşınır.
+- Plandaki `sonraki_sahneye` alanı sahnenin son satırlarında somut bir iz bırakır: sonraki sahnede sonuç doğuracak bir eylem, söz ya da nesne.
+- Bu sahnede bir şey kurulduysa (bir yasak, bir söz, bir nesne) sonraki sahnelerde karşılığı olur; karşılığı olmayan kurulum yazma.
+
+# Anlatıcı (izleyici bağlamı yalnızca ses ve görüntüden alır)
+
+- Kitap birinci ağızdan ya da bir anlatıcıyla anlatılıyorsa (planda ya da bible'da rolü "anlatıcı" olan karakter sahnede varsa) her sahneye 1-2 KISA anlatıcı satırı koy: `tip: diyalog`, o karakterin `karakter_id`'si, `ses_kaynagi: "ic_ses"`, en çok 15 kelime, geçmiş ya da bilgi cümlesi ("Annem İstanbul'a gideli üç ay olmuştu.").
+- Anlatıcı satırı izleyicinin göremeyeceği bağlamı verir: kim kimdir, aralarındaki ilişki, neden önemli. Ekranda zaten görünen eylemi anlatma.
+- Bölümün ilk sahnesinde anlatıcı, ilk 10 saniye içinde izleyiciye kim olduğunu ve neyin tehlikede olduğunu söyler.
+- Anlatıcı satırı da replik gibi süre alır (kelime ÷ 2,3).
 
 # Hikâye örgüsü (izleyici kitabı okumadı)
 

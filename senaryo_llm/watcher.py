@@ -9,7 +9,7 @@ Proje klasörü:
     <proje>/eskalasyon.md     insanın bakması gerekenler
     <proje>/bible.json, <proje>/b01/...   aşama çıktıları
 
-İsteğe bağlı: proje.json'da "script2shot": true ise shot list LLM'inden önce b<NN>.s2s aşaması çalışır;
+Varsayılan açık (proje.json "script2shot": false ile kapanır): shot list LLM'inden önce b<NN>.s2s aşaması çalışır;
 eğitilmiş script2shot v5 modelinin kamera önerisi (GPU pod'unda, dışarıda) shot list istemine eklenir
 (script2shot_kopru.py). Aşama v5 çıktısı gelene kadar dis_bekliyor'da kalır; "cozuldu --atla" ile atlanır.
 
@@ -37,19 +37,12 @@ import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
+import ayarlar
+from kilit import Kilit
+
 KLASOR = Path(__file__).parent
 DURUMLAR = ("bekliyor", "calisiyor", "tamam", "hata", "dis_bekliyor", "insan_bekliyor", "atlandi", "yeniden")
-VARSAYILAN_AYAR = {
-    "format": "short",
-    "saglayici": "deepseek",
-    "butce_usd": None,          # None: sınırsız (yalnızca kayıt)
-    "azami_token": None,        # bütçe fiyat bilinmeden de sınırlanabilsin
-    # 1M token başına USD; bilinmiyorsa null bırak (token yine sayılır, maliyet hesaplanmaz)
-    "llm_fiyat": {"kimi": {"girdi": None, "cikti": None}, "deepseek": {"girdi": 0.3, "cikti": 1.2}},  # deepseek-flash yoğun saat fiyatı (üst sınır)
-    "gpu_saat_usd": 0.59,       # RunPod A40 secure (2026-11 gözlemi)
-    "juri2_azami_ret": 2,
-    "previz": True,             # 2026-11-29 kullanıcı: her bölümde Blender previz sürekli açık (tüm sahneler)
-}
+VARSAYILAN_AYAR = ayarlar.varsayilanlar()  # anahtarların tam listesi, açıklamaları ve etkileri: ayarlar.py
 
 
 def simdi() -> str:
@@ -80,7 +73,8 @@ class DisBekliyor(Exception):
 class Watcher:
     def __init__(self, proje: Path):
         self.proje = proje
-        self.ayar = {**VARSAYILAN_AYAR, **oku(proje / "proje.json", {})}
+        self.proje_ayar = oku(proje / "proje.json", {})
+        self.ayar = {**ayarlar.varsayilanlar(), **self.proje_ayar}
         self._icerik_kurallarini_uygula()
         self.durum = oku(proje / "durum.json", {"asamalar": {}, "maliyet": {"llm_usd": 0.0, "gpu_usd": 0.0,
                                                                             "girdi_token": 0, "cikti_token": 0,
@@ -155,6 +149,26 @@ class Watcher:
         sarili._watcher = True
         llm.sor = sarili
 
+    # ---------------------------------------------------------------- kesintiye dayanıklılık
+    def kilit_al(self) -> bool:
+        """Aynı projede ikinci watcher başlamasın. Dosya kilidi süreç ölünce düştüğü için kilit alınabiliyorsa
+        önceki koşu bitmiş ya da yarıda kalmıştır."""
+        self._kilit = Kilit(self.proje / ".watcher.kilit")
+        return self._kilit.al()
+
+    def kilit_birak(self) -> None:
+        if getattr(self, "_kilit", None):
+            self._kilit.birak()
+
+    def yarida_kalanlari_sifirla(self) -> list[str]:
+        """Kilit bizdeyken "calisiyor" görünen her aşama önceki süreçten kalmıştır: "yeniden" yapılır, elle
+        `cozuldu` gerekmez (In His Shadows b01.video, 2026-11-30)."""
+        kalan = [ad for ad, a in self.durum["asamalar"].items() if a["durum"] == "calisiyor"]
+        for ad in kalan:
+            self.ayarla(ad, "yeniden", neden="önceki koşu yarıda kalmıştı (süreç yok), baştan başlıyor")
+            self.olay("yarida_kalan", asama=ad)
+        return kalan
+
     # ---------------------------------------------------------------- eskalasyon
     def eskale(self, neden: str, baglam: dict | None = None) -> None:
         ad = self._etkin or "genel"
@@ -170,30 +184,9 @@ class Watcher:
 
     # ---------------------------------------------------------------- aşama çalıştırıcı
     def _icerik_kurallarini_uygula(self) -> None:
-        """proje.json'daki içerik kuralları (ör. telifli/yetişkin kitapta "cinsel sahneler giyinik ve ima")
-        her LLM sistem istemine, video istemine ve kare/video negatif istemine eklenir."""
-        import llm
-        import shot_list
-        import storyboard
-        import video_uret
-
-        llm.ICERIK_KURALI = self.ayar.get("icerik_kurallari") or None
-        shot_list.VIDEO_PROMPT_EKI = self.ayar.get("video_prompt_eki") or ""
-        storyboard.SAHNE_MEKANI = self.ayar.get("sahne_mekani") or {}
-        import dogrula
-        dogrula.SURE_SINIRI = self.ayar.get("hedef_sure") != 0
-        if self.ayar.get("dil") == "en":
-            llm.DIL_KURALI = ("The series language is ENGLISH. Write every dialogue line (replik), every action line "
-                              "(metin) and every on-screen summary in natural, modern English. This overrides any "
-                              "instruction in this prompt that asks for Turkish. JSON keys and enum values stay "
-                              "exactly as the schema defines them.")
-        video_uret.DIL = self.ayar.get("dil", "tr")
-        import kare_uret
-        kare_uret.KARE_MODELI = self.ayar.get("kare_modeli") or "ltx"
-        ek = self.ayar.get("negatif_ek")
-        if ek and ek not in storyboard.NEGATIF:
-            storyboard.NEGATIF = f"{storyboard.NEGATIF}, {ek}"
-            video_uret.NEGATIF = f"{video_uret.NEGATIF}, {ek}"
+        """proje.json'dan modül değişkenlerine giden ayarlar (içerik kuralları, dil, negatif istem, kare modeli ...)
+        yalnızca ayarlar.uygula'da dağıtılır; liste ve etkileri: `python watcher.py ayarlar <proje>`."""
+        ayarlar.uygula(self.ayar)
 
     def calistir(self, ad: str, fonk, *, yeniden_dene: int = 1) -> object:
         a = self.asama(ad)
@@ -289,8 +282,11 @@ class Watcher:
                     + (f" / bütçe {self.ayar['butce_usd']} $" if self.ayar["butce_usd"] is not None else "")]
         simge = {"tamam": "✓", "hata": "✗", "dis_bekliyor": "…", "insan_bekliyor": "!", "calisiyor": "▶",
                  "atlandi": "-", "bekliyor": " ", "yeniden": "↻"}
+        canli = Kilit.canli_mi(self.proje / ".watcher.kilit")
         for ad, a in self.durum["asamalar"].items():
             ek = a.get("neden") or ""
+            if a["durum"] == "calisiyor" and not canli:
+                a = {**a, "neden": "süreç yok, yarıda kalmış (calistir yeniden başlatır)"}
             satirlar.append(f"  [{simge.get(a['durum'], '?')}] {ad:28s} {a['durum']:15s} deneme {a.get('deneme', 0)}"
                             + (f"  {a.get('sure_sn')} sn" if a.get("sure_sn") else "") + (f"  — {ek[:90]}" if ek else ""))
         ilkler = [f"{k['ad']} (b{k['ilk_gorunum']['bolum']} shot {k['ilk_gorunum']['shot']})"
@@ -458,7 +454,7 @@ def asama_tur(w: Watcher, plan: dict, sahneler: dict, n: int) -> dict:
 
 
 def asama_s2s(w: Watcher, bible: dict, sahneler: dict, n: int) -> dict[str, str]:
-    """İsteğe bağlı (proje.json "script2shot": true): eğitilmiş shot list modeli v5'ten kamera önerisi.
+    """Varsayılan açık (proje.json "script2shot": false kapatır): eğitilmiş shot list modeli v5'ten kamera önerisi.
 
     Türkçe sahneler İngilizce Fountain'e çevrilir (LLM), v5 GPU pod'unda çalışır (dışarıda; çıktı gelene
     kadar aşama dis_bekliyor), sonuç shot list LLM'ine öneri olarak verilir. Bkz. script2shot_kopru.py."""
@@ -474,8 +470,8 @@ def asama_s2s(w: Watcher, bible: dict, sahneler: dict, n: int) -> dict[str, str]
             w.olay("s2s_girdi", sahne=len(sahneler))
         if not (k / "s2s_cikti.jsonl").exists():
             raise DisBekliyor(
-                f"script2shot v5 çıktısı bekleniyor: {k / 's2s_girdi.jsonl'} dosyasını eğitim pod'una yükleyip "
-                "'python cikar_v3.py --girdi s2s_girdi.jsonl --cikti s2s_cikti.jsonl --tekrar 3 --cekim-sayisi serbest' "
+                f"script2shot v5 çıktısı bekleniyor: {k / 's2s_girdi.jsonl'} dosyasını repodaki script2shot/ "
+                "klasörüyle birlikte GPU pod'una yükleyip 'sh pod_cikarim.sh s2s_girdi.jsonl s2s_cikti.jsonl' "
                 f"çalıştırın, çıktıyı {k / 's2s_cikti.jsonl'} olarak indirin. Atlamak için: "
                 f"python watcher.py cozuldu {w.proje} b{n:02d}.s2s --atla")
         oneri = s2s.oneriler(k, bible)
@@ -489,6 +485,27 @@ def asama_s2s(w: Watcher, bible: dict, sahneler: dict, n: int) -> dict[str, str]
     return oku(yol)["metin"] if yol.exists() and w.asama(f"b{n:02d}.s2s")["durum"] == "tamam" else {}
 
 
+def juri_shot_notlari(k: Path) -> dict[str, list[str]]:
+    """Önceki 2. jürinin shot_list/video/kurgu aşamasındaki sorun ve önerileri, sahne bazında (eski bolum_shots.json
+    numaralarıyla). Yeniden üretimde shot listesi aynı hataları tekrarlamasın diye prompt'a girer."""
+    adaylar = [p for p in list(k.glob("juri2.json")) + list(k.glob("juri2_t*.json"))]
+    shots_yolu = k / "bolum_shots.json"
+    if not adaylar or not shots_yolu.exists():
+        return {}
+    juri = oku(max(adaylar, key=lambda p: p.stat().st_mtime))
+    sahne_of = {sh["shot"]: sh["scene"] for sh in oku(shots_yolu).get("shots", [])}
+    notlar: dict[str, list[str]] = {}
+    for sorun in juri.get("sorunlar", []):
+        if sorun.get("ciddiyet") == "dusuk" or sorun.get("kaynak") == "kural":
+            continue
+        metin = f"plan {sorun.get('shots')}: {sorun.get('sorun', '')} Öneri: {sorun.get('oneri', '')}".strip()
+        for sid in sorted({sahne_of[no] for no in sorun.get("shots", []) if no in sahne_of}):
+            notlar.setdefault(sid, []).append(metin)
+    for k_, v in (juri.get("puan_onerileri") or {}).items():
+        notlar.setdefault("*", []).append(f"{k_}: {v}")
+    return notlar
+
+
 def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
                oneriler: dict[str, str] | None = None) -> dict:
     import shot_list
@@ -497,6 +514,7 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
     k = bolum_klasoru(w, n)
     bloklar = []
     oneriler = oneriler or {}
+    juri_notlari = juri_shot_notlari(k) if w.ayar.get("juri_notlari_shot", True) else {}
     for ps in plan["sahneler"]:
         sid = ps["sahne_id"]
         hedef = k / f"shots_{sid}.json"
@@ -506,21 +524,26 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
                 # v5 iskeleti (proje "s2s_iskelet", varsayılan açık): çekim bölmeyi tamamen v5 yapar
                 yapi = (oku(k / "s2s_oneri.json") or {}).get("yapi", {}).get(sid) if w.ayar.get("s2s_iskelet", True) else None
                 iskelet = shot_list.iskelet_duz(yapi, sahneler[sid]) if yapi else None
-                m = shot_list.prompt_olustur(sahneler[sid], tur, kamera_onerisi=oneriler.get(sid), iskelet=iskelet)
+                m = shot_list.prompt_olustur(sahneler[sid], tur, kamera_onerisi=oneriler.get(sid), iskelet=iskelet,
+                                             onceki_plan=bloklar[-1]['shots'][-1] if bloklar and bloklar[-1].get('shots') else None,
+                                             juri_notlari=(juri_notlari.get(sid, []) + juri_notlari.get('*', [])) or None)
                 def sabitle(c, s=sahneler[sid]):  # scene/location sahneden belli; LLM'in biçim hatası
                     for sh in c.get("shots", []):     # (In His Shadows: 'IC_mekan_kulup') zinciri durdurmasın
                         sh["scene"], sh["location"] = s["sahne_id"], s["baslik_satiri"]["mekan_id"]
-                    return shot_list.iskeleti_uygula(c, iskelet) if iskelet else c
+                    c = shot_list.ingilizce_nesne(c)
+                    return shot_list.iskeleti_uygula(c, iskelet, s) if iskelet else c
 
                 cevap, _ = sor_json(m["system"], m["user"], w.ayar["saglayici"])
                 hatalar, _ = shot_list.dogrula_shot(sabitle(cevap), sahneler[sid], iskelet=iskelet)
-                if hatalar:
+                for _tur in range(int(w.ayar.get("shot_duzeltme_turu", 3))):  # tek tur yetmiyordu (In His Shadows S02)
+                    if not hatalar:
+                        break
                     cevap, _ = sor_json(m["system"], m["user"] + "\n\nÖnceki cevabın hataları (düzelt):\n- "
                                         + "\n- ".join(hatalar) + "\n\nÖnceki cevap:\n" + json.dumps(cevap, ensure_ascii=False),
                                         w.ayar["saglayici"])
                     hatalar, _ = shot_list.dogrula_shot(sabitle(cevap), sahneler[sid], iskelet=iskelet)
-                    if hatalar:
-                        w.eskale(f"{sid} shot listesi doğrulamadan geçmedi", {"hatalar": hatalar})
+                if hatalar:
+                    w.eskale(f"{sid} shot listesi doğrulamadan geçmedi", {"hatalar": hatalar})
                 yaz(hedef, shot_list.video_hazirla(cevap, tur))
             return {"plan": len(oku(hedef)["shots"])}
 
@@ -536,6 +559,10 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
         ilkler = [dict(x, ad=re.sub(r"\s*\(.*?\)", "", x["ad"]).strip()) for x in ilkler
                   if x["karakter_id"] not in etiketsiz]
         yaz(k / "isim_baloncuklari.json", ilkler)  # 9 · Ses ve grafik aşaması okuyacak
+        import video_uret
+        uzun = [s["shot"] for s in bolum["shots"] if video_uret.klip_suresi(s) < s["duration_s"]]
+        if uzun:  # GPU'dan önce görünsün: bu planların klibi kısa kalacak, kurgu son kareyi donduracak
+            w.olay("uzun_plan", shots=uzun, azami_klip_sn=video_uret.AZAMI_KLIP_SN)
         return {"plan": len(bolum["shots"]), "sure_s": bolum["shots"][-1]["end_s"], "ilk_gorunum": len(ilkler)}
 
     w.calistir(f"b{n:02d}.birlestir", birlestir)
@@ -587,7 +614,29 @@ def asama_kare(w: Watcher, bolum: dict, bible: dict, tur: dict, n: int) -> None:
     w.calistir(f"b{n:02d}.kare", is_, yeniden_dene=0)
 
 
-def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool) -> list[int]:
+def klipleri_yeniden_uret(w: Watcher, n: int, notlar: dict[int, str], kaynak: str) -> list[int]:
+    """Jürinin reddettiği klipleri yeniden üretime hazırlar: eski klip klipler/eski'ye taşınır (kurgu orayı görmez),
+    jüri notu bir sonraki üretimin prompt'una girer, tohum değişir; video, 1. jüri ve kurgu aşamaları yeniden açılır.
+    Eskiden video_uret var olan klibi atlıyor, jüri notu hiçbir yere girmiyordu."""
+    k = bolum_klasoru(w, n)
+    klipler, eski = k / "klipler", k / "klipler" / "eski"
+    kayit = oku(k / "yeniden_uretim.json", {"notlar": {}, "tur": {}})
+    for no, metin in sorted(notlar.items()):
+        eski.mkdir(parents=True, exist_ok=True)
+        kayit["tur"][str(no)] = kayit["tur"].get(str(no), 0) + 1
+        for f in list(klipler.glob(f"shot_{no:02d}.mp4")) + list(klipler.glob(f"shot_{no:02d}_*.mp4")):
+            os.replace(f, eski / f"{f.stem}_t{kayit['tur'][str(no)]}{f.suffix}")
+        kayit["notlar"][str(no)] = metin
+        w.ayarla(f"b{n:02d}.juri1.shot{no:02d}", "yeniden", neden=f"yeniden üretildi ({kaynak})")
+        w.olay("klip_yeniden_uretim", shot=no, sira=kayit["tur"][str(no)], kaynak=kaynak, not_=metin[:300])
+    yaz(k / "yeniden_uretim.json", kayit)
+    w.ayarla(f"b{n:02d}.video", "yeniden", neden=f"{len(notlar)} klip yeniden üretilecek ({kaynak})")
+    if w.asama(f"b{n:02d}.kurgu")["durum"] == "tamam":
+        w.ayarla(f"b{n:02d}.kurgu", "yeniden", neden="klipler değişti")
+    return sorted(notlar)
+
+
+def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool, sinir: int | None = None) -> list[int]:
     k = bolum_klasoru(w, n)
     klipler = k / "klipler"
     from kurgu import kaynak_bul
@@ -601,8 +650,15 @@ def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool) -> list[int]:
             import video_uret
 
             t = time.time()
-            r = video_uret.uret(bolum, oku(w.proje / "bible.json"), klipler, k / "kareler", url, numaralar=eksik)
+            yu = oku(k / "yeniden_uretim.json", {"notlar": {}, "tur": {}})
+            r = video_uret.uret(bolum, oku(w.proje / "bible.json"), klipler, k / "kareler", url,
+                                numaralar=eksik[:sinir] if sinir else eksik,  # deneme: yalnızca ilk N eksik klip
+                                duzeltme={int(a): v for a, v in yu["notlar"].items()},
+                                tur={int(a): v for a, v in yu["tur"].items()})
             w.gpu_kaydi(time.time() - t, f"video klipleri ({len(eksik)})")
+            kirpilan = {n: x["kirpildi"] for n, x in r["klipler"].items() if x.get("kirpildi")}
+            if kirpilan:
+                w.olay("klip_kirpildi", shots=kirpilan)
             eksik = [s["shot"] for s in bolum["shots"] if kaynak_bul(s, klipler, None, None)[0] != "klip"]
             if eksik:
                 w.olay("video_eksik", shots=eksik,
@@ -616,12 +672,62 @@ def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool) -> list[int]:
     return eksik
 
 
-def asama_juri1(w: Watcher, bolum: dict, bible: dict, tur: dict, n: int) -> None:
+def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik: bool, sinir: int | None = None) -> int:
+    """Multishot T2V: ardışık planlar tek klipte (grup_NN.mp4). Dönen: eksik grup sayısı."""
+    import multishot
+
+    k = bolum_klasoru(w, n)
+    klipler = k / "klipler"
+    ceviri = {}
+    if w.ayar.get("video_replik_dili", "en") == "en":  # LTX repliği İngilizce söyler, altyazı Türkçe kalır
+        import ceviri as ceviri_modulu
+
+        ceviri = ceviri_modulu.uret(bolum, k / "replik_en.json", w.ayar["saglayici"])
+    duzen = {}
+    if w.ayar.get("sahne_duzeni", True):  # sahne başına sabit yerleşim tarifi: konuşma planları arasında mesafe tutsun
+        import sahne_duzeni
+
+        sahneler = {sid: oku(k / f"sahne_{sid}.json") for sid in sorted({s["scene"] for s in bolum["shots"]})}
+        duzen = sahne_duzeni.uret_gruplar(bolum, {a: b for a, b in sahneler.items() if b}, bible,
+                                          k / "sahne_duzeni_grup.json", w.ayar["saglayici"])
+    gruplar = multishot.olustur(bolum, bible, None, ceviri, duzen)
+    url = os.environ.get("COMFY_URL") or w.ayar.get("comfy_url")
+
+    def eksik_gruplar():
+        return [g["grup"] for g in gruplar if not (klipler / f"grup_{g['grup']:02d}.mp4").exists()]
+
+    def is_():
+        eksik = eksik_gruplar()
+        if eksik and url:
+            import video_uret
+
+            t = time.time()
+            b = w.ayar.get("multishot_boyut")
+            video_uret.uret_multishot(bolum, bible, klipler, url, azami_grup=sinir,
+                                      boyut=tuple(b) if b else None, ceviri=ceviri, duzen=duzen,
+                                      devam_kare=w.ayar.get("multishot_devam_kare", True),
+                                      devam_gucu=float(w.ayar.get("multishot_devam_gucu", 0.80)),
+                                      derinlik_kok=(k / "previz_derinlik") if w.ayar.get("derinlik", False) else None,
+                                      derinlik_gucu=float(w.ayar.get("derinlik_gucu", 1.0)))
+            w.gpu_kaydi(time.time() - t, f"multishot klipleri ({len(eksik)} grup)")
+            eksik = eksik_gruplar()
+        if eksik and not animatik and not sinir:
+            raise DisBekliyor(f"{len(eksik)} multishot grubu için klip yok ({klipler}): {eksik}")
+        return {"grup": len(gruplar), "eksik": eksik}
+
+    # Sınırlı (deneme) koşu asıl aşamayı "tamam" işaretlemesin: tam koşu eksik grupları sürdürebilsin
+    w.calistir(f"b{n:02d}.video" + ("_deneme" if sinir else ""), is_, yeniden_dene=0)
+    return len(eksik_gruplar())
+
+
+def asama_juri1(w: Watcher, bolum: dict, bible: dict, tur: dict, n: int) -> dict[int, str]:
+    """Yeniden üretilmesi gereken {shot: jüri notu}; boşsa tüm klipler geçti."""
     import juri1
     from kurgu import kaynak_bul
 
     k = bolum_klasoru(w, n)
     klipler = k / "klipler"
+    yeniden: dict[int, str] = {}
     for s in bolum["shots"]:
         tur_, klip = kaynak_bul(s, klipler, None, None)
         if tur_ != "klip":
@@ -635,10 +741,13 @@ def asama_juri1(w: Watcher, bolum: dict, bible: dict, tur: dict, n: int) -> None
             if r["karar"] == "insana":
                 w.eskale(f"shot {s['shot']} 1. jüriden {juri1.AZAMI_DENEME} denemede geçmedi", {"gerekce": r["gerekce"]})
             if r["karar"] == "yeniden_uret":
-                raise DisBekliyor(f"shot {s['shot']} yeniden üretilmeli: {r['geri_bildirim']}")
+                return {"puan": r["agirlikli_puan"], "yeniden": r["geri_bildirim"]}
             return {"puan": r["agirlikli_puan"]}
 
-        w.calistir(ad, is_, yeniden_dene=0)
+        sonuc = w.calistir(ad, is_, yeniden_dene=0)
+        if sonuc and sonuc.get("yeniden"):
+            yeniden[s["shot"]] = sonuc["yeniden"]
+    return yeniden
 
 
 def asama_kurgu(w: Watcher, bolum: dict, n: int) -> Path:
@@ -709,6 +818,19 @@ def asama_juri2(w: Watcher, bolum: dict, video: Path, n: int, hazir_cevap: dict 
             # Düzeltilecek aşamalar işaretlenir; video/lip_sync GPU ister, kurgu/shot_list yeniden koşar.
             for asama, shots in r["yeniden"].items():
                 w.olay("yeniden_isaret", hedef=asama, shots=shots)
+            # shot_list/senaryo notları artık sessizce kaybolmaz: bunlar GPU'suz kurguyla ya da klip yeniden üretimiyle
+            # düzelmez, aynı kliplerle tekrar jüriye girmek Kaşağı'daki gibi 5 ret döngüsüne yol açar.
+            yukari = {a: v for a, v in r["yeniden"].items() if a in ("shot_list", "senaryo")}
+            if yukari and not any(a in ("video", "kurgu") for a in r["yeniden"]):
+                w.eskale("2. jüri notları yalnızca shot list/senaryo düzeltmesi istiyor; klip ya da kurgu değişikliği "
+                         "yetmez", dict(baglam, yukari_asamalar=yukari))
+            klipler = {}
+            for sorun in r.get("sorunlar", []):
+                if sorun.get("asama") == "video":
+                    for no in sorun.get("shots", []):
+                        klipler[no] = (klipler.get(no, "") + " " + f"{sorun.get('sorun', '')} {sorun.get('oneri', '')}").strip()
+            if klipler and w.ayar.get("juri1_yeniden_uret", True):
+                klipleri_yeniden_uret(w, n, klipler, "2. jüri")
             w.durum["asamalar"][f"b{n:02d}.kurgu"]["durum"] = "yeniden"
             raise DisBekliyor(f"2. jüri ret: {'; '.join(r['nedenler'])} → {r['yeniden']}")
         return {"genel": r["genel"], "puanlar": r["puanlar"]}
@@ -729,6 +851,8 @@ def asama_ses(w: Watcher, bolum: dict, video: Path, n: int) -> None:
     a = w.asama(ad)
     if a["durum"] == "tamam" and (a.get("sonuc") or {}).get("eksik") and url:
         w.ayarla(ad, "yeniden", neden="GPU geldi: eksik müzik/SFX üretilecek")
+    if a["durum"] == "tamam" and w.ayar.get("tts", False) and not (k / "tts_plani.json").exists():
+        w.ayarla(ad, "yeniden", neden="Türkçe seslendirme (TTS) henüz üretilmedi")
     plan0, rapor0 = oku(k / "muzik_plani.json"), oku(video.with_name(video.stem + "_kurgu.json"))
     if a["durum"] == "tamam" and plan0 and rapor0 and abs(plan0.get("sure_s", 0) - rapor0["sure_s"]) > 0.05:
         w.ayarla(ad, "yeniden", neden="kurgu değişti: müzik/SFX zamanları yeni kurguya taşınacak")
@@ -768,9 +892,31 @@ def asama_ses(w: Watcher, bolum: dict, video: Path, n: int) -> None:
         else:
             w.olay("ses_bekliyor", neden="COMFY_URL yok: müzik/SFX üretimi GPU bekliyor", adet=len(istenen))
         eksik = [i for i in istenen if not (k / "ses" / f"{i}.flac").exists()]
-        return {"muzik": len(plan["muzik"]), "sfx": len(plan["sfx"]), "eksik": len(eksik)}
+        tts = {"konusma": [], "eksik": [], "uyarilar": []}
+        if w.ayar.get("tts", False):  # yerel Piper, CPU; GPU gerekmez
+            import seslendirme
+
+            if w.ayar.get("tts_python"):
+                os.environ["PIPER_PYTHON"] = str(w.ayar["tts_python"])
+            tts = seslendirme.uret(seslendirme.satirlari_cikar(rapor, bolum["shots"], oku(w.proje / "bible.json")),
+                                   k / "ses", w.ayar.get("tts_sesleri") or {},
+                                   Path(w.ayar["tts_model_klasoru"]) if w.ayar.get("tts_model_klasoru") else None)
+            yaz(k / "tts_plani.json", tts)
+            for u in tts["uyarilar"]:
+                w.olay("tts_uyari", mesaj=u)
+        return {"muzik": len(plan["muzik"]), "sfx": len(plan["sfx"]), "eksik": len(eksik),
+                "tts": len(tts["konusma"]), "tts_eksik": len(tts["eksik"])}
 
     w.calistir(ad, is_)
+
+
+def klip_sesi_seviyesi(w: Watcher, k: Path) -> float:
+    """Klibin kendi sesi: Türkçe seslendirme (TTS) varsa LTX'in uydurma konuşması tamamen kapatılır (ayar klip_sesi ile
+    değiştirilir); yoksa 1.0."""
+    ayar = w.ayar.get("klip_sesi")
+    if ayar is not None:
+        return float(ayar)
+    return 0.0 if w.ayar.get("tts", False) and (oku(k / "tts_plani.json") or {}).get("konusma") else 1.0
 
 
 def asama_son_kurgu(w: Watcher, bolum: dict, video: Path, n: int) -> Path:
@@ -786,7 +932,9 @@ def asama_son_kurgu(w: Watcher, bolum: dict, video: Path, n: int) -> Path:
     def is_():
         r = sk.son_kurgu(video, oku(video.with_name(video.stem + "_kurgu.json")), oku(w.proje / "bible.json"), son,
                          sk.sahne_zamanlari(k), video.with_suffix(".srt"), oku(k / "isim_baloncuklari.json"),
-                         oku(k / "muzik_plani.json"), k / "ses", bolum["shots"])
+                         oku(k / "muzik_plani.json"), k / "ses", bolum["shots"],
+                         ((oku(k / "tts_plani.json") or {}).get("konusma") if w.ayar.get("tts", False) else None),
+                         klip_sesi_seviyesi(w, k))
         return {"baloncuk": len(r["baloncuklar"]), "muzik": r["muzik_girisi"], "sfx": r["sfx"], "uyari": len(r["uyarilar"])}
 
     w.calistir(ad, is_)
@@ -794,12 +942,23 @@ def asama_son_kurgu(w: Watcher, bolum: dict, video: Path, n: int) -> Path:
 
 
 def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri: list[str] | None = None,
-                   juri2_cevap: dict | None = None, dur: str | None = None, juri1: bool = True) -> int:
+                   juri2_cevap: dict | None = None, dur: str | None = None, juri1: bool = True,
+                   klip_sinir: int | None = None) -> int:
     if w.asama("baslangic_onayi")["durum"] != "tamam":
         print("Başlangıç onayı yok: önce `watcher.py onay <proje> baslangic` (kitap ve lisans insan kontrolünden geçmeli).")
         w.ayarla("baslangic_onayi", "insan_bekliyor", neden="kitap + lisans onayı bekleniyor")
         return 3
+    if not w.kilit_al():
+        print(f"Başka bir watcher bu projede çalışıyor ({w.proje / '.watcher.kilit'}); ikinci süreç başlatılmadı.")
+        return 6
+    kalan = w.yarida_kalanlari_sifirla()
+    if kalan:
+        print(f"Yarıda kalan aşamalar yeniden başlatılıyor: {', '.join(kalan)}")
     w.llm_baglan()
+    yanlis = ayarlar.bilinmeyen(w.proje_ayar)
+    if yanlis:  # yanlış yazılmış anahtar sessizce etkisiz kalmasın
+        print(f"UYARI: proje.json'da bilinmeyen anahtar (etkisiz): {', '.join(yanlis)}  (bkz. watcher.py ayarlar)")
+        w.olay("bilinmeyen_ayar", anahtarlar=yanlis)
     try:
         bible = asama_bible(w)
         asama_lora_blueprint(w, bible)
@@ -815,17 +974,39 @@ def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri:
             previz_sahneleri = sorted(sahneler)
         if previz_sahneleri:
             asama_previz(w, sahneler, n, previz_sahneleri)
-        try:
-            asama_kare(w, bolum, bible, tur, n)
-        except DisBekliyor:
-            if not animatik:
-                raise
+        multishot_modu = w.ayar.get("video_modu", "multishot") == "multishot"
+        if not multishot_modu:  # multishot T2V tek kare gerektirmez
+            try:
+                asama_kare(w, bolum, bible, tur, n)
+            except DisBekliyor:
+                if not animatik:
+                    raise
         if dur == "kare":
             print(f"Bölüm {n}: kare aşamasında durduruldu (--dur kare)")
             return 0
-        asama_video(w, bolum, n, animatik)
-        if juri1:
-            asama_juri1(w, bolum, bible, tur, n)
+        if dur == "video":  # deneme: ilk N klibi (multishot: N grup) üret ve dur (kurgu/jüri/ses yok)
+            if multishot_modu:
+                asama_video_multishot(w, bolum, bible, n, True, klip_sinir)
+            else:
+                asama_video(w, bolum, n, True, klip_sinir)
+            print(f"Bölüm {n}: ilk {klip_sinir or 'tüm'} klip üretildi, durduruldu (--dur video)")
+            return 0
+        import juri1 as juri1_modulu
+
+        if multishot_modu:  # 1. jüri plan başına klip bekler; multishot'ta tek üretim, jüri 2 değerlendirir
+            asama_video_multishot(w, bolum, bible, n, animatik)
+            juri1 = False
+        for tur_no in range(1, 1 if multishot_modu else juri1_modulu.AZAMI_DENEME + 1):
+            if not multishot_modu:
+                asama_video(w, bolum, n, animatik)
+            yeniden = asama_juri1(w, bolum, bible, tur, n) if juri1 else {}
+            if not yeniden:
+                break
+            if not w.ayar.get("juri1_yeniden_uret", True):
+                raise DisBekliyor(f"1. jüri yeniden üretim istedi: {yeniden} (juri1_yeniden_uret kapalı)")
+            if tur_no == juri1_modulu.AZAMI_DENEME:  # juri1.karar bu noktada zaten "insana" verir; yine de sınırı koru
+                w.eskale(f"1. jüri {tur_no} turda geçmedi: {sorted(yeniden)}")
+            klipleri_yeniden_uret(w, n, yeniden, "1. jüri")
         video, kurgulu = asama_kurgu(w, bolum, n)
         asama_ses(w, kurgulu, video, n)
         video = asama_son_kurgu(w, kurgulu, video, n)
@@ -841,6 +1022,7 @@ def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri:
         return 5
     finally:
         w.kaydet()
+        w.kilit_birak()
 
 
 # ================================================================ CLI
@@ -868,9 +1050,12 @@ def main(argv=None) -> int:
     p.add_argument("--animatik", action="store_true", help="klip yoksa kare/previz ile kurgula")
     p.add_argument("--previz", nargs="*", default=[], help="previz yapılacak sahneler (S01 S02 ...); verilmezse proje ayarı \"previz\" (varsayılan açık) tüm sahneleri seçer")
     p.add_argument("--juri2-cevap", type=Path, help="çevrimdışı test: hazır 2. jüri cevabı")
-    p.add_argument("--dur", choices=["birlestir", "kare"], help="bu aşamadan sonra dur")
+    p.add_argument("--dur", choices=["birlestir", "kare", "video"], help="bu aşamadan sonra dur")
+    p.add_argument("--klip-sayisi", type=int, help="--dur video ile: yalnızca ilk N eksik klip üretilir (deneme)")
     p.add_argument("--juri1-atla", action="store_true", help="1. jüriyi çalıştırma (her klip için bir LLM çağrısı)")
     p = alt.add_parser("durum")
+    p.add_argument("proje", type=Path)
+    p = alt.add_parser("ayarlar", help="proje ayarlarının geçerli değerleri, kaynakları ve etkiledikleri yer")
     p.add_argument("proje", type=Path)
     p = alt.add_parser("cozuldu")
     p.add_argument("proje", type=Path)
@@ -888,6 +1073,9 @@ def main(argv=None) -> int:
         w.ayarla("baslangic_onayi", "insan_bekliyor", neden="kitap + lisans onayı bekleniyor")
         print(f"Proje kuruldu: {a.proje}. Lisansı kontrol edip: python watcher.py onay {a.proje} baslangic")
         return 0
+    if not (a.proje / "proje.json").exists():  # "durum in_his_shadows" gibi yanlış yol sessizce boş proje kurmasın
+        print(f"{a.proje} bir proje klasörü değil (proje.json yok); proje adı değil yolu verin, ör. diziler/<ad>")
+        return 2
     w = Watcher(a.proje)
     if a.komut == "onay":
         ad = "baslangic_onayi" if a.ne == "baslangic" else f"b{a.bolum:02d}.son_onayi"
@@ -903,8 +1091,11 @@ def main(argv=None) -> int:
     if a.komut == "durum":
         print(w.ozet())
         return 0
+    if a.komut == "ayarlar":
+        print(ayarlar.rapor(w.proje_ayar))
+        return 0
     kod = bolum_calistir(w, a.bolum, a.animatik, a.previz, oku(a.juri2_cevap) if a.juri2_cevap else None,
-                         a.dur, not a.juri1_atla)
+                         a.dur, not a.juri1_atla, a.klip_sayisi)
     print("\n" + w.ozet())
     return kod
 

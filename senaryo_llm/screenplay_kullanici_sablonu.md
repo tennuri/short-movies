@@ -3,6 +3,7 @@
 - Dizi: {{DIZI_ID}}, bölüm {{BOLUM_NO}}: "{{BOLUM_BASLIGI}}"
 - Format: {{FORMAT}}
 - Logline: {{LOGLINE}}
+- Bölümün olay örgüsü: {{OLAY_ORGUSU}}
 - Tür karışımı: {{TUR_KARISIMI}}
 - Bu sahnenin bölümdeki yeri: {{SAHNE_SIRASI}}
 {{OZEL_AN}}

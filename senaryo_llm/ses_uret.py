@@ -27,14 +27,15 @@ MODELLER = {
     "t5_base": ("text_encoders/t5-base.safetensors",
                 "https://huggingface.co/google-t5/t5-base/resolve/main/model.safetensors"),
 }
-MODEL_KOK = "/workspace/runpod-slim/ComfyUI/models"
 
 
 def kurulum_komutu() -> str:
     """Pod'da arka planda çalıştırılacak indirme komutu (HF token /workspace/.hf/token; stable-audio gated)."""
+    from yollar import comfy_model_kok
+
     satirlar = ['T=$(cat /workspace/.hf/token 2>/dev/null)']
     for yol, url in MODELLER.values():
-        hedef = f"{MODEL_KOK}/{yol}"
+        hedef = f"{comfy_model_kok()}/{yol}"
         satirlar.append(f'[ -s {hedef} ] || (mkdir -p $(dirname {hedef}) && wget -q -c --header="Authorization: Bearer $T" '
                         f'-O {hedef}.part "{url}" && mv {hedef}.part {hedef})')
     return " ; ".join(satirlar)

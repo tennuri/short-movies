@@ -1,0 +1,11 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["senaryo_llm", "script2shot"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+# Yalnızca pyflakes: tanımsız ad (ör. 2026-11-29 birlestir'deki NameError: bible), kullanılmayan import vb.
+select = ["F"]

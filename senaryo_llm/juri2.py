@@ -170,6 +170,9 @@ def llm_dogrula(c: dict, shot_nolari: set[int]) -> list[str]:
             hatalar.append(f"sorunlar[{i}].ciddiyet geçersiz")
         if set(s.get("shots", [])) - shot_nolari:
             hatalar.append(f"sorunlar[{i}] olmayan shot'a işaret ediyor: {sorted(set(s['shots']) - shot_nolari)}")
+    po = c.get("puan_onerileri", {})
+    if not isinstance(po, dict) or any(not isinstance(v, str) for v in po.values()):
+        hatalar.append("puan_onerileri {hook, akicilik, son, anlasilirlik: metin} nesnesi olmalı")
     return hatalar
 
 
@@ -185,6 +188,45 @@ def llm_juri(system: str, user: str, gorseller: list[Path], shot_nolari: set[int
         if hatalar:
             raise ValueError("jüri cevabı geçersiz: " + "; ".join(hatalar))
     return cevap, bilgi
+
+
+def llm_juri_ortalama(system: str, user: str, gorseller: list[Path], shot_nolari: set[int], saglayici: str,
+                      tekrar: int = 3) -> tuple[dict, dict]:
+    """Tek LLM çağrısı turdan tura 0,5 puan oynuyor (değişmeyen klipler farklı puanlandı): `tekrar` çağrının puan
+    ortalaması. Sorun yalnızca çoğunlukta (>= yarısından fazlası) geçiyorsa ciddiyetini korur, tek çağrıdakiler bir kademe iner."""
+    cevaplar, bilgi = [], {}
+    for _ in range(max(1, tekrar)):
+        c, bilgi = llm_juri(system, user, gorseller, shot_nolari, saglayici)
+        cevaplar.append(c)
+    if len(cevaplar) == 1:
+        return cevaplar[0], bilgi
+    n = len(cevaplar)
+    birlesik = dict(cevaplar[0])
+    for k in ("hook", "akicilik", "son", "anlasilirlik"):
+        birlesik[k] = round(sum(float(c[k]) for c in cevaplar) / n, 2)
+    indir = {"yuksek": "orta", "orta": "dusuk", "dusuk": "dusuk"}
+    gruplar: dict[tuple, list[dict]] = {}
+    for c in cevaplar:
+        for sr in c.get("sorunlar", []):
+            gruplar.setdefault((sr["asama"], tuple(sorted(sr.get("shots", [])))), []).append(sr)
+    sorunlar = []
+    for liste in gruplar.values():
+        sr = dict(max(liste, key=lambda x: ("dusuk", "orta", "yuksek").index(x["ciddiyet"])))
+        if len(liste) * 2 <= n:
+            sr["ciddiyet"] = indir[sr["ciddiyet"]]
+        sorunlar.append(sr)
+    birlesik["sorunlar"] = sorunlar
+    po: dict[str, str] = {}
+    for k in ("hook", "akicilik", "son", "anlasilirlik"):
+        metinler = []
+        for c in cevaplar:
+            m = (c.get("puan_onerileri") or {}).get(k, "").strip()
+            if m and m not in metinler:
+                metinler.append(m)
+        po[k] = " | ".join(metinler[:2])
+    birlesik["puan_onerileri"] = po
+    birlesik["notlar"] = f"{n} çağrının ortalaması. " + str(cevaplar[0].get("notlar", ""))
+    return birlesik, dict(bilgi, tekrar=n)
 
 
 # ---------------------------------------------------------------- karar
@@ -215,11 +257,12 @@ def karar(cevap: dict, tribe: dict | None, kural: list[dict]) -> dict:
             yeniden.setdefault(s["asama"], [])
             yeniden[s["asama"]] = sorted(set(yeniden[s["asama"]]) | set(s.get("shots", [])))
     return {"karar": "ret" if nedenler else "onay", "genel": round(genel, 2), "puanlar": puanlar,
-            "nedenler": nedenler, "yeniden": yeniden, "sorunlar": sorunlar, "notlar": cevap.get("notlar", "")}
+            "nedenler": nedenler, "yeniden": yeniden, "sorunlar": sorunlar, "notlar": cevap.get("notlar", ""),
+            "puan_onerileri": {k: v for k, v in (cevap.get("puan_onerileri") or {}).items() if v}}
 
 
 def degerlendir(video: Path, veri: dict, rapor: dict | None = None, tribe: dict | None = None,
-                saglayici: str = "deepseek", hazir_cevap: dict | None = None) -> dict:
+                saglayici: str = "deepseek", hazir_cevap: dict | None = None, tekrar: int = 3) -> dict:
     shots = veri["shots"]
     o = olcumler(shots, rapor, ses_olcumleri(video))
     t_ozet = tribe_ozet(tribe, shots) if tribe else None
@@ -227,8 +270,8 @@ def degerlendir(video: Path, veri: dict, rapor: dict | None = None, tribe: dict 
     kareler = kareleri_sec(video, shots, video.with_name(video.stem + "_juri2_kareler"))
     user = kullanici_metni(shots, o, t_ozet, kareler)
     if hazir_cevap is None:
-        cevap, bilgi = llm_juri(PROMPT.read_text(encoding="utf-8"), user, [k for _, _, k in kareler],
-                                {s["shot"] for s in shots}, saglayici)
+        cevap, bilgi = llm_juri_ortalama(PROMPT.read_text(encoding="utf-8"), user, [k for _, _, k in kareler],
+                                         {s["shot"] for s in shots}, saglayici, tekrar)
     else:
         cevap, bilgi = hazir_cevap, {"saglayici": "hazir"}
         hatalar = llm_dogrula(cevap, {s["shot"] for s in shots})
@@ -264,6 +307,8 @@ def main(argv=None) -> int:
     for s in r["sorunlar"]:
         print(f"   {s['ciddiyet']:6s} {s['asama']:9s} {s['bas_s']:.1f}-{s['son_s'] if s['son_s'] is not None else '?'} sn "
               f"shots {s.get('shots')}: {s['sorun']}")
+    for k, v in r.get("puan_onerileri", {}).items():
+        print(f"   öneri [{k} {p.get(k)}]: {v}")
     print(f"KARAR: {r['karar'].upper()}" + (f" ({'; '.join(r['nedenler'])})" if r["nedenler"] else ""))
     if r["yeniden"]:
         print("yeniden: " + ", ".join(f"{k} -> {v}" for k, v in r["yeniden"].items()))
