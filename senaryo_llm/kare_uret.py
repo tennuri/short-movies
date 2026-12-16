@@ -34,6 +34,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+import karakter_kimlik
 import storyboard
 from kurgu import kaynak_bul
 
@@ -287,24 +288,44 @@ def uret(veri: dict, cikti: Path, bible: dict | None = None, tur: dict | None = 
                 k = dict(k, prompt=k["prompt"].replace(". ", f". {kompozisyon}. ", 1) if ". " in k["prompt"]
                          else f"{k['prompt']}. {kompozisyon}")
             previz_png = None
+        # Karakter kimliği: LoRA'lı karakterin LoRA'sı + tetikleyicisi (LTX), LoRA'sızın referans sayfası (Qwen-Edit)
+        sh = shots[k["shot"]]
+        refs, kimlik_uyari = karakter_kimlik.plan_referanslari(sh)
+        rapor["uyarilar"] += [u for u in kimlik_uyari if u not in rapor["uyarilar"]]
+        lorali = [kid for kid in sh.get("characters", []) if karakter_kimlik.kip(kid) == "lora"]
+        k = dict(k, lora=karakter_kimlik.plan_loralari(sh))
+        if refs and not previz_png:
+            yol = "referans"
+            k = dict(k, prompt=karakter_kimlik.referansli_prompt(
+                k["prompt"], [(adlar.get(kid, kid), y) for kid, y in refs]))
+        else:
+            yol = "lora" if lorali else None
+            if lorali:
+                k = dict(k, prompt=karakter_kimlik.tetik_ekle(k["prompt"], sh, bible))
         hedef = cikti / f"shot_{k['shot']:02d}.png"
         if hedef.exists() and not ustune_yaz and not dry_run:
             rapor["kareler"].append({"shot": k["shot"], "sahne": k["sahne"], "dosya": hedef.name, "durum": "var"})
             continue
         kayit = {"shot": k["shot"], "sahne": k["sahne"], "previz": str(previz_png) if previz_png else None,
                  "kip": "img2img" if previz_png else ("t2i+previz" if "Composition:" in k["prompt"] else "t2i"),
-                 "dosya": hedef.name, "prompt": k["prompt"]}
+                 "kimlik": yol, "referanslar": [str(y) for _, y in refs] if yol == "referans" else [],
+                 "lora": [] if yol == "referans" else [l["dosya"] for l in k["lora"]], "dosya": hedef.name, "prompt": k["prompt"]}
         t = time.time()
         if dry_run:
-            wf = is_olustur(sablon, adres, k, previz_png.name if previz_png else None, previz_guc, seed + k["shot"])
+            if yol == "referans":
+                wf = karakter_kimlik.qwen_edit_is(k, [y.name for _, y in refs], seed + k["shot"])
+            else:
+                wf = is_olustur(sablon, adres, k, previz_png.name if previz_png else None, previz_guc, seed + k["shot"])
             (cikti / f"shot_{k['shot']:02d}_workflow.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1),
                                                                        encoding="utf-8")
             kayit["durum"] = "dry-run"
         else:
             try:
-                if previz_png:
+                if yol == "referans":
+                    wf = karakter_kimlik.qwen_edit_is(k, [comfy.yukle(y) for _, y in refs], seed + k["shot"])
+                elif previz_png:
                     wf = is_olustur(sablon, adres, k, comfy.yukle(previz_png), previz_guc, seed + k["shot"])
-                elif KARE_MODELI == "qwen":
+                elif KARE_MODELI == "qwen" and not lorali:  # karakter LoRA'ları LTX LoRA'sı: o planlar LTX'te kalır
                     wf = qwen_is(k, seed + k["shot"])
                 else:
                     # LoadImage "Switch to Text to Video" açıkken de doğrulanır: yer tutucu gri kare yükle.
@@ -318,7 +339,7 @@ def uret(veri: dict, cikti: Path, bible: dict | None = None, tur: dict | None = 
             except Exception as e:  # bir kare düşerse diğerleri sürer; watcher raporu okur
                 kayit["durum"] = f"hata: {type(e).__name__}: {e}"
         kayit["sure_sn"] = round(time.time() - t, 1)
-        print(f"[kare] shot {k['shot']:2d} {kayit['kip']:7s} {kayit['durum']} ({kayit['sure_sn']} sn)")
+        print(f"[kare] shot {k['shot']:2d} {kayit['kip']:7s} {yol or '-':8s} {kayit['durum']} ({kayit['sure_sn']} sn)")
         rapor["kareler"].append(kayit)
     (cikti / "kareler.json").write_text(json.dumps(rapor, ensure_ascii=False, indent=2), encoding="utf-8")
     return rapor
@@ -339,7 +360,10 @@ def main(argv=None) -> int:
     ap.add_argument("--shot", type=int, nargs="+")
     ap.add_argument("--cikti", type=Path, required=True)
     ap.add_argument("--dry-run", action="store_true", help="ComfyUI'a gönderme; iş JSON'larını yaz")
+    ap.add_argument("--proje", type=Path, help="proje klasörü: karakter LoRA'ları (proje.json) ve referanslar/")
     a = ap.parse_args(argv)
+    if a.proje:
+        karakter_kimlik.yukle(a.proje)
     oku = lambda p: json.loads(p.read_text(encoding="utf-8")) if p else None  # noqa: E731
     try:
         r = uret(oku(a.shots), a.cikti, oku(a.bible), oku(a.tur), a.previz, a.previz_guc, a.seed, a.sablon, a.comfy,

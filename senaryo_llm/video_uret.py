@@ -23,6 +23,7 @@ import sys
 import time
 from pathlib import Path
 
+import karakter_kimlik
 from kare_uret import SABLON, Comfy, _tek, _tip, lora_ekle, yer_tutucu
 
 KLASOR = Path(__file__).parent
@@ -173,7 +174,8 @@ def is_olustur(sablon: dict, adres: dict, sh: dict, prompt: str, gorsel_adi: str
     for i, k in enumerate(adres["seed"]):
         wf[k]["inputs"]["noise_seed"] = seed + i
     wf[adres["kayit"]]["inputs"]["filename_prefix"] = f"{on_ek}/shot_{sh['shot']:02d}"
-    lora_ekle(wf, adres["unet"], [l if isinstance(l, dict) else {"dosya": l} for l in sh.get("lora", [])])
+    # Tür LoRA'ları + plandaki LoRA'lı karakterlerin LoRA'ları (LoRA'sız karakterler ilk kareden, referanstan gelir)
+    lora_ekle(wf, adres["unet"], karakter_kimlik.plan_loralari(sh))
     return wf
 
 
@@ -199,8 +201,9 @@ def uret(veri: dict, bible: dict, cikti: Path, kareler: Path | None = None, comf
             continue
         kare = kareler / f"shot_{n:02d}.png" if kareler else None
         i2v = bool(kare and kare.exists())
-        prompt = hazir.get(str(n)) or video_promptu(sh, bible)
-        kayit = {"kip": "i2v" if i2v else "t2v", "sure_s": max(2, math.ceil(sh["duration_s"])), "prompt": prompt}
+        prompt = karakter_kimlik.tetik_ekle(hazir.get(str(n)) or video_promptu(sh, bible), sh, bible)
+        kayit = {"kip": "i2v" if i2v else "t2v", "sure_s": max(2, math.ceil(sh["duration_s"])), "prompt": prompt,
+                 "lora": [l["dosya"] for l in karakter_kimlik.plan_loralari(sh)]}
         t = time.time()
         if dry_run:
             wf = is_olustur(sablon, adres, sh, prompt, kare.name if i2v else "yer_tutucu.png", i2v, seed + n, on_ek)
@@ -241,7 +244,10 @@ def main(argv=None) -> int:
     ap.add_argument("--sablon", type=Path, default=SABLON)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--ustune-yaz", action="store_true", help="var olan klipleri yeniden üret")
+    ap.add_argument("--proje", type=Path, help="proje klasörü: karakter LoRA'ları (proje.json)")
     a = ap.parse_args(argv)
+    if a.proje:
+        karakter_kimlik.yukle(a.proje)
     oku = lambda p: json.loads(p.read_text(encoding="utf-8"))  # noqa: E731
     try:
         r = uret(oku(a.shots), oku(a.bible), a.cikti, a.kareler, a.comfy, a.seed, a.shot, a.sablon, a.dry_run,
