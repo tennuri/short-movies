@@ -567,6 +567,56 @@ def asama_previz(w: Watcher, sahneler: dict, n: int, secilen: list[str]) -> None
         w.calistir(f"b{n:02d}.previz.{sid}", is_, yeniden_dene=0)
 
 
+def kimlik_kur(w: Watcher) -> None:
+    """Karakter kimliği: proje.json "karakter_lora"daki karakterler LoRA ile, diğerleri referans sayfasıyla."""
+    import karakter_kimlik as kk
+
+    kk.LORA = kk.lora_haritasi(w.ayar, oku(w.proje / "lora_blueprint.json", {}))
+    kk.REFERANS_KLASORU = w.proje / "referanslar"
+    kk.QWEN_EDIT.update(w.ayar.get("qwen_edit") or {})
+    degisti = False
+    for kid, k in w.kadro.items():
+        durum = f"egitildi:{kk.LORA[kid]['dosya']}" if kid in kk.LORA else k.get("lora")
+        if kid not in kk.LORA and str(durum).startswith("egitildi:"):  # LoRA proje.json'dan çıkarıldı
+            durum = "yok"
+        if durum != k.get("lora"):
+            k["lora"], degisti = durum, True
+        ref = kk.referans_yolu(kid)
+        if k.get("referans") != (ref.name if ref else None):
+            k["referans"], degisti = (ref.name if ref else None), True
+    if degisti:
+        w.kaydet()
+
+
+def asama_referans(w: Watcher, bolum: dict, bible: dict, n: int) -> None:
+    """Bölümde görünen ve LoRA'sı olmayan karakterlere referans sayfası (bir kez; var olan üstüne yazılmaz)."""
+    import karakter_kimlik as kk
+
+    kimlik_kur(w)
+    gorunen = sorted({kid for s in bolum["shots"] for kid in s.get("characters", [])})
+    eksik = [kid for kid in gorunen if kk.kip(kid) == "yok"]
+
+    def is_():
+        if not eksik:
+            return {"lora": sum(kk.kip(k) == "lora" for k in gorunen), "yeni": 0}
+        url = os.environ.get("COMFY_URL") or w.ayar.get("comfy_url")
+        if not url:
+            raise DisBekliyor("COMFY_URL yok: referans sayfaları için ComfyUI (Qwen-Image) pod'u gerekli")
+        t = time.time()
+        r = kk.referanslari_uret(bible, eksik, url)
+        w.gpu_kaydi(time.time() - t, f"referans sayfaları ({len(eksik)})")
+        hatali = [kid for kid in eksik if str(r["karakterler"].get(kid, {}).get("durum", "")).startswith("hata")]
+        if hatali:
+            raise RuntimeError(f"referans üretilemeyen karakterler: {hatali}")
+        kimlik_kur(w)
+        return {"lora": sum(kk.kip(k) == "lora" for k in gorunen), "yeni": len(eksik)}
+
+    # Yeni karakter ya da silinen referans aşamayı yeniden açar
+    if eksik and w.asama(f"b{n:02d}.referans")["durum"] == "tamam":
+        w.ayarla(f"b{n:02d}.referans", "bekliyor")
+    w.calistir(f"b{n:02d}.referans", is_, yeniden_dene=0)
+
+
 def asama_kare(w: Watcher, bolum: dict, bible: dict, tur: dict, n: int) -> None:
     k = bolum_klasoru(w, n)
 
@@ -816,6 +866,7 @@ def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri:
         if previz_sahneleri:
             asama_previz(w, sahneler, n, previz_sahneleri)
         try:
+            asama_referans(w, bolum, bible, n)
             asama_kare(w, bolum, bible, tur, n)
         except DisBekliyor:
             if not animatik:
@@ -823,6 +874,7 @@ def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri:
         if dur == "kare":
             print(f"Bölüm {n}: kare aşamasında durduruldu (--dur kare)")
             return 0
+        kimlik_kur(w)  # animatikte referans/kare atlanmış olabilir: video LoRA'ları yine kurulsun
         asama_video(w, bolum, n, animatik)
         if juri1:
             asama_juri1(w, bolum, bible, tur, n)
