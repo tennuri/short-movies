@@ -13,7 +13,8 @@ def _sh(n, sure, scene="S01", **kw):
 BIBLE = {"characters": [{"id": "k1", "name": "Ali", "visual": "A nine-year-old boy with short dark hair, wearing a vest and boots, knees dusty."}]}
 
 
-def test_gruplama_sure_ve_sahne():
+def test_gruplama_sure_ve_sahne(monkeypatch):
+    monkeypatch.setattr(multishot, "AYNI_KURULUM", False)  # yalnız süre/sahne/plan sınırı
     shots = [_sh(1, 4), _sh(2, 4), _sh(3, 4), _sh(4, 3, scene="S02")]
     g = multishot.gruplar(shots)
     assert [[s["shot"] for s in x] for x in g] == [[1, 2, 3], [4]]
@@ -107,7 +108,8 @@ def test_ceviri_onbellek_ve_llm(tmp_path, monkeypatch):
     assert len(cagri) == 1  # ikinci çağrı önbellekten
 
 
-def test_konusma_dizisi_gruplar_arasinda_bolunmez():
+def test_konusma_dizisi_gruplar_arasinda_bolunmez(monkeypatch):
+    monkeypatch.setattr(multishot, "AYNI_KURULUM", False)
     d = {"speaker": "k1", "line": "x", "ton": ""}
     shots = [_sh(1, 4), _sh(2, 4), _sh(3, 3, dialogue=d), _sh(4, 3, dialogue=d), _sh(5, 3, dialogue=d)]
     g = [[s["shot"] for s in x] for x in multishot.gruplar(shots, azami_sn=11)]
@@ -163,3 +165,69 @@ def test_duzen_bul_en_yakin_onceki_grup():
     assert multishot.duzen_bul(d, "S01", 14) == "uc"
     assert multishot.duzen_bul({"S01": "genel"}, "S01", 5) == "genel"
     assert multishot.duzen_bul(None, "S01", 1) is None
+
+
+def test_ayni_kurulum_disindaki_planlar_ayri_klip():
+    d = {"speaker": "k1", "line": "x", "ton": ""}
+    # Repliksiz, farklı satırlardaki eylemler (Kaşağı grup 13: ara / kapıyı it / odaya gir) ayrı klip
+    eylemler = [_sh(i, 2, kaynak_satirlar=[i]) for i in (1, 2, 3)]
+    assert [len(x) for x in multishot.gruplar(eylemler)] == [1, 1, 1]
+    # Aynı satırın iki açısı ve konuşma bir arada kalır
+    ayni_an = [_sh(1, 2, kaynak_satirlar=[1]), _sh(2, 2, kaynak_satirlar=[1]), _sh(3, 2, kaynak_satirlar=[2], dialogue=d)]
+    assert [len(x) for x in multishot.gruplar(ayni_an)] == [3]
+    # Sahneye yeni giren kişi yeni klip açar; insert tek başına
+    giris = [_sh(1, 2, dialogue=d), _sh(2, 2, dialogue=d, characters=["k1", "k2"])]
+    assert [len(x) for x in multishot.gruplar(giris)] == [1, 1]
+    ins = [_sh(1, 2, dialogue=d), _sh(2, 2, size="insert", dialogue=d)]
+    assert [len(x) for x in multishot.gruplar(ins)] == [1, 1]
+
+
+def test_ekran_yonu_prompta_girer():
+    bible = {"characters": BIBLE["characters"] + [{"id": "k2", "name": "Dadaruh", "visual": "An old stableman."}]}
+    sh = _sh(1, 3, characters=["k1", "k2"], ekran_yonu={"taraf": {"k1": "left", "k2": "right"}})
+    p = multishot.prompt_olustur([sh], bible)
+    assert "Ali stays on the left side of the frame facing right, Dadaruh on the right side facing left" in p
+
+
+def test_kurgu_sinirlari_gercek_kesmeye_oturur(tmp_path):
+    import json
+    import subprocess
+
+    import kurgu
+
+    klipler = tmp_path / "klipler"
+    klipler.mkdir()
+    # 3 sn siyah + 5 sn beyaz: tek gerçek kesme 3. saniyede; plan sınırı 4. saniyede planlanmış
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=64x64:d=3:r=24",
+                    "-f", "lavfi", "-i", "color=c=white:s=64x64:d=5:r=24", "-filter_complex", "[0][1]concat=n=2:v=1",
+                    str(klipler / "grup_01.mp4")], check=True)
+    (klipler / "multishot.json").write_text(json.dumps({"gruplar": {"1": {"grup": 1, "shots": [1, 2]}}}), encoding="utf-8")
+    s = kurgu.multishot_uygula([_sh(1, 4), _sh(2, 4)], klipler)
+    assert abs(s[0]["duration_s"] - 3) < 0.1 and abs(s[1]["klip_bas_s"] - 3) < 0.1 and "_sikisik" not in s[0]
+    assert not kurgu.sikisik_uyarilari(s)
+
+
+def test_kurgu_kesmesiz_grup_sikisik_raporlanir(tmp_path):
+    import kurgu
+
+    klipler = tmp_path / "klipler"
+    klipler.mkdir()
+    (klipler / "grup_01.mp4").write_bytes(b"x")
+    (klipler / "multishot.json").write_text(json.dumps({"gruplar": {"1": {"grup": 1, "shots": [1, 2, 3]}}}), encoding="utf-8")
+    import pytest
+
+    mp = pytest.MonkeyPatch()
+    mp.setattr(kurgu, "klip_suresi_s", lambda y: 9.0)
+    try:
+        s = kurgu.multishot_uygula([_sh(1, 3), _sh(2, 3), _sh(3, 3)], klipler, kesme_bul=lambda y: [2.9])
+    finally:
+        mp.undo()
+    assert all(x.get("_sikisik") for x in s) and "grup 1" in kurgu.sikisik_uyarilari(s)[0]
+    assert abs(s[1]["klip_bas_s"] - 2.9) < 0.01  # bulunan tek kesme yine de kullanılır
+
+
+def test_sinirlari_oturt_sira_ve_yakalama():
+    import kurgu
+
+    assert kurgu.sinirlari_oturt([3.0, 6.0], [2.5, 6.8]) == ([2.5, 6.8], 2)
+    assert kurgu.sinirlari_oturt([3.0, 6.0], [9.0]) == ([3.0, 6.0], 0)

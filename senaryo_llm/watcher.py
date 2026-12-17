@@ -38,6 +38,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import ayarlar
+import sureklilik
 from kilit import Kilit
 
 KLASOR = Path(__file__).parent
@@ -515,23 +516,32 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
     bloklar = []
     oneriler = oneriler or {}
     juri_notlari = juri_shot_notlari(k) if w.ayar.get("juri_notlari_shot", True) else {}
+    adlar = sureklilik.adlar_bible(oku(w.proje / "bible.json"))
+    onceki_sahne = None
     for ps in plan["sahneler"]:
         sid = ps["sahne_id"]
         hedef = k / f"shots_{sid}.json"
 
-        def is_(sid=sid, hedef=hedef):
+        def is_(sid=sid, hedef=hedef, onceki_sahne=onceki_sahne):
             if not hedef.exists():
                 # v5 iskeleti (proje "s2s_iskelet", varsayılan açık): çekim bölmeyi tamamen v5 yapar
                 yapi = (oku(k / "s2s_oneri.json") or {}).get("yapi", {}).get(sid) if w.ayar.get("s2s_iskelet", True) else None
                 iskelet = shot_list.iskelet_duz(yapi, sahneler[sid]) if yapi else None
+                kurulum = bool(w.ayar.get("sureklilik", True)) and sureklilik.kurulum_gerekli(sahneler[sid], onceki_sahne)
+                if kurulum and iskelet and iskelet[0]["size"] not in sureklilik.GENIS:  # LLM kurulum planını görsün
+                    iskelet[0] = dict(iskelet[0], size="wide shot", angle="eye level")
                 m = shot_list.prompt_olustur(sahneler[sid], tur, kamera_onerisi=oneriler.get(sid), iskelet=iskelet,
+                                             kurulum=kurulum,
                                              onceki_plan=bloklar[-1]['shots'][-1] if bloklar and bloklar[-1].get('shots') else None,
                                              juri_notlari=(juri_notlari.get(sid, []) + juri_notlari.get('*', [])) or None)
                 def sabitle(c, s=sahneler[sid]):  # scene/location sahneden belli; LLM'in biçim hatası
                     for sh in c.get("shots", []):     # (In His Shadows: 'IC_mekan_kulup') zinciri durdurmasın
                         sh["scene"], sh["location"] = s["sahne_id"], s["baslik_satiri"]["mekan_id"]
                     c = shot_list.ingilizce_nesne(c)
-                    return shot_list.iskeleti_uygula(c, iskelet, s) if iskelet else c
+                    c = shot_list.iskeleti_uygula(c, iskelet, s) if iskelet else c
+                    if w.ayar.get("sureklilik", True):  # kurulum planı, açı disiplini, giriş planı (sureklilik.py)
+                        sureklilik.uygula(c, s, onceki_sahne)
+                    return c
 
                 cevap, _ = sor_json(m["system"], m["user"], w.ayar["saglayici"])
                 hatalar, _ = shot_list.dogrula_shot(sabitle(cevap), sahneler[sid], iskelet=iskelet)
@@ -544,11 +554,12 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
                     hatalar, _ = shot_list.dogrula_shot(sabitle(cevap), sahneler[sid], iskelet=iskelet)
                 if hatalar:
                     w.eskale(f"{sid} shot listesi doğrulamadan geçmedi", {"hatalar": hatalar})
-                yaz(hedef, shot_list.video_hazirla(cevap, tur))
+                yaz(hedef, shot_list.video_hazirla(cevap, tur, sahneler[sid], adlar))
             return {"plan": len(oku(hedef)["shots"])}
 
         w.calistir(f"b{n:02d}.shot.{sid}", is_)
         bloklar.append(oku(hedef))
+        onceki_sahne = sahneler[sid]
 
     def birlestir():
         bolum = shot_list.birlestir(plan, bloklar)

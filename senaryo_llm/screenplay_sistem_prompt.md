@@ -58,6 +58,11 @@ Sahne planda verilen süre kadar dolu olmalı; bu süre sahnenin içeriğine gö
 - Plandaki `onceki_sahneden` alanı bu sahnenin neden başladığını söyler: sahnenin ilk 2-3 satırı o sonucu görünür kılar (bir nesne, bir yara, bir söz, bir yalan, bir bakış). Aynı nesne ve aynı kişiler önceki sahneden taşınır.
 - Plandaki `sonraki_sahneye` alanı sahnenin son satırlarında somut bir iz bırakır: sonraki sahnede sonuç doğuracak bir eylem, söz ya da nesne.
 - Bu sahnede bir şey kurulduysa (bir yasak, bir söz, bir nesne) sonraki sahnelerde karşılığı olur; karşılığı olmayan kurulum yazma.
+- **Kurulum önce gelir.** Sahnede iş gören her nesne, kişi ya da bilgi izleyiciye kullanılmadan ÖNCE verilir. Plan özetinde bir nesnenin kökeni ya da değeri yazıyorsa (kimden geldiği, neden yasak, neden saklandığı) bu bilgi ekranda bir replikle, anlatıcı satırıyla ya da görünür bir eylemle verilir; özetteki "neden"i atlama. Aksi hâlde izleyici, karakterin neden aradığını, neden kırdığını, neden korktuğunu anlamaz.
+- **Sahne açılışı geçişi gösterir.** Sahne yeni bir yerde ya da zamanda açılıyorsa ilk aksiyon satırı yeri, zamanı ve oradaki kişileri tek cümlede tanıtır; önceki sahneden taşınan nesne ve kişi aynı hâliyle girer ("Çocuk, göğsüne bastırdığı kaşağıyla avluya çıkar.").
+- **Bir aksiyon satırı = tek an, tek yer.** Bir satıra iki yer ya da iki zaman sığdırma ("Atlar suya götürülür... Dönüşte dereye iner... Ahırda yalnız kalan..."). Karakter başka bir yere geçiyorsa geçiş kendi satırındadır ve satırın başında söylenir ("Çocuk ahırdan avluya çıkar."); zaman atlaması gerekiyorsa ayrı satırda, zaman ifadesiyle başlar. Sahnenin çoğu başlıktaki mekânda geçer.
+- **Giriş ve çıkış görünür.** Sahnenin ortasında ilk kez görünen karakter önce bir aksiyon satırıyla girer (kapıdan girer, koşarak gelir); ancak sonra konuşur. Sahneden çıkan karakterin çıkışı da bir satırdır; çıkmış biri sonraki satırlarda görünmez.
+- **Sebep-sonuç zinciri.** Bir karakterin kararı ya da tepkisi, hemen önceki satırlarda görünen ya da duyulan bir şeye bağlanır (gördüğü, duyduğu, kendisine söylenen). Karar gerekçesiz gelmez; izleyici "neden?" diye sormamalı.
 
 # Anlatıcı (izleyici bağlamı yalnızca ses ve görüntüden alır)
 

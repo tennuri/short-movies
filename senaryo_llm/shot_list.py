@@ -25,6 +25,8 @@ from pathlib import Path
 
 import jsonschema
 
+import sureklilik
+
 KLASOR = Path(__file__).parent
 SEMA = KLASOR / "shot_list.schema.json"
 SISTEM = KLASOR / "shot_sistem_prompt.md"
@@ -176,7 +178,7 @@ def iskeleti_uygula(cevap: dict, planlar: list[dict], sahne: dict | None = None)
 def prompt_olustur(sahne: dict, tur_ayarlari: dict | None = None,
                    azami_plan_sn: float | None = AZAMI_PLAN_SN, kamera_onerisi: str | None = None,
                    iskelet: list[dict] | None = None, onceki_plan: dict | None = None,
-                   juri_notlari: list[str] | None = None) -> dict[str, str]:
+                   juri_notlari: list[str] | None = None, kurulum: bool = False) -> dict[str, str]:
     sistem = _oku(SISTEM).replace("{{SEMA}}", _oku(SEMA).strip())
     b = sahne["baslik_satiri"]
     parcalar = [
@@ -197,6 +199,9 @@ def prompt_olustur(sahne: dict, tur_ayarlari: dict | None = None,
                      "Bu sahne aynı yerde ve zamanda sürüyorsa karakterlerin konumu, kıyafeti ve elindekiler bu plandan "
                      "devam eder; mekân ya da zaman değişiyorsa ilk plan geçişi görünür kılar (ör. girişi ya da yeni "
                      "mekânı gösteren geniş plan)."]
+    if kurulum:  # sureklilik.kurulum_gerekli: yeni yer/zaman
+        parcalar += ["", "Bu sahne yeni bir yerde ya da zamanda açılıyor: plan 1 kurulum planıdır (wide shot, eye level). "
+                     "Plan 1'in action'ı mekânı ve o an orada bulunan herkesi gösterir; ayrıntı ve yüzler sonraki planlarda."]
     if juri_notlari:  # önceki sürümün 2. jüri notları: aynı hataları tekrarlama
         parcalar += ["", "# Önceki sürümün jüri notları (bu sahneyi ilgilendirenler; plan numaraları eski sürümündür)", ""]
         parcalar += [f"- {n}" for n in juri_notlari]
@@ -416,6 +421,9 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_P
 
     # 2026-11-29: toplam süre hedefi kaldırıldı (kullanıcı: "ne kadar sürmesi gerekiyorsa o kadar sürsün")
 
+    # Süreklilik (sureklilik.py): planlar iç içe geçmez, sahneye girmemiş kişi kadrajda olmaz, uydurma zaman atlaması yok
+    hatalar += sureklilik.dogrula(cevap, sahne)
+
     boyutlar = [sh["size"] for sh in shots]
     for i in range(len(boyutlar) - 2):
         if boyutlar[i] == boyutlar[i + 1] == boyutlar[i + 2]:
@@ -429,16 +437,20 @@ def dogrula_shot(cevap: dict, sahne: dict, azami_plan_sn: float | None = AZAMI_P
 VIDEO_PROMPT_EKI = ""
 
 
-def video_hazirla(cevap: dict, tur_ayarlari: dict | None = None) -> dict:
-    """Her plana video_prompt ve sahne içi zaman çizelgesi ekler."""
+def video_hazirla(cevap: dict, tur_ayarlari: dict | None = None, sahne: dict | None = None,
+                  adlar: dict[str, str] | None = None) -> dict:
+    """Her plana video_prompt ve sahne içi zaman çizelgesi ekler. Sahnenin ana ikilisine sabit ekran tarafı ve tek
+    kişilik planlarda karşı tarafa bakış (sureklilik.ekran_yonu_ekle) planın 'ekran_yonu' alanına ve prompt'a girer."""
     t = _tur_sahnesi(tur_ayarlari, cevap["sahne_id"])
+    sureklilik.ekran_yonu_ekle(cevap["shots"], sahne)
     # uslup_eki kamera tarifini içermez; planın kendi movement'ı geçerli olur.
     uslup = (t.get("uslup_eki") or t["video_prompt_eki"]) if t else ""
     zaman = 0.0
     shots = []
     for sh in cevap["shots"]:
         kamera = f"{sh['size']}, {sh['angle']}, {sh['movement']}"
-        parcalar = [p for p in (uslup, kamera, sh["action"], sh["lighting"], VIDEO_PROMPT_EKI,
+        yon = sureklilik.yon_cumlesi(sh.get("ekran_yonu") or {}, adlar or {})
+        parcalar = [p for p in (uslup, kamera, sh["action"], yon, sh["lighting"], VIDEO_PROMPT_EKI,
                                 "vertical 9:16, no on-screen text") if p]
         yeni = dict(sh)
         yeni["video_prompt"] = ". ".join(parcalar)
@@ -507,6 +519,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"hata: {e}", file=sys.stderr)
         return 2
 
+    for n in sureklilik.uygula(cevap, sahne):
+        print(f"SÜREKLİLİK  {n}")
     hatalar, uyarilar = dogrula_shot(cevap, sahne)
     for x in hatalar:
         print(f"HATA   {x}")
@@ -515,7 +529,7 @@ def main(argv: list[str] | None = None) -> int:
     if hatalar:
         print(f"\n{len(hatalar)} hata -> REDDEDİLDİ")
         return 1
-    hazir = video_hazirla(cevap, tur)
+    hazir = video_hazirla(cevap, tur, sahne)
     for sh in hazir["shots"]:
         d = f" | {sh['dialogue']['speaker']}: \"{sh['dialogue']['line']}\"" if sh["dialogue"] else ""
         print(f"{sh['shot']:>2}. {sh['start_s']:>5.1f}-{sh['end_s']:<5.1f} {sh['size']:<17} {sh['movement']:<13}"
