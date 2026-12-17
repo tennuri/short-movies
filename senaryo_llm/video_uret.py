@@ -23,6 +23,7 @@ import sys
 import time
 from pathlib import Path
 
+import karakter_kimlik
 from kare_uret import SABLON, Comfy, _tek, _tip, lora_ekle, yer_tutucu
 
 KLASOR = Path(__file__).parent
@@ -189,12 +190,13 @@ def is_olustur(sablon: dict, adres: dict, sh: dict, prompt: str, gorsel_adi: str
     for i, k in enumerate(adres["seed"]):
         wf[k]["inputs"]["noise_seed"] = seed + i
     wf[adres["kayit"]]["inputs"]["filename_prefix"] = f"{on_ek}/shot_{sh['shot']:02d}"
-    lora_ekle(wf, adres["unet"], [l if isinstance(l, dict) else {"dosya": l} for l in sh.get("lora", [])])
+    # Tür LoRA'ları + plandaki LoRA'lı karakterlerin LoRA'ları (LoRA'sız karakterler ilk kareden, referanstan gelir)
+    lora_ekle(wf, adres["unet"], karakter_kimlik.plan_loralari(sh))
     return wf
 
 
 MULTISHOT_BOYUT = (704, 1280)  # genişlik, yükseklik: 9:16 dikey reels (yatay denemede (1280, 704) kullanıldı)
-MULTISHOT_SURE = (6, 12)       # grup klibinin süre aralığı (sn)
+MULTISHOT_SURE = (4, 12)       # grup klibinin süre aralığı (sn); 2 sn'lik plana 6 sn klip GPU'nun üçte birini boşa harcıyordu
 
 
 def son_kare(klip: Path, cikti: Path) -> Path | None:
@@ -211,10 +213,12 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
                    ustune_yaz: bool = False, boyut: tuple[int, int] | None = None,
                    ceviri: dict[str, str] | None = None, duzen: dict[str, str] | None = None,
                    devam_kare: bool = True, devam_gucu: float = 0.80,
-                   derinlik_kok: Path | None = None, derinlik_gucu: float = 1.0) -> dict:
+                   derinlik_kok: Path | None = None, derinlik_gucu: float = 1.0,
+                   acilis: Path | None = None, acilis_gucu: float = 0.80) -> dict:
     """Ardışık 3-4 planı tek T2V klibine toplar (multishot.py): yüz, set ve ışık klip içinde kendiliğinden tutarlı kalır
     ve kesmeler doğal olur. Klipler grup_NN.mp4; kayıt klipler/multishot.json. kurgu.py bu kaydı okur."""
     import multishot
+    from acilis_kare import adli_kopya, esya_tarifi
 
     sablon = json.loads(sablon_yolu.read_text(encoding="utf-8"))
     adres = sablonu_hazirla(sablon)
@@ -231,8 +235,20 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
         hedef = cikti / f"grup_{g['grup']:02d}.mp4"
         if hedef.exists() and not ustune_yaz:
             continue
-        sure = max(MULTISHOT_SURE[0], min(MULTISHOT_SURE[1], round(g["sure_s"])))
+        sure = max(MULTISHOT_SURE[0], min(MULTISHOT_SURE[1], math.ceil(g["sure_s"] + 0.4)))
         wf = copy.deepcopy(sablon)
+        # LoRA'sı olan karakterler: grubun bütün planlarındaki karakter LoRA'ları + tetikleyicileri
+        kisiler = {"shot": g["grup"], "characters": list(dict.fromkeys(
+            c for x in veri["shots"] if x["shot"] in g["shots"] for c in x.get("characters", [])))}
+        karakter_loralari = karakter_kimlik.plan_loralari(kisiler)
+        # Eşya tarifi gruplamadan sonra eklenir: prompt uzunluğu grup bölünmesini değiştirmesin
+        g = dict(g, prompt=esya_tarifi(karakter_kimlik.tetik_ekle(g["prompt"], kisiler, bible)))
+        # Kısa tarif kıyafeti atıyordu: klip içinde sonradan beliren kişi başka kıyafetle geliyordu
+        for c in bible.get("characters", []):
+            if c["id"] in kisiler["characters"] and c.get("visual"):
+                tam = karakter_kimlik.gorunus(c)
+                g["prompt"] = g["prompt"].replace(f" is {multishot.kisa_tarif(c['visual'])}", f" is {tam[0].lower()}{tam[1:]}", 1)
+        lora_ekle(wf, adres["unet"], karakter_loralari)
         wf[adres["prompt"]]["inputs"]["value"] = g["prompt"]
         for k in adres["negatif"]:
             wf[k]["inputs"]["text"] = NEGATIF
@@ -253,7 +269,16 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
                     derinlik.grup_videosu(planlar, kare_kl, rehber, sure)
         devam = bool(devam_kare and onceki and onceki["scene"] == g["scene"] and onceki_klip.exists()
                      and multishot.devam_uyar(onceki["son_plan"], g["ilk_plan"]) and not dry_run and not rehber)
-        wf[adres["t2v"]]["inputs"]["value"] = not devam
+        # Referanslı açılış karesi (acilis_kare.py) varsa önceki son kareye yeğlenir: karakter kimliği referanstan gelir
+        acilis_png = acilis / f"grup_{g['grup']:02d}.png" if acilis and not rehber else None
+        if acilis_png and not acilis_png.exists():
+            acilis_png = None
+        if acilis_png:
+            devam = False
+        wf[adres["t2v"]]["inputs"]["value"] = not (devam or acilis_png)
+        if acilis_png:
+            for k in adres["ilk_kare"]:
+                wf[k]["inputs"]["strength"] = min(float(wf[k]["inputs"]["strength"]), acilis_gucu)
         if devam:  # strength 1'de model ilk kareye kilitlenir (kesit/hareket yok); düşük güçte kişi/yer/ışık kalır, kesebilir
             for k in adres["ilk_kare"]:
                 wf[k]["inputs"]["strength"] = min(float(wf[k]["inputs"]["strength"]), devam_gucu)
@@ -266,7 +291,8 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
         for i, k in enumerate(adres["seed"]):
             wf[k]["inputs"]["noise_seed"] = seed + g["grup"] * 10 + i
         wf[adres["kayit"]]["inputs"]["filename_prefix"] = f"{on_ek}/grup_{g['grup']:02d}"
-        k0 = dict({k: v for k, v in g.items() if k not in ("ilk_plan", "son_plan")}, klip_sure_s=sure, boyut=[genislik, yukseklik], kip="i2v-devam" if devam else ("t2v-derinlik" if rehber else "t2v"))
+        k0 = dict({k: v for k, v in g.items() if k not in ("ilk_plan", "son_plan", "planlar")}, klip_sure_s=sure, boyut=[genislik, yukseklik], lora=[l["dosya"] for l in karakter_loralari],
+                  kip="i2v-acilis" if acilis_png else "i2v-devam" if devam else ("t2v-derinlik" if rehber else "t2v"))
         t = time.time()
         if dry_run:
             (cikti / f"grup_{g['grup']:02d}_workflow.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1),
@@ -275,7 +301,7 @@ def uret_multishot(veri: dict, bible: dict, cikti: Path, comfy_url: str | None =
         else:
             try:
                 kare = son_kare(onceki_klip, cikti / f"grup_{g['grup']:02d}_ilk_kare.png") if devam else None
-                ad = comfy.yukle(kare or yer_tutucu(cikti))
+                ad = comfy.yukle(adli_kopya(acilis_png, acilis) if acilis_png else kare or yer_tutucu(cikti))
                 wf[adres["gorsel"]]["inputs"]["image"] = ad
                 if rehber:
                     derinlik.rehber_ekle(wf, comfy.yukle(rehber), derinlik_gucu)
@@ -325,11 +351,12 @@ def uret(veri: dict, bible: dict, cikti: Path, kareler: Path | None = None, comf
             continue
         kare = kareler / f"shot_{n:02d}.png" if kareler else None
         i2v = bool(kare and kare.exists())
-        prompt = hazir.get(str(n)) or video_promptu(sh, bible)
+        prompt = karakter_kimlik.tetik_ekle(hazir.get(str(n)) or video_promptu(sh, bible), sh, bible)
         if (duzeltme or {}).get(n):
             prompt = f"{prompt} Correction from review of the previous take: {duzeltme[n]}"
         seed_n = seed + n + 1000 * (tur or {}).get(n, 0)
-        kayit = {"kip": "i2v" if i2v else "t2v", "sure_s": klip_suresi(sh), "prompt": prompt}
+        kayit = {"kip": "i2v" if i2v else "t2v", "sure_s": klip_suresi(sh), "prompt": prompt,
+                 "lora": [l["dosya"] for l in karakter_kimlik.plan_loralari(sh)]}
         if (tur or {}).get(n):
             kayit["yeniden_uretim"] = tur[n]
         if kayit["sure_s"] < sh["duration_s"]:
@@ -375,7 +402,10 @@ def main(argv=None) -> int:
     ap.add_argument("--sablon", type=Path, default=SABLON)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--ustune-yaz", action="store_true", help="var olan klipleri yeniden üret")
+    ap.add_argument("--proje", type=Path, help="proje klasörü: karakter LoRA'ları (proje.json)")
     a = ap.parse_args(argv)
+    if a.proje:
+        karakter_kimlik.yukle(a.proje)
     oku = lambda p: json.loads(p.read_text(encoding="utf-8"))  # noqa: E731
     try:
         r = uret(oku(a.shots), oku(a.bible), a.cikti, a.kareler, a.comfy, a.seed, a.shot, a.sablon, a.dry_run,

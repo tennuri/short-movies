@@ -179,7 +179,8 @@ def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None
     parcalar_ses = [p.strip() for s in grup for p in re.split(r"[,;]", s.get("audio", "")) if p.strip()
                     and not re.search(r"\b(voice|voices|speech|speaks?|speaking|says?|talk\w*|whisper\w*|murmur\w*|shout\w*|call\w*|cry|cries|crying|laugh\w*|sing\w*)\b", p, re.I)]
     sesler = ", ".join(list(dict.fromkeys(parcalar_ses))[:AZAMI_SES])
-    sabit = duzen_bul(duzen, grup[0].get("scene") or "", grup[0]["shot"])
+    # Kimsenin olmadığı planda sahne düzeni kişileri anlatır ve LTX yabancılar çizer (Kaşağı b01 grup 12)
+    sabit = duzen_bul(duzen, grup[0].get("scene") or "", grup[0]["shot"]) if any(s.get("characters") for s in grup) else None
     baslik = "Vertical 9:16 portrait framing." + (f" Staging at the start of this clip: {sabit.rstrip('.')}." if sabit else "")
     metin = baslik + " " + ". ".join(p.rstrip(".") for p in parcalar) + "."
     if sesler:
@@ -219,7 +220,7 @@ def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None, ceviri: di
         gr.append(parca)
     for i, g in enumerate(gr, 1):
         cikis.append({"grup": i, "shots": [s["shot"] for s in g], "scene": g[0].get("scene"),
-                      "ilk_plan": g[0], "son_plan": g[-1],
+                      "ilk_plan": g[0], "son_plan": g[-1], "planlar": g,
                       "sure_s": round(sum(float(s["duration_s"]) for s in g), 1),
                       "prompt": prompt_olustur(g, bible, mekan_ozeti, ceviri, duzen)})
     return cikis

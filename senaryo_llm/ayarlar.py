@@ -75,6 +75,11 @@ AYARLAR: list[Ayar] = [
     Ayar("juri_notlari_shot", True, "shot listesi yeniden üretilirken önceki 2. jüri notlarını (shot_list/video/kurgu sorunları ve puan önerileri) prompt'a ekle"),
     Ayar("multishot_devam_gucu", 0.80, "multishot: son kareden devam eden klipte ilk karenin gücü (1 = kilitli, kesit yapmaz; düşük = kesebilir)"),
     Ayar("multishot_devam_kare", True, "multishot: aynı sahnenin sonraki grubu bir önceki grubun son karesinden (I2V) başlar; karakter yeri, mesafe ve nesneler taşınır"),
+    Ayar("multishot_acilis_kare", True, "multishot: sahne başı ve sahneye yeni giren karakterin grubu, referans sayfalarından üretilen kareden başlar (acilis_kare.py)"),
+    Ayar("multishot_acilis_gucu", 0.80, "multishot: referanslı açılış karesinin gücü (1 = kilitli)"),
+    Ayar("karakter_lora", {}, "karakter_id -> LoRA dosyası ya da {dosya, guc, tetik}; burada olmayan karakter referans sayfasıyla üretilir (karakter_kimlik.py)"),
+    Ayar("qwen_edit", {}, "Qwen-Image-Edit dosya adları/ayarları (karakter_kimlik.QWEN_EDIT üstüne yazılır)"),
+    Ayar("qwen_image", {}, "Qwen-Image dosya adları/ayarları (kare_uret.QWEN üstüne yazılır; referans sayfaları)"),
     Ayar("klip_sesi", None, "klibin kendi sesi (0-1); None: seslendirme varsa 0 (LTX uydurma konuşma üretiyor), yoksa 1"),
     Ayar("tts_python", None, "Piper'ın kurulu olduğu Python (ayrı venv ise); PIPER_PYTHON ortam değişkeni de olur"),
     # içerik ve dil
