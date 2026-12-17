@@ -17,12 +17,45 @@ import json
 import re
 from pathlib import Path
 
+import sureklilik
+
 AZAMI_GRUP_SN = 12.0
 ASGARI_GRUP_SN = 6.0
 AZAMI_PLAN_GRUPTA = 4
 KISA_TARIF_KELIME = 16
 AZAMI_SES = 5
 AZAMI_PROMPT_KELIME = 250
+# Yalnız aynı kurulumun planları tek klipte (ayarlar: multishot_ayni_kurulum). Kaşağı v3 b01: çok planlı 14 klibin 12'sinde
+# LTX planlanan sert kesmeleri yapmadı; farklı kişili/içerikli planlar tek plana sıkıştı (grup 10: Dadaruh'un Tosun'u
+# suya götürdüğü plan hiç görünmedi, kurgu ise sessiz klibi üç "plana" bölüp altyazıları üstüne dizdi).
+AYNI_KURULUM = True
+TEK_BASINA = {"insert", "point of view"}
+
+
+def uyumlu(planlar: list[dict]) -> bool:
+    """Planlar tek üretimde çekilebilecek aynı kurulum mu: aynı sahne, kadrajdakiler en çok iki kişi ve her plan
+    öncekilerde zaten görünen kişileri gösterir (yeni giren kişi yeni klip açar); insert / bakış açısı planı tek başına
+    üretilir. Kişisiz (mekân/nesne) planlar yalnız kişisizlerle toplanır."""
+    if not AYNI_KURULUM or len(planlar) < 2:
+        return True
+    if len({p.get("scene") for p in planlar}) > 1 or any(p.get("size") in TEK_BASINA for p in planlar):
+        return False
+    kumeler = [set(p.get("characters") or []) for p in planlar]
+    if any(not k for k in kumeler):
+        return all(not k for k in kumeler)
+    birlesim: set[str] = set()
+    for i, k in enumerate(kumeler):
+        if i and not k <= birlesim:
+            return False
+        birlesim |= k
+    # Aynı an ya da konuşma: ardışık iki plan ya aynı senaryo satırını (aynı anın iki açısı) paylaşır ya da biri
+    # replik taşır. Repliksiz, farklı satırlardaki eylemler (ara, kapıyı it, odaya gir, sandığı aç) ayrı klip olur:
+    # Kaşağı b01 grup 13'te bu dört eylem tek bir geniş plana sıkıştı.
+    for a, b in zip(planlar, planlar[1:]):
+        ortak = set(a.get("kaynak_satirlar") or []) & set(b.get("kaynak_satirlar") or [])
+        if not ortak and not (a.get("dialogue") or b.get("dialogue")):
+            return False
+    return len(birlesim) <= 2
 
 
 def duzen_bul(duzen: dict[str, str] | None, sahne: str, shot: int) -> str | None:
@@ -45,16 +78,18 @@ def gruplar(shots: list[dict], azami_sn: float = AZAMI_GRUP_SN, azami_plan: int 
     toplam = 0.0
     for s in shots:
         d = float(s["duration_s"])
+        kurulum_degisti = bool(simdiki) and not uyumlu(simdiki + [s])
         yeni_grup = simdiki and (s.get("scene") != simdiki[-1].get("scene") or toplam + d > azami_sn
-                                 or len(simdiki) >= azami_plan)
+                                 or len(simdiki) >= azami_plan or kurulum_degisti)
         if yeni_grup:
             tasi: list[dict] = []
             # Konuşma sürerken grup bölünmez: iki ardışık diyalog planı arasındaki kesim, grubun sonundaki diyalog
             # planlarını yeni gruba taşıyarak konuşma başına çekilir (aynı üretimde mesafe ve yerleşim tutar)
-            if s.get("dialogue") and simdiki[-1].get("dialogue") and s.get("scene") == simdiki[-1].get("scene"):
+            if (s.get("dialogue") and simdiki[-1].get("dialogue") and s.get("scene") == simdiki[-1].get("scene")
+                    and not kurulum_degisti):
                 while len(simdiki) > 1 and simdiki[-1].get("dialogue"):
                     tasi.insert(0, simdiki.pop())
-                if not simdiki or len(tasi) > azami_plan - 1:
+                if not simdiki or len(tasi) > azami_plan - 1 or not uyumlu(tasi + [s]):
                     simdiki, tasi = simdiki + tasi, []
             cikis.append(simdiki)
             simdiki = tasi
@@ -77,7 +112,7 @@ def _tekleri_birlestir(cikis: list[list[dict]], azami_sn: float, azami_plan: int
             sag = cikis[i + 1] if i + 1 < len(cikis) else None
             for komsu, once in ((sag, False), (sol, True)):
                 if (komsu and komsu[0].get("scene") == g[0].get("scene") and len(komsu) + 1 <= azami_plan
-                        and sure(komsu) + sure(g) <= azami_sn):
+                        and sure(komsu) + sure(g) <= azami_sn and uyumlu(komsu + g if once else g + komsu)):
                     if once:
                         komsu.extend(g)
                         cikis.pop(i)
@@ -156,6 +191,7 @@ def _eylem(sh: dict, ceviri: dict[str, str] | None = None) -> str:
 def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None,
                    ceviri: dict[str, str] | None = None, duzen: dict[str, str] | None = None) -> str:
     kar = {c["id"]: c for c in bible.get("characters", [])}
+    adlar = {k: _ad(c) for k, c in kar.items()}
     tanitildi: set[str] = set()
     parcalar = []
     for i, sh in enumerate(grup):
@@ -170,16 +206,19 @@ def prompt_olustur(grup: list[dict], bible: dict, mekan_ozeti: str | None = None
                 tarifler.append(f"{_ad(kar[k])} is {kisa_tarif(kar[k]['visual'])}")
         on = (". ".join(tarifler) + ". ") if tarifler else ""
         giris = _olcek(sh)
+        yon = sureklilik.yon_cumlesi(sh.get("ekran_yonu") or {}, adlar)
+        eylem = _eylem(sh, ceviri) + (f"; {yon}" if yon else "")
         if i == 0:
             isik = sh.get("lighting", "").strip().rstrip(".")
             mekan = f" in {mekan_ozeti}" if mekan_ozeti else ""
-            parcalar.append(f"{giris.capitalize()}, {isik}{mekan}: {on}{_eylem(sh, ceviri)}")
+            parcalar.append(f"{giris.capitalize()}, {isik}{mekan}: {on}{eylem}")
         else:
-            parcalar.append(f"A hard cut transitions to a {giris}: {on}{_eylem(sh, ceviri)}")
+            parcalar.append(f"A hard cut transitions to a {giris}: {on}{eylem}")
     parcalar_ses = [p.strip() for s in grup for p in re.split(r"[,;]", s.get("audio", "")) if p.strip()
                     and not re.search(r"\b(voice|voices|speech|speaks?|speaking|says?|talk\w*|whisper\w*|murmur\w*|shout\w*|call\w*|cry|cries|crying|laugh\w*|sing\w*)\b", p, re.I)]
     sesler = ", ".join(list(dict.fromkeys(parcalar_ses))[:AZAMI_SES])
-    sabit = duzen_bul(duzen, grup[0].get("scene") or "", grup[0]["shot"])
+    # Kimsenin olmadığı planda sahne düzeni kişileri anlatır ve LTX yabancılar çizer (Kaşağı b01 grup 12)
+    sabit = duzen_bul(duzen, grup[0].get("scene") or "", grup[0]["shot"]) if any(s.get("characters") for s in grup) else None
     baslik = "Vertical 9:16 portrait framing." + (f" Staging at the start of this clip: {sabit.rstrip('.')}." if sabit else "")
     metin = baslik + " " + ". ".join(p.rstrip(".") for p in parcalar) + "."
     if sesler:
@@ -219,7 +258,7 @@ def olustur(bolum: dict, bible: dict, mekan_ozeti: str | None = None, ceviri: di
         gr.append(parca)
     for i, g in enumerate(gr, 1):
         cikis.append({"grup": i, "shots": [s["shot"] for s in g], "scene": g[0].get("scene"),
-                      "ilk_plan": g[0], "son_plan": g[-1],
+                      "ilk_plan": g[0], "son_plan": g[-1], "planlar": g,
                       "sure_s": round(sum(float(s["duration_s"]) for s in g), 1),
                       "prompt": prompt_olustur(g, bible, mekan_ozeti, ceviri, duzen)})
     return cikis

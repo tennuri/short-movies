@@ -38,6 +38,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import ayarlar
+import sureklilik
 from kilit import Kilit
 
 KLASOR = Path(__file__).parent
@@ -515,23 +516,32 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
     bloklar = []
     oneriler = oneriler or {}
     juri_notlari = juri_shot_notlari(k) if w.ayar.get("juri_notlari_shot", True) else {}
+    adlar = sureklilik.adlar_bible(oku(w.proje / "bible.json"))
+    onceki_sahne = None
     for ps in plan["sahneler"]:
         sid = ps["sahne_id"]
         hedef = k / f"shots_{sid}.json"
 
-        def is_(sid=sid, hedef=hedef):
+        def is_(sid=sid, hedef=hedef, onceki_sahne=onceki_sahne):
             if not hedef.exists():
                 # v5 iskeleti (proje "s2s_iskelet", varsayılan açık): çekim bölmeyi tamamen v5 yapar
                 yapi = (oku(k / "s2s_oneri.json") or {}).get("yapi", {}).get(sid) if w.ayar.get("s2s_iskelet", True) else None
                 iskelet = shot_list.iskelet_duz(yapi, sahneler[sid]) if yapi else None
+                kurulum = bool(w.ayar.get("sureklilik", True)) and sureklilik.kurulum_gerekli(sahneler[sid], onceki_sahne)
+                if kurulum and iskelet and iskelet[0]["size"] not in sureklilik.GENIS:  # LLM kurulum planını görsün
+                    iskelet[0] = dict(iskelet[0], size="wide shot", angle="eye level")
                 m = shot_list.prompt_olustur(sahneler[sid], tur, kamera_onerisi=oneriler.get(sid), iskelet=iskelet,
+                                             kurulum=kurulum,
                                              onceki_plan=bloklar[-1]['shots'][-1] if bloklar and bloklar[-1].get('shots') else None,
                                              juri_notlari=(juri_notlari.get(sid, []) + juri_notlari.get('*', [])) or None)
                 def sabitle(c, s=sahneler[sid]):  # scene/location sahneden belli; LLM'in biçim hatası
                     for sh in c.get("shots", []):     # (In His Shadows: 'IC_mekan_kulup') zinciri durdurmasın
                         sh["scene"], sh["location"] = s["sahne_id"], s["baslik_satiri"]["mekan_id"]
                     c = shot_list.ingilizce_nesne(c)
-                    return shot_list.iskeleti_uygula(c, iskelet, s) if iskelet else c
+                    c = shot_list.iskeleti_uygula(c, iskelet, s) if iskelet else c
+                    if w.ayar.get("sureklilik", True):  # kurulum planı, açı disiplini, giriş planı (sureklilik.py)
+                        sureklilik.uygula(c, s, onceki_sahne)
+                    return c
 
                 cevap, _ = sor_json(m["system"], m["user"], w.ayar["saglayici"])
                 hatalar, _ = shot_list.dogrula_shot(sabitle(cevap), sahneler[sid], iskelet=iskelet)
@@ -544,11 +554,12 @@ def asama_shot(w: Watcher, plan: dict, sahneler: dict, tur: dict, n: int,
                     hatalar, _ = shot_list.dogrula_shot(sabitle(cevap), sahneler[sid], iskelet=iskelet)
                 if hatalar:
                     w.eskale(f"{sid} shot listesi doğrulamadan geçmedi", {"hatalar": hatalar})
-                yaz(hedef, shot_list.video_hazirla(cevap, tur))
+                yaz(hedef, shot_list.video_hazirla(cevap, tur, sahneler[sid], adlar))
             return {"plan": len(oku(hedef)["shots"])}
 
         w.calistir(f"b{n:02d}.shot.{sid}", is_)
         bloklar.append(oku(hedef))
+        onceki_sahne = sahneler[sid]
 
     def birlestir():
         bolum = shot_list.birlestir(plan, bloklar)
@@ -592,6 +603,59 @@ def asama_previz(w: Watcher, sahneler: dict, n: int, secilen: list[str]) -> None
                     "toplam": len(r.get("shots", []))}
 
         w.calistir(f"b{n:02d}.previz.{sid}", is_, yeniden_dene=0)
+
+
+def kimlik_kur(w: Watcher) -> None:
+    """Karakter kimliği: proje.json "karakter_lora"daki karakterler LoRA ile, diğerleri referans sayfasıyla."""
+    import karakter_kimlik as kk
+
+    kk.LORA = kk.lora_haritasi(w.ayar, oku(w.proje / "lora_blueprint.json", {}))
+    kk.REFERANS_KLASORU = w.proje / "referanslar"
+    kk.QWEN_EDIT.update(w.ayar.get("qwen_edit") or {})
+    import kare_uret
+
+    kare_uret.QWEN.update(w.ayar.get("qwen_image") or {})
+    degisti = False
+    for kid, k in w.kadro.items():
+        durum = f"egitildi:{kk.LORA[kid]['dosya']}" if kid in kk.LORA else k.get("lora")
+        if kid not in kk.LORA and str(durum).startswith("egitildi:"):  # LoRA proje.json'dan çıkarıldı
+            durum = "yok"
+        if durum != k.get("lora"):
+            k["lora"], degisti = durum, True
+        ref = kk.referans_yolu(kid)
+        if k.get("referans") != (ref.name if ref else None):
+            k["referans"], degisti = (ref.name if ref else None), True
+    if degisti:
+        w.kaydet()
+
+
+def asama_referans(w: Watcher, bolum: dict, bible: dict, n: int) -> None:
+    """Bölümde görünen ve LoRA'sı olmayan karakterlere referans sayfası (bir kez; var olan üstüne yazılmaz)."""
+    import karakter_kimlik as kk
+
+    kimlik_kur(w)
+    gorunen = sorted({kid for s in bolum["shots"] for kid in s.get("characters", [])})
+    eksik = [kid for kid in gorunen if kk.kip(kid) == "yok"]
+
+    def is_():
+        if not eksik:
+            return {"lora": sum(kk.kip(k) == "lora" for k in gorunen), "yeni": 0}
+        url = os.environ.get("COMFY_URL") or w.ayar.get("comfy_url")
+        if not url:
+            raise DisBekliyor("COMFY_URL yok: referans sayfaları için ComfyUI (Qwen-Image) pod'u gerekli")
+        t = time.time()
+        r = kk.referanslari_uret(bible, eksik, url)
+        w.gpu_kaydi(time.time() - t, f"referans sayfaları ({len(eksik)})")
+        hatali = [kid for kid in eksik if str(r["karakterler"].get(kid, {}).get("durum", "")).startswith("hata")]
+        if hatali:
+            raise RuntimeError(f"referans üretilemeyen karakterler: {hatali}")
+        kimlik_kur(w)
+        return {"lora": sum(kk.kip(k) == "lora" for k in gorunen), "yeni": len(eksik)}
+
+    # Yeni karakter ya da silinen referans aşamayı yeniden açar
+    if eksik and w.asama(f"b{n:02d}.referans")["durum"] == "tamam":
+        w.ayarla(f"b{n:02d}.referans", "bekliyor")
+    w.calistir(f"b{n:02d}.referans", is_, yeniden_dene=0)
 
 
 def asama_kare(w: Watcher, bolum: dict, bible: dict, tur: dict, n: int) -> None:
@@ -672,12 +736,11 @@ def asama_video(w: Watcher, bolum: dict, n: int, animatik: bool, sinir: int | No
     return eksik
 
 
-def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik: bool, sinir: int | None = None) -> int:
-    """Multishot T2V: ardışık planlar tek klipte (grup_NN.mp4). Dönen: eksik grup sayısı."""
+def multishot_gruplari(w: Watcher, bolum: dict, bible: dict, n: int) -> tuple[list[dict], dict, dict]:
+    """Bölümün multishot grupları + replik çevirisi + sahne düzeni (çeviri ve düzen dosyada önbellekli)."""
     import multishot
 
     k = bolum_klasoru(w, n)
-    klipler = k / "klipler"
     ceviri = {}
     if w.ayar.get("video_replik_dili", "en") == "en":  # LTX repliği İngilizce söyler, altyazı Türkçe kalır
         import ceviri as ceviri_modulu
@@ -691,6 +754,44 @@ def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik
         duzen = sahne_duzeni.uret_gruplar(bolum, {a: b for a, b in sahneler.items() if b}, bible,
                                           k / "sahne_duzeni_grup.json", w.ayar["saglayici"])
     gruplar = multishot.olustur(bolum, bible, None, ceviri, duzen)
+    return gruplar, ceviri, duzen
+
+
+def asama_acilis(w: Watcher, bolum: dict, bible: dict, n: int) -> None:
+    """Multishot: referanslı açılış kareleri (acilis_kare.py). proje.json "multishot_acilis_kare": false kapatır."""
+    import acilis_kare
+
+    if not w.ayar.get("multishot_acilis_kare", True):
+        return
+    cikti = bolum_klasoru(w, n) / "acilis"
+    gruplar, _, duzen = multishot_gruplari(w, bolum, bible, n)
+    gerek = acilis_kare.acilis_gruplari(gruplar, bible)
+    eksik = [no for no in gerek if not (cikti / f"grup_{no:02d}.png").exists()]
+
+    def is_():
+        if not eksik:
+            return {"acilis": len(gerek), "yeni": 0}
+        url = os.environ.get("COMFY_URL") or w.ayar.get("comfy_url")
+        if not url:
+            raise DisBekliyor("COMFY_URL yok: açılış kareleri için ComfyUI (Qwen-Image-Edit) pod'u gerekli")
+        t = time.time()
+        r = acilis_kare.uret(gruplar, bible, cikti, url, duzen=duzen)
+        w.gpu_kaydi(time.time() - t, f"açılış kareleri ({len(eksik)})")
+        hatali = {no: r[str(no)]["durum"] for no in eksik if r[str(no)]["durum"].startswith("hata")}
+        if hatali:
+            raise RuntimeError(f"açılış karesi üretilemeyen gruplar: {hatali}")
+        return {"acilis": len(gerek), "yeni": len(eksik)}
+
+    if eksik and w.asama(f"b{n:02d}.acilis")["durum"] == "tamam":  # silinen kare aşamayı yeniden açar
+        w.ayarla(f"b{n:02d}.acilis", "bekliyor")
+    w.calistir(f"b{n:02d}.acilis", is_, yeniden_dene=0)
+
+
+def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik: bool, sinir: int | None = None) -> int:
+    """Multishot T2V: ardışık planlar tek klipte (grup_NN.mp4). Dönen: eksik grup sayısı."""
+    k = bolum_klasoru(w, n)
+    klipler = k / "klipler"
+    gruplar, ceviri, duzen = multishot_gruplari(w, bolum, bible, n)
     url = os.environ.get("COMFY_URL") or w.ayar.get("comfy_url")
 
     def eksik_gruplar():
@@ -705,6 +806,8 @@ def asama_video_multishot(w: Watcher, bolum: dict, bible: dict, n: int, animatik
             b = w.ayar.get("multishot_boyut")
             video_uret.uret_multishot(bolum, bible, klipler, url, azami_grup=sinir,
                                       boyut=tuple(b) if b else None, ceviri=ceviri, duzen=duzen,
+                                      acilis=(k / "acilis") if w.ayar.get("multishot_acilis_kare", True) else None,
+                                      acilis_gucu=float(w.ayar.get("multishot_acilis_gucu", 0.80)),
                                       devam_kare=w.ayar.get("multishot_devam_kare", True),
                                       devam_gucu=float(w.ayar.get("multishot_devam_gucu", 0.80)),
                                       derinlik_kok=(k / "previz_derinlik") if w.ayar.get("derinlik", False) else None,
@@ -975,12 +1078,16 @@ def bolum_calistir(w: Watcher, n: int, animatik: bool = False, previz_sahneleri:
         if previz_sahneleri:
             asama_previz(w, sahneler, n, previz_sahneleri)
         multishot_modu = w.ayar.get("video_modu", "multishot") == "multishot"
-        if not multishot_modu:  # multishot T2V tek kare gerektirmez
-            try:
+        try:
+            asama_referans(w, bolum, bible, n)
+            if multishot_modu:  # plan başına kare yok; yalnızca referanslı açılış kareleri
+                asama_acilis(w, bolum, bible, n)
+            else:
                 asama_kare(w, bolum, bible, tur, n)
-            except DisBekliyor:
-                if not animatik:
-                    raise
+        except DisBekliyor:
+            if not animatik:
+                raise
+        kimlik_kur(w)  # animatikte referans/kare atlanmış olabilir: video LoRA'ları yine kurulsun
         if dur == "kare":
             print(f"Bölüm {n}: kare aşamasında durduruldu (--dur kare)")
             return 0

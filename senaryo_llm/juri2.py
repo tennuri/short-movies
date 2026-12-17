@@ -80,10 +80,20 @@ def _baslangiclar(sureler: list[float]) -> list[float]:
     return sonuc
 
 
-def kural_sorunlari(o: dict, shots: list[dict]) -> list[dict]:
+def kural_sorunlari(o: dict, shots: list[dict], rapor: dict | None = None) -> list[dict]:
     """LLM'e sormadan bilinen sorunlar."""
     bas = dict(zip([s["shot"] for s in shots], _baslangiclar([sure(s) for s in shots])))
     sorunlar = []
+    # Multishot klibinde planlanan kesmeler yok (kurgu.multishot_uygula): planlar ekranda görünmüyor, altyazı yanlış
+    # görüntünün üstünde. Kare örnekleri bunu jüriye göstermiyordu (Kaşağı b01: 12 grup, jüri anlaşılırlığa 8 verdi).
+    sikisik = [x for x in (rapor or {}).get("shots", []) if x.get("sikisik")]
+    for dosya in dict.fromkeys(x.get("dosya") for x in sikisik):
+        grup = [x for x in sikisik if x.get("dosya") == dosya]
+        sorunlar.append({"bas_s": grup[0]["bas_s"], "son_s": grup[-1]["son_s"], "shots": [x["shot"] for x in grup],
+                         "asama": "video", "ciddiyet": "yuksek",
+                         "sorun": f"planlar {[x['shot'] for x in grup]} tek klipte ama klipte planlanan kesmeler yok: "
+                                  "model planları tek plana sıkıştırmış, bazı olaylar hiç görünmüyor",
+                         "oneri": "grubu tek planlık kliplere bölerek yeniden üret", "kaynak": "kural"})
     for n in o["eksik_plan"]:
         s = next(x for x in shots if x["shot"] == n)
         sorunlar.append({"bas_s": bas[n], "son_s": bas[n] + sure(s), "shots": [n], "asama": "video",
@@ -266,7 +276,7 @@ def degerlendir(video: Path, veri: dict, rapor: dict | None = None, tribe: dict 
     shots = veri["shots"]
     o = olcumler(shots, rapor, ses_olcumleri(video))
     t_ozet = tribe_ozet(tribe, shots) if tribe else None
-    kural = kural_sorunlari(o, shots)
+    kural = kural_sorunlari(o, shots, rapor)
     kareler = kareleri_sec(video, shots, video.with_name(video.stem + "_juri2_kareler"))
     user = kullanici_metni(shots, o, t_ozet, kareler)
     if hazir_cevap is None:

@@ -7,7 +7,7 @@ Görüntü kalitesini (çözünürlük, yüz detayı) 1. jüri zaten puanladı; 
 - **hook**: İlk 3 saniye. Görsel ya da sözlü bir soru, tehlike, çatışma veya merak var mı? İlk kare boş/yavaş bir manzara mı? İlk sözün geldiği an geç mi?
 - **akicilik**: Kesme ritmi, sahne geçişleri, diyalog ile görüntünün sırası. Ölü an (bilgi taşımayan 2+ sn), gereksiz tekrar, anlaşılmayan sıçrama, 180 derece ihlali, çok uzun ya da çok kısa planlar.
 - **son**: Bölümün son 5 saniyesi bir sonraki bölümü izletecek bir merak/cliffhanger bırakıyor mu?
-- **anlasilirlik**: Sesi kapalı izleyen biri (altyazıyla) neler olduğunu takip edebilir mi?
+- **anlasilirlik**: Sesi kapalı izleyen biri (altyazıyla) neler olduğunu takip edebilir mi? Şunlara tek tek bak: her sahnenin başında nerede ve kiminle olduğumuz bir geniş planla belli mi; altyazıda anlatılan olay (biri girer, bir şey uzatır, kırar) o anda ekranda görünüyor mu; karakterin bir şeyi neden aradığı/yaptığı daha önce gösterildi mi (kurulum-karşılık); aynı iki kişi kesmeden kesmeye ekranın aynı tarafında mı (180 derece). Bunlardan biri kopuksa 7'nin üstünde puan verme.
 
 Ölçek: 9–10 yayına hazır, 7–8 küçük düzeltme, 5–6 belirgin sorun, 0–4 kaydırılıp geçilir.
 

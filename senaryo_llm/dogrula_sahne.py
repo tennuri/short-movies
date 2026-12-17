@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -28,6 +29,12 @@ import jsonschema
 SEMA_YOLU = Path(__file__).with_name("sahne_senaryosu.schema.json")
 UZUN_REPLIK_KELIME = 40
 HOOK_AZAMI_SN = 4.0  # hook sahnesinde ilk replik en geç (sn)
+# Satır içinde zaman atlaması: bir aksiyon satırı tek an ve tek yerdir. Kaşağı v3 S01 24: "Dönüşte Dadaruh ile Hasan
+# dere kenarına iner. Ahırda yalnız kalan anlatıcı..." (sudan dönüş, dereye iniş ve ahırda yalnızlık tek satırda; shot
+# list'te "Days later" diye uydurulmuş bir plana dönüştü). Satır başındaki zaman ifadesi geçişi bildirir (izinli).
+ZAMAN_GECISI = re.compile(
+    r"\b(dönüşte|ertesi (?:gün|sabah|akşam)|(?:günler|saatler|haftalar|aylar|yıllar|bir süre|biraz) sonra|akşam olunca|"
+    r"sabah olunca|gece olunca|o sırada|bu arada)\b", re.I)
 
 
 def _kelime_sayisi(metin: str) -> int:
@@ -137,6 +144,30 @@ def dogrula_sahne(
         if t is not None and t > HOOK_AZAMI_SN:
             hatalar.append(f"hook sahnesinde ilk replik {t:g}. saniyede; en geç {HOOK_AZAMI_SN:g} sn olmalı "
                            f"(çatışmayla aç, atmosferi sonra kur)")
+
+    # 6c) Süreklilik: giriş, satır içi zaman atlaması, kurulum
+    ilk_aksiyon: dict[str, int] = {}
+    for s in satirlar:
+        if s["tip"] == "aksiyon":
+            for kid in s.get("karakter_idler", []):
+                ilk_aksiyon.setdefault(kid, s["satir_no"])
+    goruldu: set[str] = set()
+    for s in satirlar:
+        no = s["satir_no"]
+        if s["tip"] == "aksiyon":
+            goruldu.update(s.get("karakter_idler", []))
+            m = ZAMAN_GECISI.search(s["metin"])
+            cumle = len([c for c in re.split(r"[.!?…]+", s["metin"]) if c.strip()])
+            if m and (m.start() > 0 or cumle > 1):
+                hatalar.append(f"satır {no}: zaman/yer geçişi ('{m.group(0)}') başka bir anla aynı satırda; bir aksiyon "
+                               "satırı tek an ve tek yerdir: geçişi kendi satırında (satır başında, tek cümle) yaz, "
+                               "sonraki anı yeni satırda aç")
+        elif s["tip"] == "diyalog" and s.get("ses_kaynagi", "ekranda") == "ekranda":
+            kid = s["karakter_id"]
+            if kid not in goruldu and no > 1 and goruldu:
+                hatalar.append(f"satır {no}: '{kid}' görünmeden konuşuyor; önce bir aksiyon satırıyla sahneye girsin "
+                               "(izleyici kimin konuştuğunu görmeli)")
+            goruldu.add(kid)
 
     # 7) Yapı
     if satirlar[0]["tip"] != "aksiyon":

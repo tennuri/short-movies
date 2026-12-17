@@ -64,10 +64,45 @@ def klip_suresi_s(yol: Path) -> float:
 KLIP_AZAMI_ORAN = 1.1
 
 
-def multishot_uygula(shots: list[dict], klipler: Path | None) -> list[dict]:
-    """klipler/multishot.json varsa grup klibi (grup_NN.mp4) kapsadığı planlara bölünür: planların süreleri klibin gerçek
-    süresine ölçeklenir ve her plan klibin ardışık dilimini alır (kesintisiz akış; plan sayısı, altyazı ve seslendirme
-    zamanları plan bazında kalır)."""
+# Klipteki gerçek kesmeler (ffmpeg sahne değişimi). LTX planlanan kesmeyi çoğu zaman yapmaz ya da başka saniyede yapar:
+# Kaşağı v3 b01'de çok planlı 14 grubun 12'sinde kesme eksikti; oransal bölme, kesmesiz klibi "planlara" bölüp altyazıyı
+# yanlış görüntünün üstüne koyuyordu (jüri: "aksiyon/replik bir plan geriden geliyor").
+KESME_ESIGI = 0.25
+KESME_YAKALAMA_SN = 1.5   # planlanan sınırın bu kadar yakınındaki gerçek kesme sınır olur
+KESME_KENAR_SN = 0.4      # klibin ilk/son anındaki kesme sayılmaz
+
+
+def kesimleri_bul(yol: Path, esik: float = KESME_ESIGI) -> list[float]:
+    """Klipteki sert kesmelerin saniyeleri (artan)."""
+    import re
+
+    r = subprocess.run(["ffmpeg", "-nostdin", "-i", str(yol), "-vf", f"scale=160:-1,select='gt(scene,{esik})',showinfo",
+                        "-f", "null", "-"], capture_output=True, text=True)
+    return sorted(float(x) for x in re.findall(r"pts_time:([\d.]+)", r.stderr))
+
+
+def sinirlari_oturt(planli: list[float], kesimler: list[float], yakalama: float = KESME_YAKALAMA_SN) -> tuple[list[float], int]:
+    """Planlanan iç sınırları, yakınlarındaki gerçek kesmelere oturtur (sıra korunur, bir kesme bir kez kullanılır).
+    Dönen: (sınırlar, oturan sayısı)."""
+    cikis, kullanilan, oturan = [], -1, 0
+    for i, b in enumerate(planli):
+        alt = cikis[-1] if cikis else 0.0
+        adaylar = [(abs(k - b), j) for j, k in enumerate(kesimler) if j > kullanilan and k > alt + 0.3
+                   and abs(k - b) <= yakalama and (i + 1 >= len(planli) or k < planli[i + 1])]
+        if adaylar:
+            _, j = min(adaylar)
+            cikis.append(kesimler[j])
+            kullanilan = j
+            oturan += 1
+        else:
+            cikis.append(max(b, alt + 0.3))
+    return cikis, oturan
+
+
+def multishot_uygula(shots: list[dict], klipler: Path | None, kesme_bul=kesimleri_bul) -> list[dict]:
+    """klipler/multishot.json varsa grup klibi (grup_NN.mp4) kapsadığı planlara bölünür. Sınırlar klipteki gerçek
+    kesmelere oturtulur; kesme yoksa planların süreleri klibin süresine ölçeklenir. Planlanandan az kesme bulunan
+    grubun planları "_sikisik" işaretlenir (model birden çok planı tek plana sıkıştırmış: rapor uyarısı)."""
     kayit_yolu = klipler / "multishot.json" if klipler else None
     if not kayit_yolu or not kayit_yolu.exists():
         return shots
@@ -82,12 +117,22 @@ def multishot_uygula(shots: list[dict], klipler: Path | None) -> list[dict]:
         if not uyeler:
             continue
         toplam = sum(sure(s) for s in uyeler)
-        oran = min(klip_suresi_s(yol), toplam * KLIP_AZAMI_ORAN) / toplam if toplam else 1.0
-        bas = 0.0
-        for s in uyeler:
-            d = round(sure(s) * oran, 3)
-            harita[s["shot"]] = {"duration_s": d, "klip_bas_s": round(bas, 3), "_klip": str(yol)}
-            bas += d
+        uzunluk = min(klip_suresi_s(yol), toplam * KLIP_AZAMI_ORAN)
+        oran = uzunluk / toplam if toplam else 1.0
+        planli, b = [], 0.0
+        for s in uyeler[:-1]:
+            b += sure(s) * oran
+            planli.append(b)
+        oturan, sikisik = 0, False
+        if planli:
+            kesimler = [k for k in kesme_bul(yol) if KESME_KENAR_SN < k < uzunluk - KESME_KENAR_SN]
+            planli, oturan = sinirlari_oturt(planli, kesimler)
+            sikisik = len(kesimler) < len(planli)
+        sinirlar = [0.0] + planli + [uzunluk]
+        for i, s in enumerate(uyeler):
+            harita[s["shot"]] = {"duration_s": round(sinirlar[i + 1] - sinirlar[i], 3), "klip_bas_s": round(sinirlar[i], 3),
+                                 "_klip": str(yol), "_grup": int(g["grup"]), "_kesme_oturan": oturan,
+                                 **({"_sikisik": True} if sikisik else {})}
     cikis = []
     for s in shots:
         s = dict(s)
@@ -97,6 +142,15 @@ def multishot_uygula(shots: list[dict], klipler: Path | None) -> list[dict]:
             s.update(harita[s["shot"]])
         cikis.append(s)
     return cikis
+
+
+def sikisik_uyarilari(shots: list[dict]) -> list[str]:
+    gruplar: dict[int, list[int]] = {}
+    for s in shots:
+        if s.get("_sikisik"):
+            gruplar.setdefault(s["_grup"], []).append(s["shot"])
+    return [f"grup {g}: planlar {p} tek klipte, klipte planlanandan az kesme var; model planları tek plana sıkıştırmış "
+            "(yeniden üret: grubu tek planlık kliplere böl)" for g, p in sorted(gruplar.items())]
 
 
 def kaynak_bul(s: dict, klipler: Path | None, kareler: Path | None, previz: Path | None) -> tuple[str, Path | None]:
@@ -200,7 +254,7 @@ def kurgula(veri: dict, cikti: Path, klipler: Path | None = None, kareler: Path 
     shots = multishot_uygula(veri["shots"], klipler)
     cikti = cikti.resolve()
     tmp = Path(tempfile.mkdtemp())
-    rapor = {"cikti": cikti.name, "uyarilar": kontrol(shots), "shots": []}
+    rapor = {"cikti": cikti.name, "uyarilar": kontrol(shots) + sikisik_uyarilari(shots), "shots": []}
     try:
         parcalar, t = [], 0.0
         for i, s in enumerate(shots):
@@ -215,7 +269,8 @@ def kurgula(veri: dict, cikti: Path, klipler: Path | None = None, kareler: Path 
                 bos_parca(d, p)
             parcalar.append(p)
             rapor["shots"].append({"shot": s["shot"], "scene": s.get("scene"), "kaynak": tur,
-                                   "dosya": str(yol) if yol else None, "bas_s": round(t, 3), "son_s": round(t + d, 3)})
+                                   "dosya": str(yol) if yol else None, "bas_s": round(t, 3), "son_s": round(t + d, 3),
+                                   **({"sikisik": True} if s.get("_sikisik") else {})})
             t += d
         (tmp / "liste.txt").write_text("".join(f"file '{p.name}'\n" for p in parcalar), encoding="utf-8")
         srt = cikti.with_suffix(".srt")
